@@ -3,6 +3,5 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "bash build.sh",
-  "outputDirectory": "public",
-  "crons": [{ "path": "/api/refresh", "schedule": "0 20 * * *" }]
+  "outputDirectory": "public"
 }

@@ -5,8 +5,8 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 
 ## ファイル構成
 - `build.sh` … Vercel のビルド。`fetch.py`（公式データ取得）→ `planner.py`（生成）→ `public/index.html`。取得失敗時は前回データで続行。`SKIP_FETCH=1` で取得を飛ばす。
-- `vercel.json` … framework なし、`buildCommand: bash build.sh`、出力 `public`、Cron `0 20 * * *`（UTC）で `/api/refresh`。
-- `api/refresh.js` … `CRON_SECRET` を確認し `DEPLOY_HOOK_URL` に POST して再ビルドさせる。
+- `vercel.json` … framework なし、`buildCommand: bash build.sh`、出力 `public`。
+- `.github/workflows/update.yml` … 毎日 20:00 UTC・main への push・手動で、`vercel pull` → `vercel build --prod`（ランナー上で `build.sh`）→ `vercel deploy --prebuilt --prod`。Secrets: `VERCEL_TOKEN` `VERCEL_ORG_ID` `VERCEL_PROJECT_ID`。
 - `aion2_guide_tool/app/` … スクリプト本体（標準ライブラリのみ）。
   - `fetch.py` 取得 / `planner.py` 生成の入口 / `site.py` ページ / `fx.py` ダメージ計算 / `research_patch.py` 回し・ホットバー配置 / `boardopt.py` `stigsel.py` 最適化 / `builds.py` キャラ定義 / `settings.json` 所持スティグマ点
   - `*_info.json` `*_equip.json` `*_b1..6.json` `items/` … 公式データの保存分
@@ -24,9 +24,10 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 - 2026-11-29: スティグマは必ず5枠埋める方針に変更。Lv1 の攻撃スティグマは「装着のみ」扱い（`fx.py` と `planner.py` 内JSで、Lv2以上だけダメージを回しに入れる）。`stigsel.py` は空き枠を Lv1 で必ず埋め、`idle` として返す。にめ=粉砕撃1、にめーや=マルクタンの怒り1。検算 NG 0 of 317。
 
 - 2026-11-29: Vercel プロジェクト `a2charaguide` を CLI で作成し本番デプロイ（https://a2charaguide.vercel.app）。Vercel のビルド環境は Python 3.12 があり、公式データの取得も成功（ビルド約5分半）。取得日時は日本時間で記録するよう `fetch.py` を修正。`vercel git connect` は Vercel アカウントに GitHub の Login Connection が無く失敗（未接続）。そのため push での自動デプロイと Deploy Hook（定期更新）は未設定で、更新は `vercel deploy --prod --yes` を手元で実行する。
+- 2026-11-29: GitHub の `jinwktk` は旧 Vercel アカウントのログイン手段のため、今の Vercel アカウントへの Login Connection 追加は見送り。代わりに GitHub Actions で定期更新する方式に変更（`api/refresh.js` と Vercel Cron は削除）。CLI からの2回目のデプロイは「コミット作成者に権限がない」で Blocked になった（原因は Vercel アカウントと GitHub アカウントの不一致と推定）。Actions からの公開可否は `VERCEL_TOKEN` 登録後に確認する。
 
 ## 注意
 - 公式APIはブラウザからの直接取得不可（CORS）。取得はサーバー側（ビルド時）で行う。
 - 取得は1秒に1回まで（`fetch.py` の `get`）。
 - Windows の `python3` はストア案内の偽物のことがあるので、`build.sh` は実際に動く方を選ぶ。
-- 秘密情報（Deploy Hook のURL、CRON_SECRET）は Vercel の環境変数にだけ置き、コミットしない。
+- 秘密情報（`VERCEL_TOKEN`）は GitHub の Secrets にだけ置き、コミットしない。
