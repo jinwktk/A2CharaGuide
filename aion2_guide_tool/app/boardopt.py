@@ -20,20 +20,28 @@ import functools
 def _skl(t):
     x = re.match(r'^(.+) \+(\d+)$', t)
     return (x.group(1), int(x.group(2))) if x else None
-def skill_bonus(B, S):
-    m = {}
-    for b in B:
-        for p in S[b]:
-            n = B[b][p]
+_SBC = {}   # 盤ごとの集計を覚えておく（最適化は1つの盤を少しずつ変えるので、ほかの盤は同じ結果を使い回せる）
+def _sb1(Bb, Sb):
+    key = (id(Bb), frozenset(Sb)); m = _SBC.get(key)
+    if m is None:
+        m = {}
+        for p in Sb:
+            n = Bb[p]
             if n['type'] == 'SkillLevel':
                 x = _skl(eff(n))
                 if x: m[x[0]] = m.get(x[0], 0) + x[1]
+        _SBC[key] = m
+    return m
+def skill_bonus(B, S):
+    m = {}
+    for b in B:
+        for a, v in _sb1(B[b], S[b]).items(): m[a] = m.get(a, 0) + v
     return m
 import fx as FXM
 class Model:
     """火力モデル（スキルLv＋特化＋スティグマ）。stg=計算に使うスティグマLv、equip=対ボスの装着"""
     def __init__(self, k, B, cls, X, stg, equip, stig_cur):
-        self.base, _, self.board0 = ST.collect(k); self.B = B; self.cls = cls; self.X = X; self.stg = stg; self.equip = equip; self.stig_cur = stig_cur
+        self._bsc = {}; self.base, _, self.board0 = ST.collect(k); self.B = B; self.cls = cls; self.X = X; self.stg = stg; self.equip = equip; self.stig_cur = stig_cur
         S0 = {b: opened(B[b]) for b in B}; b0 = skill_bonus(B, S0)
         eq = json.load(open(f'{k}_equip.json', encoding='utf-8'))
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
@@ -41,8 +49,13 @@ class Model:
     def bstats(self, S):
         m = {}
         for b in self.B:
-            for p in S[b]:
-                for a, v in nstat(self.B[b][p]).items(): m[a] = m.get(a, 0) + v
+            key = (b, frozenset(S[b])); mb = self._bsc.get(key)
+            if mb is None:
+                mb = {}
+                for p in S[b]:
+                    for a, v in nstat(self.B[b][p]).items(): mb[a] = mb.get(a, 0) + v
+                self._bsc[key] = mb
+            for a, v in mb.items(): m[a] = m.get(a, 0) + v
         return m
     def ev(self, S, mode='boss', stg=None, shift='c0', detail=False):
         return FXM.evaluate(self.X, self.base, self.bstats(S), skill_bonus(self.B, S), self.skbase, self.stg if stg is None else stg, self.equip, mode,

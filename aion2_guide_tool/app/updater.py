@@ -6,7 +6,7 @@ WORKFLOW = 'update.yml'
 BRANCH = 'main'
 HTML = ('<section class="pn hint upd"><div class="pnb"><div><b>データの更新</b>'
         '<p>公式プロフィールの値（装備・スキルLv・スティグマLv・盤面）は、1日1回（日本時間の朝5時ごろ）自動で取り直して、このページを作り直しています。'
-        '今すぐ取り直したい時は下のボタンです（約6分）。</p><p id="updLocal" hidden>手元のPCで開いています。このボタンは全キャラを取り直します（約2分半）。各キャラのページの「更新」は、そのキャラだけを取り直します（20〜30秒）。GitHub の操作は要りません。</p>'
+        '今すぐ取り直したい時は下のボタンです（1〜2分）。</p><p id="updLocal" hidden>手元のPCで開いています。このボタンは全キャラを取り直します（約15秒）。各キャラのページの「更新」は、そのキャラだけを取り直します（約10秒）。GitHub の操作は要りません。</p>'
         '<div class="updr"><button type="button" class="btn" id="updBtn">今すぐ更新</button>'
         '<button type="button" class="btn" id="updSet">設定</button><span id="updMsg" role="status" aria-live="polite"></span></div>'
         '<div id="updCfg" hidden><p>ワンタップで更新するには、GitHub のトークンをこの端末に登録します。'
@@ -61,7 +61,7 @@ async function watch(t,since){
     if(!r.ok)continue;
     const run=((await r.json()).workflow_runs||[]).find(x=>Date.parse(x.created_at)>=since-60000);
     if(!run){say('開始を待っています…');continue}
-    if(run.status!=='completed'){say('更新中です（約6分）。このページは開いたままで大丈夫です… '+Math.round((Date.now()-since)/60000)+'分経過');continue}
+    if(run.status!=='completed'){say('更新中です（1〜2分）。このページは開いたままで大丈夫です… '+Math.round((Date.now()-since)/60000)+'分経過');continue}
     if(run.conclusion==='success'){say('更新できました。30秒後に読み直します。');await sleep(30000);location.replace(location.pathname+'?t='+Date.now()+location.hash);return}
     say('更新に失敗しました（'+run.conclusion+'）。GitHub の Actions で内容を確認してください。');return}
   say('15分待っても終わりませんでした。GitHub の Actions を確認してください。')}
