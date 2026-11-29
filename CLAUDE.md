@@ -8,6 +8,7 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 - `.github/workflows/update.yml` … 毎日 20:00 UTC・main への push・手動で、`bash build.sh` → `public/` を GitHub Pages に公開（`upload-pages-artifact` → `deploy-pages`）。Secrets は不要。
 - `aion2_guide_tool/app/` … スクリプト本体（標準ライブラリのみ）。
   - `updater.py` ページ内「今すぐ更新」ボタンのHTML・CSS・JS（`workflow_dispatch` を呼び、実行を監視して読み直す。トークンは localStorage `aion2guide:v1:ghtoken`）
+  - `growplan.py` キャラページ先頭の「育成プラン」欄（更新ボタン・未割り当てポイント入力・次にやること）
   - `fetch.py` 取得 / `planner.py` 生成の入口 / `site.py` ページ / `fx.py` ダメージ計算 / `research_patch.py` 回し・ホットバー配置 / `boardopt.py` `stigsel.py` 最適化 / `builds.py` キャラ定義 / `settings.json` 所持スティグマ点
   - `*_info.json` `*_equip.json` `*_b1..6.json` `items/` … 公式データの保存分
 - `aion2_guide_tool/更新.bat` … 手元更新用。
@@ -27,6 +28,7 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 - 2026-11-29: ページに「今すぐ更新」ボタンを追加（`updater.py`、`planner.py` の書き出し直前で差し込み）。トークン未登録なら GitHub の実行画面を開き、登録済みなら API で起動して完了後に再読み込み。検算 NG 0 of 318。
 - 2026-11-29: 「まだゲームに反映していない変更」を追加。`site.py` の `pending_items(k)` が公式データの現在値とおすすめの差（スティグマLv・素Lv・通常盤の付け替え）を出し、ホーム（`pending_home`、`planner.py` で更新欄の直後に差し込み）と各キャラページ（`pending_char`）に表示。クイックスロット・マクロ・特化は公式データに無いので対象外。
 - 2026-11-29: 同じジョブ（にめ・にめーや＝チャンター）は同じ装着にする方針に変更。`research_patch.py` の `SHARED` が「そのジョブの全員が取得済みのスティグマ」を作り、`stigsel.choose(..., only=)` で候補を限る（Lvは所持点が違うのでキャラごと。同じ点数なら同じ振り方になることを確認）。表層PvPも `PVP['nime']` を にめーや と同じ装着・配置にした。にめの5枠目は粉砕撃→マルクタンの怒り（火力指数 +8.78%→+8.59%）。Lvまでそろえる案（にめの各Lvをにめーや以上に固定）は +5.44% まで落ちるので不採用。`stigsel.run` に `floor`（下げないLv）を追加。検算 NG 0 of 318。
+- 2026-11-30: 各キャラページの先頭に「育成プラン（次にやること）」を追加（`growplan.py`: `panel`・`CSS`・`JS`。`site.char_page` で差し込み、`planner.py` で CSS/JS を追加）。「更新」ボタン（ホームの今すぐ更新と同じ処理）、読み込みからの経過、未割り当てのディーヴァニオン／スキル／スティグマ ポイントの入力（localStorage `aion2guide:v1:<k>:grow`、取得日時が変わると初期値に戻る）→ 開けるマス・上げる素Lv・スティグマ配分・特化チェックの残数を表示。計算は調整タブと同じものを `window.A2GP[k]()`（`planner.py` のJS内、`official(fn)` の間だけ公式の現在＋推奨スティグマで計算）経由で使う。データに `skRaw`（素Lv）と `skillCost` を追加。検算 NG 0 of 319。
 
 ## 注意
 - 公式APIはブラウザからの直接取得不可（CORS）。取得はサーバー側（ビルド時）で行う。

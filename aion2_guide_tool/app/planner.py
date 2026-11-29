@@ -2,7 +2,7 @@
 # 調整タブの作り直し: 線でつながった盤面（クリックで開閉・自動で道をつなぐ）＋スティグマのスライダー＋火力計算
 import json, re, sys
 sys.path.insert(0, '.')
-import research_patch as RP
+import research_patch as RP, gdata
 import importlib.util, os
 _spec = importlib.util.spec_from_file_location('guide_site', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site.py'))
 SITE = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SITE)
@@ -35,6 +35,7 @@ def build_data():
         C['boardCur'] = {a: round(v, 2) for a, v in board.items()}  # 公式の現在の盤面ぶん（検算用）
         C['budget']['stig'] = max(STATE[k]['C']['declared']['stig'], STATE[k]['st0'])
         C['skBase'] = RP._opt(k)[2].skbase
+        C['skRaw'] = {s['name']: s['base0'] for s in STATE[k]['skills']}   # 素Lv（育成プランのスキルポイント配分用）
         C['critRes0'] = max(0, round(RP._opt(k)[2].crit0 - 250))  # クリティカル率が25%になる相手の抵抗（盤面の推奨と同じ前提）
         C['nowGain'] = round(RP._opt(k)[0]['gain'], 4) if RP._opt(k)[0] else 0
         for s in C['stigs']: s['ic'] = SITE.ICON.get((C['cls'], s['n']), '')
@@ -49,6 +50,7 @@ def build_data():
     for k, C in D['chars'].items():
         import stigsel as _SS; C['stigLock'] = list(_SS.LOCK.get(k, ()))
         Cb = STATE[k]['C']; C['equipCur'] = [n for n in Cb['stig_now'] if Cb['stig_now'][n] > 0]; C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
+    D['skillCost'] = [0] + [gdata.SKILL_COST[i] for i in range(1, 11)]
     D['sdesc'] = {}
     for cls in D['fx']:
         D['sdesc'][cls] = {}
@@ -323,6 +325,10 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(!best||best.k<=1e-9)break;stg[best.n]=best.t;u+=best.c;cur=best.d}
     return stg}
   ['stig','normal','ariel','asfel','calc'].forEach(loadGroup);
+  // 育成プラン（growplan.py）から同じ計算を使うための窓口。official(fn) の間だけ、調整タブの編集を外して公式の現在＋推奨スティグマで計算する
+  (window.A2GP=window.A2GP||{})[k]=()=>{let Q={};return{C,BD,cost,gBoards,curUsed,stigUsed0,recOpen,stigRoute,calc,boardStats,skillSum,eqOf,
+    official(fn){const o=S.open,s=S.stig,m=S.mode,q=S.seq,b0=S.b0;S.open={};for(const b in BD)S.open[b]=new Set(C.plans.cur[b]);S.stig=Object.assign({},C.stig_plan);S.mode='hyb';S.seq=Q;S.b0=null;
+      try{return fn()}finally{Q=S.seq;S.open=o;S.stig=s;S.mode=m;S.seq=q;S.b0=b0}}}};
   // ---------- 操作 ----------
   function pushUndo(){const o={};for(const b in BD)o[b]=[...S.open[b]];S.undo.push(o);if(S.undo.length>30)S.undo.shift()}
   function clickNode(b,i){
@@ -572,9 +578,10 @@ def main(path):
     if _ft:
         out = out.replace('2026-11-28 20:31', _ft); chk('2026-11-28 20:31' not in out, f'公式データの取得日時を {_ft} に更新')
     out = out.replace('ビルドガイド（2026-11-28）</title>', f'ビルドガイド（{(_ft or "2026-11-29")[:10]}更新）</title>')
-    import updater as UPD
+    import updater as UPD, growplan as GP
     chk('<section class="pn hint">' in out and '</body>' in out, '更新ボタンの差し込み位置がある')
-    out = out.replace('<section class="pn hint">', UPD.HTML + SITE.pending_home() + '<section class="pn hint">', 1).replace('</head>', UPD.CSS + SITE.PEND_CSS + '</head>', 1).replace('</body>', UPD.JS + '</body>', 1)
+    out = out.replace('<section class="pn hint">', UPD.HTML + SITE.pending_home() + '<section class="pn hint">', 1).replace('</head>', UPD.CSS + SITE.PEND_CSS + GP.CSS + '</head>', 1).replace('</body>', UPD.JS + GP.JS + '</body>', 1)
+    chk(out.count('class="pn gp"') == len(STATE), '育成プランの欄が全キャラにある')
     if _ft: out = out.replace('2026-11-28 20:31', _ft)   # 後から差し込んだ欄の日時も置き換える
     open(path, 'w', encoding='utf-8').write(out)
     chk('未取得のスティグマ（下表の※）' not in out, '書き出し後に古い文言が残っていない')
