@@ -19,6 +19,9 @@ AION2（ユスティエル／Global・AS）の4キャラ向けビルドガイド
 - `aion2_guide_tool/更新.bat` をダブルクリック（Python 3.9 以上が必要）。
 - できあがり: `aion2_guide_tool/aion2_build_guide.html`
 
+## 未反映の差分
+ホームと各キャラページの「まだゲームに反映していない変更」に、公式データの現在値とおすすめの差（スティグマLv・スキルの素Lv・通常盤の付け替え）が出る。ゲーム内で変えてから更新すると、済んだ項目が消える。
+
 ## 設定
 - 所持スティグマ点: `aion2_guide_tool/app/settings.json` の `stig_owned`
 - 対象キャラ: `aion2_guide_tool/app/builds.py` の `CHARS`

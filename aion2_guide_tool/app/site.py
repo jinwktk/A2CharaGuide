@@ -165,6 +165,53 @@ def preset(k, pur, label, n):
             + panel('クイックスロットとマクロ', layout_new(C, pur)))
     return f'<section class="preset" id="{k}-{pur}" data-tab="{pur}">{body}</section>'
 
+# ---------- まだゲームに反映していない変更（公式データの現在値とおすすめの差） ----------
+def pending_items(k):
+    """[(種類, 対象, 内容)]。スティグマLv・素Lv・通常盤の付け替えだけ（公式データで現在値が分かるもの）"""
+    st = STATE[k]; C = st['C']; out = []
+    for n in sorted(set(C['stig_now']) | set(C['stig_plan'])):
+        a = C['stig_now'].get(n, 0); b = C['stig_plan'].get(n, a)
+        if a == b: continue
+        out.append(('スティグマ', n, f'Lv{a}→{b}（外す）' if b == 0 else f'Lv0→{b}（新しく装着）' if a == 0 else f'Lv{a}→{b}'))
+    for s in st['skills']:
+        if s['base0'] != s['base1']: out.append(('素Lv', s['name'], f'{s["base0"]}→{s["base1"]}'))
+    p = st['pnow']
+    if p and (p['added'] or p['removed']):
+        out.append(('通常盤', '付け替え', f'{len(p["added"])}マス開ける／{len(p["removed"])}マス外す'))
+    return out
+
+def pending_list(k):
+    items = pending_items(k)
+    if not items: return '<p class="pdok">公式データ上は、おすすめがすべて反映済みです。</p>'
+    return '<ul class="pdl">' + ''.join(f'<li><span class="pdk">{E(a)}</span><b>{E(b)}</b><span>{E(c)}</span></li>' for a, b, c in items) + '</ul>'
+
+PEND_NOTE = ('公式プロフィール（2026-11-28 20:31 日本時間）の現在値と、おすすめを比べた差です。ゲーム内で変えたあとに「今すぐ更新」を押すと、済んだ項目が消えます。'
+             '比べているのはスティグマLv・スキルの素Lv・通常盤の付け替えです。クイックスロット・マクロ・特化の選択は公式データから読み取れないので、各プリセットのチェックで管理してください。'
+             '結晶が増えた時の将来案は含めていません。')
+
+def pending_home():
+    rows = ''
+    for k, st in STATE.items():
+        C = st['C']; n = len(pending_items(k))
+        rows += (f'<div class="pdc" data-cls="{C["cls"]}"><div class="pdh"><a href="#{k}-boss"><b>{E(C["name"])}</b></a>'
+                 f'<span class="pdn{"" if n else " z"}">{f"未反映 {n}件" if n else "反映済み"}</span></div>{pending_list(k)}</div>')
+    return panel('まだゲームに反映していない変更', f'<p class="note">{PEND_NOTE}</p><div class="pdg">{rows}</div>', 'pend')
+
+def pending_char(k):
+    n = len(pending_items(k))
+    return panel(f'まだゲームに反映していない変更 <span class="pdn{"" if n else " z"}">{f"{n}件" if n else "反映済み"}</span>',
+                 pending_list(k) + f'<p class="note">{PEND_NOTE} 手順と結晶の増減は、下の「このプリセットで変えること」にあります。</p>', 'pend')
+
+PEND_CSS = ('<style>.pdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}'
+            '.pdc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0b1323;min-width:0}'
+            '.pdh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}'
+            '.pdn{font-size:.74rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#3a2a08;color:var(--amb);white-space:nowrap}'
+            '.pdn.z{background:#0f2a1f;color:var(--add)}'
+            '.pdl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.86rem}'
+            '.pdl li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.pdl li span:last-child{color:#cbd5e1}'
+            '.pdk{font-size:.7rem;font-weight:800;padding:1px 6px;border-radius:4px;background:#1e293b;color:#cbd5e1}'
+            '.pdok{margin:0;font-size:.86rem;color:var(--add)}.pn.pend .pnh .pdn{margin-left:8px;vertical-align:middle}</style>')
+
 PURP2 = [('boss', 'PvE兼用（対ボス・雑魚狩り）'), ('pvp', '表層PvP')]
 
 def char_page(k):
@@ -182,6 +229,7 @@ def char_page(k):
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><a href="#top">ビルド</a><i>›</i><span>{C["clsj"]}</span><i>›</i><b>{E(C["name"])}</b></nav>
 <section class="pn ttl"><div class="pnb"><div class="tt">{emb(C["cls"], 60)}<div><h2>{E(C["name"])} <span class="sub2">{C["clsj"]}ビルド</span>{tags(C["cls"], [("PvE", "pv")])}</h2>
 <p>プリセットは2つです：PvE兼用（対ボスと雑魚狩りを1つにまとめたもの）と表層PvP。素Lv・スティグマLv・ディーヴァニオン盤は共通です。　<a href="{C["url"]}" target="_blank" rel="noopener">公式プロフィール ↗</a></p></div></div></div></section>
+{pending_char(k)}
 {panel("キャラクター", D.char_head(k) + '<div class="sel"><span class="dot"></span><div><b>' + E(C["name"]) + '（ユスティエル）</b><small>戦闘力 ' + f'{p["combatPower"]:,}' + '・公式プロフィール 2026-11-28 20:31 時点の装備とスキルで計画</small></div></div>' + summ, "chp")}
 {panel("ディーヴァニオン", '<p class="note">スキルのLvを上げる前に、盤面のマスを開いてください。マスにカーソルを合わせるかタップすると詳細が出ます。</p>' + board, "bdp", f"{k}-board")}
 <nav class="ptabs" id="{k}-tabs">{tabs}</nav>

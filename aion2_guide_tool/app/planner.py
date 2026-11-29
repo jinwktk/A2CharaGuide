@@ -574,7 +574,8 @@ def main(path):
     out = out.replace('ビルドガイド（2026-11-28）</title>', f'ビルドガイド（{(_ft or "2026-11-29")[:10]}更新）</title>')
     import updater as UPD
     chk('<section class="pn hint">' in out and '</body>' in out, '更新ボタンの差し込み位置がある')
-    out = out.replace('<section class="pn hint">', UPD.HTML + '<section class="pn hint">', 1).replace('</head>', UPD.CSS + '</head>', 1).replace('</body>', UPD.JS + '</body>', 1)
+    out = out.replace('<section class="pn hint">', UPD.HTML + SITE.pending_home() + '<section class="pn hint">', 1).replace('</head>', UPD.CSS + SITE.PEND_CSS + '</head>', 1).replace('</body>', UPD.JS + '</body>', 1)
+    if _ft: out = out.replace('2026-11-28 20:31', _ft)   # 後から差し込んだ欄の日時も置き換える
     open(path, 'w', encoding='utf-8').write(out)
     chk('未取得のスティグマ（下表の※）' not in out, '書き出し後に古い文言が残っていない')
     ng = [c for c in CHECKS if c.startswith('NG')]
