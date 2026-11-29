@@ -1,5 +1,4 @@
-# 1日1回（日本時間5時ごろ）と main への push で、公式データを取り直してガイドを作り、Vercel に公開する。
-# 必要な Secrets: VERCEL_TOKEN（Vercel のアクセストークン）, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+# 1日1回（日本時間5時ごろ）と main への push で、公式データを取り直してガイドを作り、GitHub Pages に公開する。
 name: Update guide
 on:
   schedule:
@@ -7,37 +6,33 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-concurrency:
-  group: deploy
-  cancel-in-progress: false
 permissions:
   contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - name: Check secrets
-        run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::error::VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID を Secrets に登録してください"; exit 1
-          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-      - name: Pull project settings
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build (fetch official data + generate guide)
-        run: vercel build --prod --token="$VERCEL_TOKEN"
-      - name: Deploy
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        run: bash build.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vercel のビルドで実行する: 公式データを取り直し、ガイドを public/index.html に作る。
+# GitHub Actions で実行する: 公式データを取り直し、ガイドを public/index.html に作る。
 # 取得に失敗した場合は、リポジトリに入っている前回のデータで作る（サイトは止めない）。
 # SKIP_FETCH=1 を付けると取得を飛ばす（手元での確認用）。
 set -u

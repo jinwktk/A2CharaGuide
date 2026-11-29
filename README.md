@@ -5,9 +5,9 @@ AION2（ユスティエル／Global・AS）の4キャラ向けビルドガイド
 ## 使い方
 
 ### サイトで見る
-公開URL: https://a2charaguide.vercel.app
+公開URL: https://jinwktk.github.io/A2CharaGuide/
 
-- GitHub Actions（`.github/workflows/update.yml`）が、公式データを取り直してガイドを作り、Vercel に公開する。
+- GitHub Actions（`.github/workflows/update.yml`）が、公式データを取り直してガイドを作り、GitHub Pages に公開する。
 - 動くタイミング: 1日1回（日本時間 5:00 ごろ）、`main` への push、手動実行。
 - 今すぐ更新したい時: GitHub の Actions →「Update guide」→「Run workflow」。
 - 公式データの取得に失敗した時は、リポジトリに入っている前回のデータで作る。
@@ -21,18 +21,9 @@ AION2（ユスティエル／Global・AS）の4キャラ向けビルドガイド
 - 所持スティグマ点: `aion2_guide_tool/app/settings.json` の `stig_owned`
 - 対象キャラ: `aion2_guide_tool/app/builds.py` の `CHARS`
 
-## GitHub の Secrets
-| 名前 | 中身 |
-|---|---|
-| `VERCEL_TOKEN` | Vercel の Account Settings → Tokens で発行したトークン |
-| `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | `.vercel/project.json` の値（登録済み） |
-
-Vercel と GitHub のログイン連携は使っていない（GitHub アカウントが別の Vercel アカウントに結びついているため）。
-
 ## 構成
 ```
 build.sh              ビルド（取得 → ガイド作成）
-vercel.json           Vercel のビルド設定
 .github/workflows/update.yml  定期更新と公開
 aion2_guide_tool/
   更新.bat            手元で更新する時の入口

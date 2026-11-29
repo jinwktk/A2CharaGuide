@@ -4,9 +4,8 @@
 AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `nime` / あーぜま=クレリック `azema` / にめーや=チャンター `nimeya`）向けビルドガイド。1枚のHTML（画像は埋め込み）を生成する。
 
 ## ファイル構成
-- `build.sh` … Vercel のビルド。`fetch.py`（公式データ取得）→ `planner.py`（生成）→ `public/index.html`。取得失敗時は前回データで続行。`SKIP_FETCH=1` で取得を飛ばす。
-- `vercel.json` … framework なし、`buildCommand: bash build.sh`、出力 `public`。
-- `.github/workflows/update.yml` … 毎日 20:00 UTC・main への push・手動で、`vercel pull` → `vercel build --prod`（ランナー上で `build.sh`）→ `vercel deploy --prebuilt --prod`。Secrets: `VERCEL_TOKEN` `VERCEL_ORG_ID` `VERCEL_PROJECT_ID`。
+- `build.sh` … GitHub Actions から呼ぶビルド。`fetch.py`（公式データ取得）→ `planner.py`（生成）→ `public/index.html`。取得失敗時は前回データで続行。`SKIP_FETCH=1` で取得を飛ばす。
+- `.github/workflows/update.yml` … 毎日 20:00 UTC・main への push・手動で、`bash build.sh` → `public/` を GitHub Pages に公開（`upload-pages-artifact` → `deploy-pages`）。Secrets は不要。
 - `aion2_guide_tool/app/` … スクリプト本体（標準ライブラリのみ）。
   - `fetch.py` 取得 / `planner.py` 生成の入口 / `site.py` ページ / `fx.py` ダメージ計算 / `research_patch.py` 回し・ホットバー配置 / `boardopt.py` `stigsel.py` 最適化 / `builds.py` キャラ定義 / `settings.json` 所持スティグマ点
   - `*_info.json` `*_equip.json` `*_b1..6.json` `items/` … 公式データの保存分
@@ -19,15 +18,14 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 
 ## 作業履歴
 - 2026-11-28〜29: ガイド作成。プリセット2種（PvE兼用／表層PvP）、調整タブ、余りポイント入力、使わない方が強い技の除外、ホットバー12枠（左4手動・中4マクロ・右4手動）。
-- 2026-11-29: Documents\A2CharaGuide に移動。Git 管理開始。Vercel 用に `build.sh` `vercel.json` `api/refresh.js` を追加。手元で `SKIP_FETCH=1 bash build.sh` が通ることを確認（NG 0 of 315）。Vercel 上での公式データ取得可否は未確認。
+- 2026-11-29: Documents\A2CharaGuide に移動。Git 管理開始。公開用に `build.sh` を追加。手元で `SKIP_FETCH=1 bash build.sh` が通ることを確認（NG 0 of 315）。
 
 - 2026-11-29: スティグマは必ず5枠埋める方針に変更。Lv1 の攻撃スティグマは「装着のみ」扱い（`fx.py` と `planner.py` 内JSで、Lv2以上だけダメージを回しに入れる）。`stigsel.py` は空き枠を Lv1 で必ず埋め、`idle` として返す。にめ=粉砕撃1、にめーや=マルクタンの怒り1。検算 NG 0 of 317。
 
-- 2026-11-29: Vercel プロジェクト `a2charaguide` を CLI で作成し本番デプロイ（https://a2charaguide.vercel.app）。Vercel のビルド環境は Python 3.12 があり、公式データの取得も成功（ビルド約5分半）。取得日時は日本時間で記録するよう `fetch.py` を修正。`vercel git connect` は Vercel アカウントに GitHub の Login Connection が無く失敗（未接続）。そのため push での自動デプロイと Deploy Hook（定期更新）は未設定で、更新は `vercel deploy --prod --yes` を手元で実行する。
-- 2026-11-29: GitHub の `jinwktk` は旧 Vercel アカウントのログイン手段のため、今の Vercel アカウントへの Login Connection 追加は見送り。代わりに GitHub Actions で定期更新する方式に変更（`api/refresh.js` と Vercel Cron は削除）。CLI からの2回目のデプロイは「コミット作成者に権限がない」で Blocked になった（原因は Vercel アカウントと GitHub アカウントの不一致と推定）。Actions からの公開可否は `VERCEL_TOKEN` 登録後に確認する。
+- 2026-11-29: 公開先を GitHub Pages に決定（https://jinwktk.github.io/A2CharaGuide/）。いったん Vercel で試し、データセンターからでも公式データが取れること（Python 3.12・約5分半）は確認済みだが、アカウント連携の都合で採用せず、Vercel 用の設定は削除。無料プランの Pages は公開リポジトリが条件のため、リポジトリを公開に変更。
 
 ## 注意
 - 公式APIはブラウザからの直接取得不可（CORS）。取得はサーバー側（ビルド時）で行う。
 - 取得は1秒に1回まで（`fetch.py` の `get`）。
 - Windows の `python3` はストア案内の偽物のことがあるので、`build.sh` は実際に動く方を選ぶ。
-- 秘密情報（`VERCEL_TOKEN`）は GitHub の Secrets にだけ置き、コミットしない。
+- リポジトリは公開。秘密情報や個人のメールアドレス・ローカルのパスをコミットしない。
