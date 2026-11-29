@@ -226,6 +226,15 @@ SHARED = {c: [n for n in SS.acquired(v[0]['k']) if all(n in SS.acquired(x['k']) 
 for C in builds.CHARS:
     r = SS.choose(C, _opt(C['k'])[2], only=SHARED.get(C['cls'])); SEL[C['k']] = r
     _mates = [x['name'] for x in SAME[C['cls']] if x is not C]
+    # 装着のみのLv1が「他の技を使えるようにする」スティグマ（マルクタンの怒り→岩撃砕）なら、毎回使った場合との差を出しておく
+    _gt = ''
+    _M2 = _opt(C['k'])[2]; _X2 = _M2.X
+    for _n in [n for n in r['idle'] if n in FXM.gate_sources(_X2, 'boss')]:
+        _S2 = {b: _opened(_M2.B[b]) for b in _M2.B}; _kp = _M2.equip; _M2.equip = list(r['stg']); _v = []
+        for _f in (0, 1): _X2['gate_lv1'] = _f; _v.append(sum(_M2.ev(_S2, mode=m, stg=r['stg']) for m in ('boss', 'pve')))
+        _X2['gate_lv1'] = 0; _M2.equip = _kp; _w = _X2['gate'][next(t for t in _X2['gate'] if _n in _X2['gate'][t])]
+        _tg = next(t for t in _X2['gate'] if _n in _X2['gate'][t])
+        _gt += (f'{_n}は使うと{_w[_n]:g}秒だけ{_tg}が撃てますが、Lv1のまま再使用ごとに使った場合の火力指数は {(_v[1] / _v[0] - 1) * 100:+.2f}%（{_n}と{_tg}の2手ぶん、主力の連打が減るため）。ほぼ同じなので、使っても使わなくても構いません。')
     order = sorted(r['stg'], key=lambda n: -r['stg'][n])
     C['stig_plan'] = {**{n: 0 for n in C['stig_now']}, **r['stg']}
     C['equip'] = {**C['equip'], 'boss': order, 'mob': order}
@@ -234,7 +243,7 @@ for C in builds.CHARS:
     txt = (f'スティグマの装着とLvは火力計算で選び直し（取得済みの中から・所持{r["budget"]}点・対ボスと雑魚狩りの平均）: {lv}（{r["used"]}点使用）。'
            f'今の装着とLvから火力指数 {r["gain"]:+.2f}%（これまでの推奨は {r["prev_gain"]:+.2f}%）。外れるもの: {drop}。'
            + (f'{"・".join(r["fillers"])} は火力に出ない効果なので、枠を埋めるLv1だけにしています。' if r['fillers'] else '')
-           + (f'{"・".join(r["idle"])} は5枠目を埋めるLv1。Lv1の攻撃スティグマはダメージが低く、再使用ごとに回しへ入れると火力が下がるので、ダメージは計算に入れていません（付く効果だけ計算）。必要な場面だけ手動で使います。' if r['idle'] else '')
+           + (f'{"・".join(r["idle"])} は5枠目を埋めるLv1。Lv1の攻撃スティグマはダメージが低く、再使用ごとに回しへ入れると火力が下がるので、ダメージは計算に入れていません（付く効果だけ計算）。必要な場面だけ手動で使います。' if r['idle'] else '') + _gt
            + ('挑発・高潔の甲冑・戦場の旗は盾役の要として固定（戦場の旗の「防御力に比例して攻撃力増加」は、防御力の1.5%というプレイヤー計測の値で計算）。' if C['k'] == 'nyr' else '')
            + ('回復を厚くしたい時は、攻撃スティグマを1つ免罪に替える（回復量は火力計算に入っていません）。' if C['k'] == 'azema' else '')
            + (f'同じジョブの{"・".join(_mates)}と装着する5つをそろえています（どちらも取得済みのスティグマから選択）。Lvは所持点が違うぶんだけ変わり、同じ点数なら同じ振り方になります。' if _mates else '')

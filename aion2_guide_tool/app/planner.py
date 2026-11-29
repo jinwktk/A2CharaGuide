@@ -206,7 +206,7 @@ document.querySelectorAll('.ed').forEach(root=>{
   function calc1(bs0,sb,stg,eqp){ // スキルLv＋特化＋スティグマ込みの期待火力（fx.py の evaluate と同じ手順）
     const I=S.inp,m=S.mode,P=F.params,En=I.enemy[m],G=Object.assign({},bs0),add=(k,v)=>{G[k]=(G[k]||0)+v};
     const lv=n=>Math.max(0,Math.min(26,(C.skBase[n]||0)+(sb[n]||0))),ok=e=>!e.m||e.m.includes(m);
-    const pmul={},critup={},rst=[],sdm=[];let pet=null;
+    const pmul={},critup={},rst=[],sdm=[],suse={},GT=X.gate||{},gsrc=new Set();let pet=null;if(X.gate_lv1)for(const tg in GT)if(X.rot[m].includes(tg))for(const s_ in GT[tg])gsrc.add(s_);
     for(const n of (eqp||C.equipM[m])){let L=Math.floor(+stg[n]||0);const s=X.stig[n];if(!s||L<=0)continue;L=Math.min(L,25);
       const sp=s.spec.filter((e,i)=>L>=TH4[i]),cd=Math.max(1,s.cd+sp.reduce((t,e)=>t+(e.cda||0),0));
       const up=s.tog?1:s.dur?Math.min(1,s.dur[L-1]/cd):0;
@@ -219,7 +219,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(s.defatk){let dm=1;for(const e of sp)dm*=e.defmul||1;add('addAtk',((+I.defense||0)+(+I.addDef||0)+(G.addDef||0))*s.defatk*dm*up)}
       let mul=1;for(const e of sp)if(e.mul&&ok(e))mul*=e.mul;
       let dotm=1;for(const e of sp)dotm*=e.dotm||1;mul*=1+(s.dot||0)*dotm;
-      if(s.dmg&&L>=2)sdm.push({n,L,r:1/cd,F:s.F[L-1],c:s.c[L-1],mul,crit:sp.some(e=>e.crit)});
+      if(s.dmg&&(L>=2||gsrc.has(n))){suse[n]=1/cd;sdm.push({n,L,r:1/cd,F:s.F[L-1],c:s.c[L-1],mul,crit:sp.some(e=>e.crit)})}
       if(s.pet)pet={n,L,r:1/Math.max(1,s.pet+sp.reduce((t,e)=>t+(e.petcd||0),0)),F:s.F[L-1],c:s.c[L-1],mul}}
     for(const n in X.pas){const L=lv(n);if(L)for(const k in X.pas[n])add(k,X.pas[n][k][L-1]*(pmul[n]||1))}
     const names=X.rot[m].filter(n=>lv(n)>0),eff={};
@@ -250,7 +250,9 @@ document.querySelectorAll('.ed').forEach(root=>{
     const sS=sdm.reduce((t,s)=>t+s.r,0);let busy=sS;for(const n in CDE)busy+=rt[n]*TC[n];const rest0=Math.max(0.25,1-busy);fl.forEach(n=>rt[n]=rest0/fl.length);
     for(const n of names)for(const e of eff[n])if(e.cdo&&(e.cdo[0] in CDE))rt[e.cdo[0]]=rt[e.cdo[0]]*(1+e.cdo[1]*e.cdo[2]*rt[n]);
     for(const [tgt,r] of rst)if(tgt in CDE)rt[tgt]+=r;
-    let bc=0;for(const n in CDE){rt[n]=Math.min(rt[n],1/1.5);bc+=rt[n]*TC[n]}
+    for(const n in CDE)rt[n]=Math.min(rt[n],1/1.5);
+    for(const tg in GT)if(tg in CDE){let cap=0;for(const s_ in GT[tg]){const r=(s_ in CDE)?rt[s_]:suse[s_];if(r)cap+=r*Math.max(1,GT[tg][s_]/CDE[tg])}rt[tg]=Math.min(rt[tg],cap)}   // 使える時間が決まっている技（岩撃砕）
+    let bc=0;for(const n in CDE)bc+=rt[n]*TC[n];
     const rest=Math.max(0.25,1-bc-sS);fl.forEach(n=>rt[n]=rest/fl.length);
     let tot=0;const det=[];
     for(const n of names){const v=rt[n]*H[n];tot+=v;det.push({n,L:lv(n),h:H[n],v,sp:picks(X.pref[m][n],lv(n))})}

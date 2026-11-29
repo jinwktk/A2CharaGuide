@@ -97,6 +97,10 @@ PAS_RX = [(r'PvEダメージ増幅が([\d.]+)%', 'pveAmp'), (r'PvPダメージ�
           (r'対象のPvEダメージ耐性を([\d.]+)%', 'pveAmp'), (r'PvPダメージ耐性を([\d.]+)%減少', 'pvpAmp')]
 PROC = {'断罪の加護': 0.5 * ASSUME['proc_up'], '神の恩恵': 1.0 * ASSUME['proc_up'], '風の約束': 'crit'}
 
+GATE_RX = r'スキル使用時に(\d+(?:\.\d+)?)s間、スキル\[([^\]]+)\]を使用できます'
+def gate_sources(X, mode):
+    """回しに入っている技を使えるようにする技（スティグマ含む）の名前"""
+    return {src for t, d in X.get('gate', {}).items() if t in X['rot'][mode] for src in d}
 def build(gd):
     """gd: SPEC / P / LAYOUT を持つモジュール（research_patch 適用後の gdata）"""
     import skillmodel as SMO
@@ -142,7 +146,13 @@ def build(gd):
         for mode, pu in (('boss', 'boss'), ('pve', 'mob'), ('pvp', 'pvp')):
             text = ' '.join(str(row[1]) for row in gd.LAYOUT[cls][pu]); rot[mode] = [n for n in act if n in text]
         pref = {mode: {n: gd.P[cls][n][i] for n in act} for i, mode in enumerate(('boss', 'pve', 'pvp'))}
-        FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, unmapped=unmapped)
+        # 「スキル使用時に Ns間、スキル[X]を使用できます」= X はその技の後 N 秒だけ使える（例: 岩撃砕は打撃砕・回転撃・マルクタンの怒りの後）
+        gate = {}
+        for (c_, src), (sid, s) in BYNAME.items():
+            if c_ != cls or not s.get('rows'): continue
+            for m in re.finditer(GATE_RX, s['rows'][0]):
+                if m.group(2) in act and (src in act or src in stig): gate.setdefault(m.group(2), {})[src] = float(m.group(1))
+        FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, gate=gate, gate_lv1=0, unmapped=unmapped)
     return FX
 
 def picks(pref, lv):
@@ -158,7 +168,7 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     lv = lambda n: max(0, min(26, skbase.get(n, 0) + sb.get(n, 0)))
     ok = lambda e: 'm' not in e or mode in e['m']
     # 1) スティグマ（装着中・Lv1以上）
-    pmul = {}; critup = {}; rst = []; sdm = []; pet = None
+    pmul = {}; critup = {}; rst = []; sdm = []; pet = None; suse = {}; gsrc = gate_sources(X, mode) if X.get('gate_lv1') else set()   # gate_lv1: Lv1でも使う場合を試算する時だけ立てる
     for n in equip:
         L = int(stg.get(n, 0)); s = X['stig'].get(n)
         if not s or L <= 0: continue
@@ -184,8 +194,9 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
         mul_dot = 1 + s.get('dot', 0) * dotm
         for e in sp:
             if 'mul' in e and ok(e): mul *= e['mul']
-        # Lv1 の攻撃スティグマは枠埋め（装着のみ）扱いで、回しには入れない
-        if s['dmg'] and L >= 2: sdm.append(dict(n=n, L=L, r=1 / cd, F=s['F'][L - 1], c=s['c'][L - 1], mul=mul * mul_dot, crit=any(e.get('crit') for e in sp)))
+        # Lv1 の攻撃スティグマは枠埋め（装着のみ）扱いで、回しには入れない。他の技を使えるようにするもの（マルクタンの怒り→岩撃砕）をLv1でも使う場合は gate_lv1 で試算できる
+        if s['dmg'] and (L >= 2 or n in gsrc): suse[n] = 1 / cd
+        if s['dmg'] and (L >= 2 or n in gsrc): sdm.append(dict(n=n, L=L, r=1 / cd, F=s['F'][L - 1], c=s['c'][L - 1], mul=mul * mul_dot, crit=any(e.get('crit') for e in sp)))
         if s['pet']: pet = dict(n=n, L=L, r=1 / max(1, s['pet'] + sum(e.get('petcd', 0) for e in sp)), F=s['F'][L - 1], c=s['c'][L - 1], mul=mul)
     # 2) パッシブ
     for n, st in X['pas'].items():
@@ -245,6 +256,9 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     for tgt, r in rst:
         if tgt in CDE: rt[tgt] += r
     for n in CDE: rt[n] = min(rt[n], 1 / 1.5)
+    # 使える時間が決まっている技は、「使えるようにする技の回数 × その時間内に撃てる回数」まで
+    for tg, srcs in X.get('gate', {}).items():
+        if tg in CDE: rt[tg] = min(rt[tg], sum((rt[s_] if s_ in CDE else suse.get(s_, 0)) * max(1.0, w / CDE[tg]) for s_, w in srcs.items() if s_ in CDE or s_ in suse))
     rest = max(0.25, 1 - sum(rt[n] * TC[n] for n in CDE) - sum(s['r'] for s in sdm))
     for n in fl: rt[n] = rest / len(fl)
     tot = 0; det = []
