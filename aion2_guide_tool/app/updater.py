@@ -6,7 +6,7 @@ WORKFLOW = 'update.yml'
 BRANCH = 'main'
 HTML = ('<section class="pn hint upd"><div class="pnb"><div><b>データの更新</b>'
         '<p>公式プロフィールの値（装備・スキルLv・スティグマLv・盤面）は、1日1回（日本時間の朝5時ごろ）自動で取り直して、このページを作り直しています。'
-        '今すぐ取り直したい時は下のボタンです（約6分）。</p>'
+        '今すぐ取り直したい時は下のボタンです（約6分）。</p><p id="updLocal" hidden>手元のPCで開いています。ボタンを押すと、このPCが公式データを取り直してページを作り直します（3〜4分）。GitHub の操作は要りません。</p>'
         '<div class="updr"><button type="button" class="btn" id="updBtn">今すぐ更新</button>'
         '<button type="button" class="btn" id="updSet">設定</button><span id="updMsg" role="status" aria-live="polite"></span></div>'
         '<div id="updCfg" hidden><p>ワンタップで更新するには、GitHub のトークンをこの端末に登録します。'
@@ -33,6 +33,24 @@ $('updSave').addEventListener('click',()=>{const v=tok.value.trim();if(!v){say('
   try{localStorage.setItem(KEY,v);tok.value='';cfg.hidden=true;mark();say('この端末に登録しました。「今すぐ更新」を押せます。')}catch(e){say('この端末には保存できませんでした。')}});
 $('updDel').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}tok.value='';mark();say('この端末からトークンを削除しました。')});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// 手元のPC（ガイドを開く.bat → serve.py）で開いている時は、GitHub を使わずこのPCで取得と作り直しをする
+if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
+  $('updSet').hidden=true;cfg.hidden=true;const lp=$('updLocal');if(lp){lp.hidden=false;lp.previousElementSibling.hidden=true}
+  const lost='手元のサーバーに接続できません。「ガイドを開く.bat」の窓が開いているか確認してください。';
+  const st=async()=>(await fetch('/api/status',{cache:'no-store'})).json();
+  async function poll(){
+    for(;;){let x;try{x=await st()}catch(e){say(lost);btn.disabled=false;return}
+      if(x.state==='running'){say(x.step+'… '+Math.round(Date.now()/1000-x.started)+'秒経過'+(x.line?'（'+x.line+'）':''));await sleep(2000);continue}
+      if(x.state==='done'){say('更新できました。読み直します。');await sleep(800);location.replace('/?t='+Date.now()+location.hash);return}
+      if(x.state==='error')say(x.error);
+      btn.disabled=false;return}}
+  btn.addEventListener('click',async()=>{btn.disabled=true;say('更新を開始しています…');
+    try{const r=await fetch('/api/update',{method:'POST',headers:{'X-A2Guide':'1'}});
+      if(r.status!==202&&r.status!==409){say('更新を開始できませんでした（'+r.status+'）。');btn.disabled=false;return}}
+    catch(e){say(lost);btn.disabled=false;return}
+    poll()});
+  st().then(x=>{if(x.state==='running'){btn.disabled=true;poll()}}).catch(()=>{});
+  return}
 async function watch(t,since){
   const end=Date.now()+15*60*1000;let n=0;
   while(Date.now()<end){
