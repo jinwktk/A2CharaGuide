@@ -572,7 +572,7 @@ def main(path):
     if _ft:
         out = out.replace('2026-11-28 20:31', _ft); chk('2026-11-28 20:31' not in out, f'公式データの取得日時を {_ft} に更新')
     out = out.replace('ビルドガイド（2026-11-28）</title>', f'ビルドガイド（{(_ft or "2026-11-29")[:10]}更新）</title>')
-    out = out.replace('<section class="pn hint">', '<section class="pn hint upd"><div class="pnb"><div><b>データの更新</b><p>公式プロフィールの値（装備・スキルLv・スティグマLv・盤面）は、フォルダにある「更新.bat」をダブルクリックすると取り直して、このページを作り直します（2〜3分）。ブラウザからは公式データを直接読めないため、ボタンではなくツールにしています。</p></div></div></section><section class="pn hint">', 1)
+    out = out.replace('<section class="pn hint">', '<section class="pn hint upd"><div class="pnb"><div><b>データの更新</b><p>公式プロフィールの値（装備・スキルLv・スティグマLv・盤面）は、1日1回（日本時間の朝5時ごろ）自動で取り直して、このページを作り直しています。今すぐ更新したい時は、GitHub の Actions で「Update guide」を手動実行します（約6分）。手元で作る場合はフォルダにある「更新.bat」です。ブラウザからは公式データを直接読めないため、ページ内の更新ボタンはありません。</p></div></div></section><section class="pn hint">', 1)
     open(path, 'w', encoding='utf-8').write(out)
     chk('未取得のスティグマ（下表の※）' not in out, '書き出し後に古い文言が残っていない')
     ng = [c for c in CHECKS if c.startswith('NG')]
