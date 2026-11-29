@@ -9,6 +9,10 @@ AION2（ユスティエル／Global・AS）の4キャラ向けビルドガイド
 - 1日1回（日本時間 5:00 ごろ）自動で作り直す。今すぐ更新したい時は Vercel の Deploy Hook のURLを開くか、ダッシュボードから Redeploy する。
 - 公式データの取得に失敗した時は、リポジトリに入っている前回のデータで作る。
 
+公開URL: https://a2charaguide.vercel.app
+
+現状は Vercel と GitHub が未接続のため、自動更新は動いていない。更新する時はこのフォルダで `vercel deploy --prod --yes` を実行する（約6分）。Vercel のアカウント設定で GitHub を接続すれば、push での自動デプロイと Deploy Hook が使える。
+
 ### 手元で作る（Windows）
 - `aion2_guide_tool/更新.bat` をダブルクリック（Python 3.9 以上が必要）。
 - できあがり: `aion2_guide_tool/aion2_build_guide.html`

@@ -7,3 +7,6 @@ __pycache__/
 .claude/
 _new/
 .env*
+
+.vercel
+.env*

@@ -23,6 +23,8 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 
 - 2026-11-29: スティグマは必ず5枠埋める方針に変更。Lv1 の攻撃スティグマは「装着のみ」扱い（`fx.py` と `planner.py` 内JSで、Lv2以上だけダメージを回しに入れる）。`stigsel.py` は空き枠を Lv1 で必ず埋め、`idle` として返す。にめ=粉砕撃1、にめーや=マルクタンの怒り1。検算 NG 0 of 317。
 
+- 2026-11-29: Vercel プロジェクト `a2charaguide` を CLI で作成し本番デプロイ（https://a2charaguide.vercel.app）。Vercel のビルド環境は Python 3.12 があり、公式データの取得も成功（ビルド約5分半）。取得日時は日本時間で記録するよう `fetch.py` を修正。`vercel git connect` は Vercel アカウントに GitHub の Login Connection が無く失敗（未接続）。そのため push での自動デプロイと Deploy Hook（定期更新）は未設定で、更新は `vercel deploy --prod --yes` を手元で実行する。
+
 ## 注意
 - 公式APIはブラウザからの直接取得不可（CORS）。取得はサーバー側（ビルド時）で行う。
 - 取得は1秒に1回まで（`fetch.py` の `get`）。

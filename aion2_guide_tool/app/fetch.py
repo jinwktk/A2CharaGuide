@@ -38,5 +38,5 @@ for f in os.listdir(TMP + '/items'): shutil.move(f'{TMP}/items/{f}', 'items/' + 
 for f in os.listdir(TMP):
     if f.endswith('.json'): shutil.move(f'{TMP}/{f}', f)
 shutil.rmtree(TMP, ignore_errors=True)
-open('fetched.txt', 'w', encoding='utf-8').write(datetime.datetime.now().strftime('%Y-%m-%d %H:%M'))
+open('fetched.txt', 'w', encoding='utf-8').write(datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'))
 print('取得が終わりました')
