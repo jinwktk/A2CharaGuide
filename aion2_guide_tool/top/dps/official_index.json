@@ -1,0 +1,143 @@
+[
+ {
+  "mb": [
+   1,
+   "Arcaea",
+   "Templar",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv0qixNYLr5CBE5Zee3cUB8c=",
+  "file": "Templar_001_Arcaea.json"
+ },
+ {
+  "mb": [
+   2,
+   "PowerOkada",
+   "Templar",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv2bDnO-UMbuAhRRcGsCf2S0=",
+  "file": "Templar_002_PowerOkada.json"
+ },
+ {
+  "mb": [
+   3,
+   "Aodz",
+   "Templar",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv40RO02pa67__by0ykVXLrI=",
+  "file": "Templar_003_Aodz.json"
+ },
+ {
+  "mb": [
+   4,
+   "Stand",
+   "Templar",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv3R-V6Owapx-cdKKyYvspTk=",
+  "file": "Templar_004_Stand.json"
+ },
+ {
+  "mb": [
+   5,
+   "Leralia",
+   "Chanter",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv_8aZaNuyC7D15ZIASt13a4=",
+  "file": "Chanter_005_Leralia.json"
+ },
+ {
+  "mb": [
+   6,
+   "littlewhale",
+   "Chanter",
+   null,
+   null,
+   null,
+   null
+  ],
+  "error": "not found"
+ },
+ {
+  "mb": [
+   7,
+   "NongChan",
+   "Chanter",
+   null,
+   null,
+   null,
+   null
+  ],
+  "error": "not found"
+ },
+ {
+  "mb": [
+   8,
+   "Lera3",
+   "Chanter",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDvxN1qGTMMIRvvMqndvFyX7c=",
+  "file": "Chanter_008_Lera3.json"
+ },
+ {
+  "mb": [
+   9,
+   "Leras",
+   "Cleric",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv4syutnudQ-yLVYWRed-kyA=",
+  "file": "Cleric_009_Leras.json"
+ },
+ {
+  "mb": [
+   10,
+   "storm",
+   "Cleric",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv5uWOkVDPFidcYwR3DFte6o=",
+  "file": "Cleric_010_storm.json"
+ },
+ {
+  "mb": [
+   11,
+   "PikaCute",
+   "Cleric",
+   null,
+   null,
+   null,
+   null
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv9H5K5WyHhLHoT--o6Q0rPM=",
+  "file": "Cleric_011_PikaCute.json"
+ }
+]

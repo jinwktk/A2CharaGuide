@@ -1,0 +1,9 @@
+public/
+__pycache__/
+*.pyc
+.omc/
+.playwright-mcp/
+.vercel/
+.claude/
+_new/
+.env*

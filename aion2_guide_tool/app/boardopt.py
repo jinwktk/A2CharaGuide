@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+# 盤面の推奨を火力計算で求める（対ボス・期待値）。現予算案＝火力に効かないマスを外して効くマスへ付け替え、将来案＝追加結晶で伸びの大きい順
+import json, re, sys
+sys.path.insert(0, ".")
+from bd import *
+import stats as ST
+F = json.load(open('formula.json', encoding='utf-8'))
+REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
+FUTURE_EXTRA = 20; CRIT_BASE = 0.25  # 計画時の前提: クリティカル率は25%付近（0%にも上限50%にも張り付いていない）
+BOARDS = (1, 2, 3, 4)
+def nstat(n):
+    st = {}
+    if n['type'] != 'Stat': return st
+    for e in n.get('effectList') or []:
+        key, v = ST.parse_desc(e['desc'])
+        if key: st[key] = st.get(key, 0) + v
+    return st
+def skill_bonus(B, S):
+    m = {}
+    for b in B:
+        for p in S[b]:
+            n = B[b][p]
+            if n['type'] == 'SkillLevel':
+                x = re.match(r'^(.+) \+(\d+)$', eff(n))
+                if x: m[x.group(1)] = m.get(x.group(1), 0) + int(x.group(2))
+    return m
+import fx as FXM
+class Model:
+    """火力モデル（スキルLv＋特化＋スティグマ）。stg=計算に使うスティグマLv、equip=対ボスの装着"""
+    def __init__(self, k, B, cls, X, stg, equip, stig_cur):
+        self.base, _, self.board0 = ST.collect(k); self.B = B; self.cls = cls; self.X = X; self.stg = stg; self.equip = equip; self.stig_cur = stig_cur
+        S0 = {b: opened(B[b]) for b in B}; b0 = skill_bonus(B, S0)
+        eq = json.load(open(f'{k}_equip.json', encoding='utf-8'))
+        self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
+        self.crit0 = self.ev(S0, stg=stig_cur, shift=None, detail=True)['critval']   # 公式の現在のクリティカル値（=25%の基準）
+    def bstats(self, S):
+        m = {}
+        for b in self.B:
+            for p in S[b]:
+                for a, v in nstat(self.B[b][p]).items(): m[a] = m.get(a, 0) + v
+        return m
+    def ev(self, S, mode='boss', stg=None, shift='c0', detail=False):
+        return FXM.evaluate(self.X, self.base, self.bstats(S), skill_bonus(self.B, S), self.skbase, self.stg if stg is None else stg, self.equip, mode,
+                            F['params'], F['enemy'][mode], F['defaults']['seal'], crit_shift=(self.crit0 if shift == 'c0' else None), detail=detail)
+    def dps(self, S, mode='hyb', detail=False):
+        if mode != 'hyb' or detail:
+            r = self.ev(S, 'boss' if mode == 'hyb' else mode, detail=detail)
+            return (r['dps'], {n: (L, v) for n, L, h, v in r['det']}) if detail else r
+        if not hasattr(self, '_b0'):   # 基準＝公式の現在の盤面・今Lvが入っているスティグマ
+            keep = self.equip; S0 = {b: opened(self.B[b]) for b in self.B}
+            self.equip = sorted([n for n, v in self.stig_cur.items() if v > 0], key=lambda n: -self.stig_cur[n])[:5]
+            self._b0 = {m: self.ev(S0, mode=m, stg=self.stig_cur) for m in ('boss', 'pve')}; self.equip = keep
+        return sum(self.ev(S, mode=m) / self._b0[m] for m in ('boss', 'pve')) / 2 * 100
+def best_add(M, B, S, maxcost):
+    base = M.dps(S); best = None
+    for b in BOARDS:
+        N = B[b]; D, prev = dist_from(N, S[b])
+        for p, n in N.items():
+            if p in S[b] or n['type'] == 'Start' or p not in D: continue
+            pth = path(prev, S[b], p); c = sum(COST[N[q]['grade']] for q in pth)
+            if c > maxcost or c == 0: continue
+            S2 = dict(S); S2[b] = S[b] | set(pth); gain = M.dps(S2) / base - 1
+            if gain <= 1e-7: continue
+            key = (gain / c, -c, -b, -p[0], -p[1])
+            if best is None or key > best[0]: best = (key, b, pth, c, gain)
+    return best
+def removable(cls, B, S, protect):
+    out = []
+    for pref in REMOVABLE[cls]:
+        for b in BOARDS:
+            for p in sorted(S[b]):
+                n = B[b][p]
+                if n['type'] == 'Start' or (b, p) in protect or eff(n) != pref: continue
+                if connected(B[b], S[b] - {p}): out.append((b, p))
+    return out
+def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None):
+    M = Model(k, B, cls, X, stg, equip, stig_cur); S = {b: set(opened(B[b])) for b in B}; S0 = {b: set(s) for b, s in S.items()}
+    d0 = M.dps(S); added = []; removed = []; protect = set()
+    while True:  # 現予算: 外せるマスの分だけ付け替える
+        # 外せる総数の上限を求める（1つずつ外して数える）
+        T = {b: set(s) for b, s in S.items()}; cap = 0; seq = []
+        while True:
+            r = removable(cls, B, T, protect)
+            if not r: break
+            b, p = r[0]; T[b].discard(p); seq.append((b, p)); cap += COST[B[b][p]['grade']]
+        cand = best_add(M, B, S, cap)
+        if not cand: break
+        _, b, pth, c, gain = cand
+        for q in pth: S[b].add(q); protect.add((b, q)); added.append((len(added) + 1, b, q))
+        need = c
+        while need > 0:
+            r = [x for x in removable(cls, B, S, protect) if COST[B[x[0]][x[1]]['grade']] <= need]
+            assert r, (k, need)
+            rb, rp = r[0]; S[rb].discard(rp); removed.append((rb, rp)); need -= COST[B[rb][rp]['grade']]
+    for b in B: assert connected(B[b], S[b]), (k, b)
+    addcost = sum(COST[B[b][q]['grade']] for _, b, q in added); rmcost = sum(COST[B[b][p]['grade']] for b, p in removed)
+    assert addcost == rmcost, (k, addcost, rmcost)
+    now = {'k': k, 'B': B, 'S': {b: set(s) for b, s in S.items()}, 'added': added, 'removed': removed, 'addcost': addcost, 'rmcost': rmcost, 'budget': 0,
+           'gain': (M.dps(S) / d0 - 1) * 100} if added else None
+    d1 = M.dps(S); fadded = []; left = extra  # 将来: 追加結晶で伸びの大きい順
+    while left > 0:
+        cand = best_add(M, B, S, left)
+        if not cand: break
+        _, b, pth, c, gain = cand
+        for q in pth: S[b].add(q); fadded.append((len(fadded) + 1, b, q))
+        left -= c
+    fut = {'k': k, 'B': B, 'S': S, 'added': fadded, 'removed': [], 'addcost': sum(COST[B[b][q]['grade']] for _, b, q in fadded), 'rmcost': 0,
+           'base': now, 'gain': (M.dps(S) / d1 - 1) * 100}
+    return now, fut, M

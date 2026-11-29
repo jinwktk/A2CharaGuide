@@ -1,0 +1,223 @@
+[
+ {
+  "mb": [
+   13,
+   "るかはる",
+   "Templar",
+   "FrogTroops",
+   268947,
+   14678,
+   3479
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv2oNj06JhiurEF4LD4jUgD4=",
+  "file": "Templar_013_るかはる.json"
+ },
+ {
+  "mb": [
+   41,
+   "MUchan",
+   "Templar",
+   "かなえ王国",
+   252230,
+   9713,
+   3430
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv50_ECHx2WeLqnZgjF5I-5w=",
+  "file": "Templar_041_MUchan.json"
+ },
+ {
+  "mb": [
+   51,
+   "misty",
+   "Templar",
+   "FrogTroops",
+   250388,
+   null,
+   3361
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv1JHKUy8zCe7h5qQeKvMd4o=",
+  "file": "Templar_051_misty.json"
+ },
+ {
+  "mb": [
+   61,
+   "Tonnaruk",
+   "Templar",
+   "Poseidon",
+   245627,
+   21666,
+   3365
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv4UYzP40P1hfS_bubM657jg=",
+  "file": "Templar_061_Tonnaruk.json"
+ },
+ {
+  "mb": [
+   81,
+   "Eruka",
+   "Templar",
+   "かなえ王国",
+   239601,
+   14376,
+   3206
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv3oOAtbAl7l82Gmx8ja9PqQ=",
+  "file": "Templar_081_Eruka.json"
+ },
+ {
+  "mb": [
+   14,
+   "Ctrls",
+   "Chanter",
+   "Poseidon",
+   266957,
+   null,
+   3461
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDvw5EbJDjEmS-UGh-rHLhFYA=",
+  "file": "Chanter_014_Ctrls.json"
+ },
+ {
+  "mb": [
+   15,
+   "うえしろな",
+   "Chanter",
+   "Monolith",
+   266033,
+   21550,
+   3398
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv7EfXDvyeYB17OhDl-lzxP4=",
+  "file": "Chanter_015_うえしろな.json"
+ },
+ {
+  "mb": [
+   17,
+   "バジたん",
+   "Chanter",
+   null,
+   265258,
+   14523,
+   3433
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv_JZzYGW6S2i9GCc9Raz7wg=",
+  "file": "Chanter_017_バジたん.json"
+ },
+ {
+  "mb": [
+   21,
+   "煉獄",
+   "Chanter",
+   "ねこまる帝国",
+   262274,
+   20205,
+   3410
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv9W5opG--Ku9-c2GmIg9x5o=",
+  "file": "Chanter_021_煉獄.json"
+ },
+ {
+  "mb": [
+   27,
+   "ぷぷぷ",
+   "Chanter",
+   "FrogTroops",
+   258143,
+   26634,
+   3402
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv5VrtLmo5jk8cnyBSau0sjY=",
+  "file": "Chanter_027_ぷぷぷ.json"
+ },
+ {
+  "mb": [
+   35,
+   "ちょばむ",
+   "Chanter",
+   "FrogTroops",
+   255359,
+   19828,
+   3487
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDvxMwR7rOscjXVsjkiI8vOrQ=",
+  "file": "Chanter_035_ちょばむ.json"
+ },
+ {
+  "mb": [
+   5,
+   "xKIRINx",
+   "Cleric",
+   "Konyeepoon",
+   294402,
+   null,
+   3549
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv3zE4o5Bn2DwEj1d1qt1vXQ=",
+  "file": "Cleric_005_xKIRINx.json"
+ },
+ {
+  "mb": [
+   32,
+   "camel",
+   "Cleric",
+   "かなえ王国",
+   256224,
+   32362,
+   3474
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv0xyAuZC3xqNFanfgV2O0e8=",
+  "file": "Cleric_032_camel.json"
+ },
+ {
+  "mb": [
+   33,
+   "Smoke",
+   "Cleric",
+   "PoseidonX3",
+   255930,
+   18931,
+   3608
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv3VnXiHR3q_JU68G8ZA8t1E=",
+  "file": "Cleric_033_Smoke.json"
+ },
+ {
+  "mb": [
+   34,
+   "CRおじじ",
+   "Cleric",
+   "かなえ王国",
+   255522,
+   0,
+   3621
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv4hXxQROREnvZsf5nsbleZ8=",
+  "file": "Cleric_034_CRおじじ.json"
+ },
+ {
+  "mb": [
+   37,
+   "hinekura",
+   "Cleric",
+   "よさこい組",
+   254391,
+   28984,
+   3408
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv69ViOma_7Tjh8NElz9l-T0=",
+  "file": "Cleric_037_hinekura.json"
+ },
+ {
+  "mb": [
+   42,
+   "oO",
+   "Cleric",
+   "FrogTroops",
+   251880,
+   null,
+   3339
+  ],
+  "characterId": "Tm_y1mYmkY9R4VUZfgwDv7g0Wo0dQcSV9Nb5ostVpAs=",
+  "file": "Cleric_042_oO.json"
+ }
+]

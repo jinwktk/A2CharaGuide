@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "bash build.sh",
+  "outputDirectory": "public",
+  "crons": [{ "path": "/api/refresh", "schedule": "0 20 * * *" }]
+}
