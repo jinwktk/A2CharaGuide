@@ -15,14 +15,19 @@ def nstat(n):
         key, v = ST.parse_desc(e['desc'])
         if key: st[key] = st.get(key, 0) + v
     return st
+import functools
+@functools.lru_cache(maxsize=None)
+def _skl(t):
+    x = re.match(r'^(.+) \+(\d+)$', t)
+    return (x.group(1), int(x.group(2))) if x else None
 def skill_bonus(B, S):
     m = {}
     for b in B:
         for p in S[b]:
             n = B[b][p]
             if n['type'] == 'SkillLevel':
-                x = re.match(r'^(.+) \+(\d+)$', eff(n))
-                if x: m[x.group(1)] = m.get(x.group(1), 0) + int(x.group(2))
+                x = _skl(eff(n))
+                if x: m[x[0]] = m.get(x[0], 0) + x[1]
     return m
 import fx as FXM
 class Model:

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # 手元のPCでガイドを開くための小さなサーバー。ページの「今すぐ更新」「更新」から、公式データの取得と作り直しを直接行う。
 # 127.0.0.1 だけで待ち受け、外からは見えない。標準ライブラリのみ。
-import json, os, subprocess, sys, threading, time, urllib.error, urllib.request, webbrowser
+import json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP = os.path.dirname(os.path.abspath(__file__))
@@ -9,10 +9,17 @@ HTML = os.path.join(os.path.dirname(APP), 'aion2_build_guide.html')
 HOST = '127.0.0.1'
 PORT = 8765
 HOSTS = {f'{HOST}:{PORT}', f'localhost:{PORT}'}
-STEPS = (('公式データを取得しています', ['fetch.py']), ('ガイドを作り直しています', ['planner.py', HTML]))
+def char_keys() -> list:
+    """builds.py に書かれているキャラのキー（k='nyr' など）。重い読み込みを避けて文字列から拾う。"""
+    with open(os.path.join(APP, 'builds.py'), encoding='utf-8') as f:
+        return re.findall(r"dict\(k='([a-z0-9_]+)'", f.read())
+
+
+def steps(k: str) -> tuple:
+    return (('公式データを取得しています', ['fetch.py'] + ([k] if k else [])), ('ガイドを作り直しています', ['planner.py', HTML]))
 
 LOCK = threading.Lock()
-STATE = {'state': 'idle', 'step': '', 'line': '', 'started': 0.0, 'ended': 0.0, 'error': ''}
+STATE = {'state': 'idle', 'step': '', 'line': '', 'started': 0.0, 'ended': 0.0, 'error': '', 'k': ''}
 
 
 def snapshot() -> dict:
@@ -25,10 +32,10 @@ def put(**kw) -> None:
         STATE.update(kw)
 
 
-def run_update() -> None:
-    """取得 → 作り直し。途中経過（各スクリプトの最後の出力行）を STATE に入れる。"""
+def run_update(k: str) -> None:
+    """取得（k があればそのキャラだけ）→ 作り直し。途中経過（各スクリプトの最後の出力行）を STATE に入れる。"""
     try:
-        for label, args in STEPS:
+        for label, args in steps(k):
             put(step=label, line='')
             p = subprocess.Popen([sys.executable, '-I', '-X', 'utf8'] + args, cwd=APP, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, encoding='utf-8', errors='replace')
@@ -45,12 +52,12 @@ def run_update() -> None:
         put(state='error', error=f'更新を実行できませんでした: {e}', ended=time.time())
 
 
-def start_update() -> bool:
+def start_update(k: str) -> bool:
     with LOCK:
         if STATE['state'] == 'running':
             return False
-        STATE.update(state='running', step='開始しています', line='', error='', started=time.time(), ended=0.0)
-    threading.Thread(target=run_update, daemon=True).start()
+        STATE.update(state='running', step='開始しています', line='', error='', started=time.time(), ended=0.0, k=k)
+    threading.Thread(target=run_update, args=(k,), daemon=True).start()
     return True
 
 
@@ -97,7 +104,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.split('?')[0] != '/api/update':
             self.send_json(404, {'error': 'not found'})
             return
-        started = start_update()
+        k = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('k') or [''])[0]
+        if k and k not in char_keys():
+            self.send_json(400, {'error': 'unknown character'})
+            return
+        started = start_update(k)
         self.send_json(202 if started else 409, {'started': started, **snapshot()})
 
 

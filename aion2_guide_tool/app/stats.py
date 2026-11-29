@@ -11,6 +11,8 @@ DESC = [  # ノード・称号の説明文 → キー
     (r'^多段ヒット的中 \+([\d.]+)%$', 'multi'), (r'^攻撃力増加 \+([\d.]+)%$', 'atkPct'), (r'^クリティカル増加 \+([\d.]+)%$', 'critPct'),
     (r'^強打 \+([\d.]+)%$', 'hard'), (r'^追加防御力 \+([\d.]+)$', 'addDef'), (r'^完璧 \+([\d.]+)%$', 'perfect'), (r'^再使用時間 -([\d.]+)%$', 'cdr'),
 ]
+import functools
+@functools.lru_cache(maxsize=None)   # 同じ文言を何百万回も解析するので、結果を覚えておく（作り直しの時間の大半がここだった）
 def parse_desc(d):
     for rx, key in DESC:
         m = re.match(rx, d.strip())

@@ -6,7 +6,7 @@ WORKFLOW = 'update.yml'
 BRANCH = 'main'
 HTML = ('<section class="pn hint upd"><div class="pnb"><div><b>データの更新</b>'
         '<p>公式プロフィールの値（装備・スキルLv・スティグマLv・盤面）は、1日1回（日本時間の朝5時ごろ）自動で取り直して、このページを作り直しています。'
-        '今すぐ取り直したい時は下のボタンです（約6分）。</p><p id="updLocal" hidden>手元のPCで開いています。ボタンを押すと、このPCが公式データを取り直してページを作り直します（3〜4分）。GitHub の操作は要りません。</p>'
+        '今すぐ取り直したい時は下のボタンです（約6分）。</p><p id="updLocal" hidden>手元のPCで開いています。このボタンは全キャラを取り直します（約2分半）。各キャラのページの「更新」は、そのキャラだけを取り直します（20〜30秒）。GitHub の操作は要りません。</p>'
         '<div class="updr"><button type="button" class="btn" id="updBtn">今すぐ更新</button>'
         '<button type="button" class="btn" id="updSet">設定</button><span id="updMsg" role="status" aria-live="polite"></span></div>'
         '<div id="updCfg" hidden><p>ワンタップで更新するには、GitHub のトークンをこの端末に登録します。'
@@ -44,11 +44,13 @@ if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
       if(x.state==='done'){say('更新できました。読み直します。');await sleep(800);location.replace('/?t='+Date.now()+location.hash);return}
       if(x.state==='error')say(x.error);
       btn.disabled=false;return}}
-  btn.addEventListener('click',async()=>{btn.disabled=true;say('更新を開始しています…');
-    try{const r=await fetch('/api/update',{method:'POST',headers:{'X-A2Guide':'1'}});
+  const start=async k=>{btn.disabled=true;say('更新を開始しています…');
+    try{const r=await fetch('/api/update'+(k?'?k='+encodeURIComponent(k):''),{method:'POST',headers:{'X-A2Guide':'1'}});
       if(r.status!==202&&r.status!==409){say('更新を開始できませんでした（'+r.status+'）。');btn.disabled=false;return}}
     catch(e){say(lost);btn.disabled=false;return}
-    poll()});
+    poll()};
+  btn.addEventListener('click',()=>start(''));
+  window.A2Update=k=>{if(!btn.disabled)start(k)};   // キャラページの「更新」: そのキャラだけ
   st().then(x=>{if(x.state==='running'){btn.disabled=true;poll()}}).catch(()=>{});
   return}
 async function watch(t,since){

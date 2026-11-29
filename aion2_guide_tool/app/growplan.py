@@ -2,13 +2,15 @@
 # 育成プラン（次にやること）: キャラページの先頭に出す欄。
 # 「更新」で公式データを取り直し、ゲーム内の未割り当てポイント（公式データに出ない）を入力すると、
 # その分で開けるマス・上げるスキル・スティグマの配分を、調整タブと同じ火力計算で出す。
-import html
+import html, json, os
 
 FT = '2026-11-28 20:31'   # planner.py が書き出し時に実際の取得日時へ置き換える
 
 
 def panel(k: str, name: str) -> str:
     e = html.escape
+    ft = (json.load(open('fetched.json', encoding='utf-8')) if os.path.exists('fetched.json') else {}).get(k)   # キャラごとの取得日時
+    FT = ft or globals()['FT']
     return (
         f'<section class="pn gp" data-k="{e(k)}" data-ft="{FT}"><h3 class="pnh">育成プラン（次にやること）</h3><div class="pnb">'
         f'<div class="gph"><span>キャラクター情報の読み込み: <b data-gp="ago">—</b> <span class="mut">（{FT} 日本時間）</span></span>'
@@ -49,7 +51,7 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
   q('ago').textContent=ago(root.dataset.ft);
   // 更新: ホームの「今すぐ更新」と同じ処理を呼び、進行状況をここにも写す
   const ub=document.getElementById('updBtn'),um=document.getElementById('updMsg');
-  if(ub&&um){q('upd').addEventListener('click',()=>ub.click());
+  if(ub&&um){q('upd').addEventListener('click',()=>window.A2Update?window.A2Update(k):ub.click());   // 手元ではこのキャラだけ、公開ページでは全キャラ
     new MutationObserver(()=>{q('umsg').textContent=um.textContent;q('upd').disabled=ub.disabled}).observe(um,{childList:true,characterData:true,subtree:true})}
   else q('upd').hidden=true;
   if(!api){out.innerHTML='<p class="note">このキャラクターは計算の準備ができていません。</p>';return}
