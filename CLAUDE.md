@@ -7,6 +7,7 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 - `build.sh` … GitHub Actions から呼ぶビルド。`fetch.py`（公式データ取得）→ `planner.py`（生成）→ `public/index.html`。取得失敗時は前回データで続行。`SKIP_FETCH=1` で取得を飛ばす。
 - `.github/workflows/update.yml` … 毎日 20:00 UTC・main への push・手動で、`bash build.sh` → `public/` を GitHub Pages に公開（`upload-pages-artifact` → `deploy-pages`）。Secrets は不要。
 - `aion2_guide_tool/app/` … スクリプト本体（標準ライブラリのみ）。
+  - `updater.py` ページ内「今すぐ更新」ボタンのHTML・CSS・JS（`workflow_dispatch` を呼び、実行を監視して読み直す。トークンは localStorage `aion2guide:v1:ghtoken`）
   - `fetch.py` 取得 / `planner.py` 生成の入口 / `site.py` ページ / `fx.py` ダメージ計算 / `research_patch.py` 回し・ホットバー配置 / `boardopt.py` `stigsel.py` 最適化 / `builds.py` キャラ定義 / `settings.json` 所持スティグマ点
   - `*_info.json` `*_equip.json` `*_b1..6.json` `items/` … 公式データの保存分
 - `aion2_guide_tool/更新.bat` … 手元更新用。
@@ -23,6 +24,7 @@ AION2 の4キャラ（Nyrneia=テンプラー `nyr` / にめ=チャンター `ni
 - 2026-11-29: スティグマは必ず5枠埋める方針に変更。Lv1 の攻撃スティグマは「装着のみ」扱い（`fx.py` と `planner.py` 内JSで、Lv2以上だけダメージを回しに入れる）。`stigsel.py` は空き枠を Lv1 で必ず埋め、`idle` として返す。にめ=粉砕撃1、にめーや=マルクタンの怒り1。検算 NG 0 of 317。
 
 - 2026-11-29: 公開先を GitHub Pages に決定（https://jinwktk.github.io/A2CharaGuide/）。いったん Vercel で試し、データセンターからでも公式データが取れること（Python 3.12・約5分半）は確認済みだが、アカウント連携の都合で採用せず、Vercel 用の設定は削除。無料プランの Pages は公開リポジトリが条件のため、リポジトリを公開に変更。
+- 2026-11-29: ページに「今すぐ更新」ボタンを追加（`updater.py`、`planner.py` の書き出し直前で差し込み）。トークン未登録なら GitHub の実行画面を開き、登録済みなら API で起動して完了後に再読み込み。検算 NG 0 of 318。
 
 ## 注意
 - 公式APIはブラウザからの直接取得不可（CORS）。取得はサーバー側（ビルド時）で行う。

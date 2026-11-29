@@ -9,7 +9,9 @@ AION2（ユスティエル／Global・AS）の4キャラ向けビルドガイド
 
 - GitHub Actions（`.github/workflows/update.yml`）が、公式データを取り直してガイドを作り、GitHub Pages に公開する。
 - 動くタイミング: 1日1回（日本時間 5:00 ごろ）、`main` への push、手動実行。
-- 今すぐ更新したい時: GitHub の Actions →「Update guide」→「Run workflow」。
+- 今すぐ更新したい時: ページ上部の「今すぐ更新」ボタン。
+  - トークン未登録: GitHub の実行画面が開くので「Run workflow」を押す。
+  - トークン登録済み（「設定」から）: ワンタップで開始し、終わると自動で読み直す。トークンは Fine-grained、対象は A2CharaGuide のみ、Actions を Read and write。保存先はその端末のブラウザだけ。
 - 公式データの取得に失敗した時は、リポジトリに入っている前回のデータで作る。
 - リポジトリに60日間動きが無いと、GitHub が定期実行を自動で止める（Actions の画面から再開できる）。
 
@@ -35,4 +37,4 @@ aion2_guide_tool/
 ```bash
 SKIP_FETCH=1 bash build.sh   # 取得を飛ばしてビルドだけ試す
 ```
-最後に `NG 0 of 317` と出れば検算はすべて一致。
+最後に `NG 0 of 318` と出れば検算はすべて一致。
