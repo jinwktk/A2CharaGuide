@@ -28,7 +28,7 @@ OK nime スティグマ現在 不敗のマントラ Lv15
 OK nime スティグマ現在 疾走のマントラ Lv10
 OK nime スティグマ現在 マルクタンの怒り Lv11
 OK nime スティグマ現在 疾風の権能 Lv10
-OK nime スティグマ 推奨102 ≤ 所持102
+OK nime スティグマ 推奨101 ≤ 所持102
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
 OK nime アスフェル 36 = 36
@@ -234,6 +234,7 @@ OK nyr pvp 配置は12枠
 OK nime boss 配置表に 不敗のマントラ
 OK nime boss 配置表に 疾風の権能
 OK nime boss 配置表に 滅火
+OK nime boss 配置表に 粉砕撃
 OK nime boss 配置表に 疾走のマントラ
 OK nime boss 配置は12枠
 OK nime pvp 配置表に 不敗のマントラ
@@ -257,6 +258,7 @@ OK azema pvp 配置は12枠
 OK nimeya boss 配置表に 不敗のマントラ
 OK nimeya boss 配置表に 疾風の権能
 OK nimeya boss 配置表に 滅火
+OK nimeya boss 配置表に マルクタンの怒り
 OK nimeya boss 配置表に 疾走のマントラ
 OK nimeya boss 配置は12枠
 OK nimeya pvp 配置表に 不敗のマントラ

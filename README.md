@@ -41,4 +41,4 @@ aion2_guide_tool/
 ```bash
 SKIP_FETCH=1 bash build.sh   # 取得を飛ばしてビルドだけ試す
 ```
-最後に `NG 0 of 315` と出れば検算はすべて一致。
+最後に `NG 0 of 317` と出れば検算はすべて一致。

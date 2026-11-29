@@ -184,7 +184,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
         mul_dot = 1 + s.get('dot', 0) * dotm
         for e in sp:
             if 'mul' in e and ok(e): mul *= e['mul']
-        if s['dmg']: sdm.append(dict(n=n, L=L, r=1 / cd, F=s['F'][L - 1], c=s['c'][L - 1], mul=mul * mul_dot, crit=any(e.get('crit') for e in sp)))
+        # Lv1 の攻撃スティグマは枠埋め（装着のみ）扱いで、回しには入れない
+        if s['dmg'] and L >= 2: sdm.append(dict(n=n, L=L, r=1 / cd, F=s['F'][L - 1], c=s['c'][L - 1], mul=mul * mul_dot, crit=any(e.get('crit') for e in sp)))
         if s['pet']: pet = dict(n=n, L=L, r=1 / max(1, s['pet'] + sum(e.get('petcd', 0) for e in sp)), F=s['F'][L - 1], c=s['c'][L - 1], mul=mul)
     # 2) パッシブ
     for n, st in X['pas'].items():

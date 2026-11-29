@@ -217,7 +217,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(s.defatk){let dm=1;for(const e of sp)dm*=e.defmul||1;add('addAtk',((+I.defense||0)+(+I.addDef||0)+(G.addDef||0))*s.defatk*dm*up)}
       let mul=1;for(const e of sp)if(e.mul&&ok(e))mul*=e.mul;
       let dotm=1;for(const e of sp)dotm*=e.dotm||1;mul*=1+(s.dot||0)*dotm;
-      if(s.dmg)sdm.push({n,L,r:1/cd,F:s.F[L-1],c:s.c[L-1],mul,crit:sp.some(e=>e.crit)});
+      if(s.dmg&&L>=2)sdm.push({n,L,r:1/cd,F:s.F[L-1],c:s.c[L-1],mul,crit:sp.some(e=>e.crit)});
       if(s.pet)pet={n,L,r:1/Math.max(1,s.pet+sp.reduce((t,e)=>t+(e.petcd||0),0)),F:s.F[L-1],c:s.c[L-1],mul}}
     for(const n in X.pas){const L=lv(n);if(L)for(const k in X.pas[n])add(k,X.pas[n][k][L-1]*(pmul[n]||1))}
     const names=X.rot[m].filter(n=>lv(n)>0),eff={};

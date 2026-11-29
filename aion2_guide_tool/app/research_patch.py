@@ -229,6 +229,7 @@ for C in builds.CHARS:
     txt = (f'スティグマの装着とLvは火力計算で選び直し（取得済みの中から・所持{r["budget"]}点・対ボスと雑魚狩りの平均）: {lv}（{r["used"]}点使用）。'
            f'今の装着とLvから火力指数 {r["gain"]:+.2f}%（これまでの推奨は {r["prev_gain"]:+.2f}%）。外れるもの: {drop}。'
            + (f'{"・".join(r["fillers"])} は火力に出ない効果なので、枠を埋めるLv1だけにしています。' if r['fillers'] else '')
+           + (f'{"・".join(r["idle"])} は5枠目を埋めるLv1。Lv1の攻撃スティグマはダメージが低く、再使用ごとに回しへ入れると火力が下がるので、ダメージは計算に入れていません（付く効果だけ計算）。必要な場面だけ手動で使います。' if r['idle'] else '')
            + ('挑発・高潔の甲冑・戦場の旗は盾役の要として固定（戦場の旗の「防御力に比例して攻撃力増加」は、防御力の1.5%というプレイヤー計測の値で計算）。' if C['k'] == 'nyr' else '')
            + ('回復を厚くしたい時は、攻撃スティグマを1つ免罪に替える（回復量は火力計算に入っていません）。' if C['k'] == 'azema' else '')
            + '用途で装着は変えません（Lvが全プリセット共通のため）。特化はスキルカードのとおり。')
@@ -303,10 +304,10 @@ def make_lay(C, pu):
     cls = C['cls']; eq = C['equip'][pu]; r = SEL[C['k']]; i = 1 if pu == 'boss' else 2; pl = PLAN[cls]; un = UNUSED[cls]
     L_ = lambda n: SLIB.get(n, ('C スティグマ', '再使用ごとに', '再使用ごとに', 'atk'))
     kind = lambda n: L_(n)[3]
-    buffs = [n for n in eq if kind(n) == 'buff']; atks = [n for n in eq if kind(n) == 'atk' and n not in MOVE]
+    buffs = [n for n in eq if kind(n) == 'buff']; idle = [n for n in eq if n in r['idle'] and n not in MOVE]; atks = [n for n in eq if kind(n) == 'atk' and n not in MOVE and n not in idle]
     m1 = [n for n in pl['m1'] if n not in un]; m2 = [n for n in pl['m2'] if n not in un] + atks
     macs = [('連打マクロ', m1, pl['d'], pl['n1']), ('CD火力マクロ', m2, '0.1s', '再使用が明けるたびに押す（押しっぱなしでも可）。出せるものから出る')]
-    L = [x for x in pl['L'] if x[0] not in un] + [(n, L_(n)[i]) for n in eq if n in MOVE]
+    L = [x for x in pl['L'] if x[0] not in un] + [(n, L_(n)[i]) for n in eq if n in MOVE and n not in idle] + [(n, '枠埋めLv1。回しには入れず、必要な時だけ') for n in idle]
     if len(buffs) >= 2: macs.append(('バフマクロ', buffs, '0.1s', '開幕と、再使用が明けるたびに。' + '／'.join(f'{n}: {L_(n)[i]}' for n in buffs)))
     else: L += [(n, L_(n)[i]) for n in buffs]
     R = list(pl['R']) + [(n, L_(n)[i]) for n in eq if kind(n) in ('man', 'tog')]

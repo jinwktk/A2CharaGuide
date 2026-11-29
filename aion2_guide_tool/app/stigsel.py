@@ -38,7 +38,7 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
         for s2 in cands:
             v2 = val(s2)
             if v2 > v + 1e-9: v, stg, improved = v2, s2, True
-    # 空き枠が残り、Lv0の攻撃スティグマがあれば、損が小さい範囲（0.15ポイント以内）でLv1を入れる
+    # 空き枠が残り、Lv0の取得済みスティグマがあれば、Lv1で入れて5枠を埋める
     while sum(1 for x in stg.values() if x) + nf(stg) < 5:
         opts = []
         for n in cand:
@@ -50,9 +50,8 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
             s2 = dict(stg); s2[n] = 1
             if used(s2) <= budget: opts.append((val(s2), s2))
         if not opts: break
-        v2, s2 = max(opts, key=lambda x: x[0])
-        if v2 < v - 0.0015: break
-        v, stg = v2, s2
+        v2, s2 = max(opts, key=lambda x: (round(x[0], 6), max(cur.get(n, 0) for n in x[1] if x[1][n] and not stg[n])))
+        v, stg = v2, s2   # 5枠は必ず埋める。Lv1の攻撃スティグマは装着のみ（回しに入れない）なので、損は1点ぶんだけ
     out = {n: L for n, L in stg.items() if L}
     for n in fillers[:nf(stg)]: out[n] = 1
     return out, (v - 1) * 100, budget, used(stg), val
@@ -76,10 +75,11 @@ def choose(C, M):
         return (t / 2 - 1) * 100
     prev_gain = score(plan, prev_equip)
     M.equip = keep
-    return dict(stg=stg, gain=gain, prev_gain=prev_gain, budget=budget, used=used, dropped=[n for n in cur if cur[n] > 0 and n not in stg], fillers=[n for n in stg if n in fillers])
+    return dict(stg=stg, gain=gain, prev_gain=prev_gain, budget=budget, used=used, dropped=[n for n in cur if cur[n] > 0 and n not in stg], fillers=[n for n in stg if n in fillers],
+                idle=[n for n in stg if stg[n] == 1 and n in M.X['stig'] and M.X['stig'][n].get('dmg')])
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     import research_patch as R, builds
     for C in builds.CHARS:
         r = choose(C, R._opt(C['k'])[2])
-        print('==', C['k'], '選び直し %+.2f%%（これまでの推奨 %+.2f%%） 使用%d/%d' % (r['gain'], r['prev_gain'], r['used'], r['budget']), r['stg'], '| 外れる', r['dropped'], '| 枠埋め', r['fillers'])
+        print('==', C['k'], '選び直し %+.2f%%（これまでの推奨 %+.2f%%） 使用%d/%d' % (r['gain'], r['prev_gain'], r['used'], r['budget']), r['stg'], '| 外れる', r['dropped'], '| 枠埋め', r['fillers'], '| 装着のみ', r['idle'])
