@@ -5,7 +5,8 @@ sys.path.insert(0, '.')
 import gdata
 from bd import opened
 COST = gdata.STIG_COST
-def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
+def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None, floor=None):
+    floor = dict(floor or {}); lo = lambda n: max(floor.get(n, 0), 1 if n in lock else 0)   # floor: これより下げないLv（同じジョブでそろえる時に使う）
     budget = budget if budget is not None else sum(COST[v] for v in cur.values()); S0 = {b: opened(M.B[b]) for b in M.B}
     cand = [n for n in acquired if n in M.X['stig']]
     base = {}
@@ -18,7 +19,7 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
     best = None
     for combo in itertools.product((0, 5, 10, 15, 20), repeat=len(cand)):   # 粗い格子（特化の境目）で全通り
         stg = dict(zip(cand, combo))
-        if sum(1 for v in combo if v) > 5 or used(stg) > budget or any(stg[n] == 0 for n in lock): continue
+        if sum(1 for v in combo if v) > 5 or used(stg) > budget or any(stg[n] < lo(n) for n in cand): continue
         v = val(stg)
         if best is None or v > best[0]: best = (v, stg)
     v, stg = best
@@ -32,7 +33,7 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
                     if used(s2) <= budget: cands.append(s2)
                 for m in cand:
                     for e in (1, 2, 3, 4, 5):
-                        if m != n and stg[m] - e >= (1 if m in lock else 0) and stg[n] + d <= 20:
+                        if m != n and stg[m] - e >= lo(m) and stg[n] + d <= 20:
                             s2 = dict(stg); s2[m] -= e; s2[n] += d
                             if used(s2) <= budget and sum(1 for x in s2.values() if x) <= 5: cands.append(s2)
         for s2 in cands:
@@ -44,7 +45,7 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
         for n in cand:
             if stg[n]: continue
             for m in cand:
-                if stg[m] > (1 if m in lock else 0) + 0 and stg[m] > 1:
+                if stg[m] > lo(m) and stg[m] > 1:
                     s2 = dict(stg); s2[m] -= 1; s2[n] = 1
                     if used(s2) <= budget: opts.append((val(s2), s2))
             s2 = dict(stg); s2[n] = 1
@@ -56,10 +57,13 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None):
     for n in fillers[:nf(stg)]: out[n] = 1
     return out, (v - 1) * 100, budget, used(stg), val
 LOCK = {'nyr': ('挑発', '高潔の甲冑', '戦場の旗')}   # 盾役の要。戦場の旗は主効果（防御力に比例した攻撃力）が数値化できないので外さない
-def choose(C, M):
+def acquired(k):
+    eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
+    return [s['name'] for s in eqj['skill']['skillList'] if s['category'] == 'Dp' and s.get('acquired')]
+def choose(C, M, only=None):   # only: 装着の候補をこの中に限る（同じジョブのキャラで装着をそろえる時）
     k = C['k']; eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
     dp = [s for s in eqj['skill']['skillList'] if s['category'] == 'Dp']; cur = M.stig_cur
-    acq = [s['name'] for s in dp if s.get('acquired')]
+    acq = [s['name'] for s in dp if s.get('acquired') and (only is None or s['name'] in only)]
     prev = list(C['equip']['boss'])
     fillers = sorted([n for n in acq if n not in M.X['stig']], key=lambda n: (n not in prev, -cur.get(n, 0)))
     now_eq = [n for n in C['stig_now'] if cur.get(n, 0) > 0]   # 基準＝今Lvが入っている5つを装着している状態
@@ -81,5 +85,5 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     import research_patch as R, builds
     for C in builds.CHARS:
-        r = choose(C, R._opt(C['k'])[2])
+        r = R.SEL[C['k']]
         print('==', C['k'], '選び直し %+.2f%%（これまでの推奨 %+.2f%%） 使用%d/%d' % (r['gain'], r['prev_gain'], r['used'], r['budget']), r['stg'], '| 外れる', r['dropped'], '| 枠埋め', r['fillers'], '| 装着のみ', r['idle'])

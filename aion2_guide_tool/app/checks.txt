@@ -234,13 +234,13 @@ OK nyr pvp 配置は12枠
 OK nime boss 配置表に 不敗のマントラ
 OK nime boss 配置表に 疾風の権能
 OK nime boss 配置表に 滅火
-OK nime boss 配置表に 粉砕撃
+OK nime boss 配置表に マルクタンの怒り
 OK nime boss 配置表に 疾走のマントラ
 OK nime boss 配置は12枠
 OK nime pvp 配置表に 不敗のマントラ
 OK nime pvp 配置表に マルクタンの怒り
 OK nime pvp 配置表に 疾風の権能
-OK nime pvp 配置表に 粉砕撃
+OK nime pvp 配置表に 滅火
 OK nime pvp 配置表に 疾走のマントラ
 OK nime pvp 配置は12枠
 OK azema boss 配置表に 増幅の祈り

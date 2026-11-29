@@ -219,8 +219,13 @@ _OPT.clear()
 # ---------- 装着するスティグマとLvを火力計算で選び直す ----------
 import stigsel as SS
 SEL = {}
+# 同じジョブのキャラは同じ装着にする: 候補を「そのジョブの全員が取得済みのスティグマ」に限る（Lvは所持点が違うのでキャラごと）
+SAME = {}
+for C in builds.CHARS: SAME.setdefault(C['cls'], []).append(C)
+SHARED = {c: [n for n in SS.acquired(v[0]['k']) if all(n in SS.acquired(x['k']) for x in v)] for c, v in SAME.items() if len(v) > 1}
 for C in builds.CHARS:
-    r = SS.choose(C, _opt(C['k'])[2]); SEL[C['k']] = r
+    r = SS.choose(C, _opt(C['k'])[2], only=SHARED.get(C['cls'])); SEL[C['k']] = r
+    _mates = [x['name'] for x in SAME[C['cls']] if x is not C]
     order = sorted(r['stg'], key=lambda n: -r['stg'][n])
     C['stig_plan'] = {**{n: 0 for n in C['stig_now']}, **r['stg']}
     C['equip'] = {**C['equip'], 'boss': order, 'mob': order}
@@ -232,8 +237,11 @@ for C in builds.CHARS:
            + (f'{"・".join(r["idle"])} は5枠目を埋めるLv1。Lv1の攻撃スティグマはダメージが低く、再使用ごとに回しへ入れると火力が下がるので、ダメージは計算に入れていません（付く効果だけ計算）。必要な場面だけ手動で使います。' if r['idle'] else '')
            + ('挑発・高潔の甲冑・戦場の旗は盾役の要として固定（戦場の旗の「防御力に比例して攻撃力増加」は、防御力の1.5%というプレイヤー計測の値で計算）。' if C['k'] == 'nyr' else '')
            + ('回復を厚くしたい時は、攻撃スティグマを1つ免罪に替える（回復量は火力計算に入っていません）。' if C['k'] == 'azema' else '')
+           + (f'同じジョブの{"・".join(_mates)}と装着する5つをそろえています（どちらも取得済みのスティグマから選択）。Lvは所持点が違うぶんだけ変わり、同じ点数なら同じ振り方になります。' if _mates else '')
            + '用途で装着は変えません（Lvが全プリセット共通のため）。特化はスキルカードのとおり。')
     C['notes'] = {**C.get('notes', {}), 'boss': txt, 'mob': txt}
+for _c, _v in SAME.items():
+    assert len({tuple(sorted(SEL[x['k']]['stg'])) for x in _v}) == 1, ('同じジョブで装着が違う', _c, [SEL[x['k']]['stg'] for x in _v])
 _OPT.clear()
 BOARD_RULE = ('盤面の推奨は火力計算（対ボスと雑魚狩りの平均・期待値）で求めています。現予算案は「火力に効かない末端のマス（' + '{rm}' + '）を外し、その結晶で伸びが一番大きいマスへ付け替える」、'
               '将来案は「結晶が+{ex}増えたら、道のりの結晶も含めて1結晶あたりの伸びが大きい順に開ける」です。'
@@ -363,6 +371,8 @@ PVP = {
         'ユスティエルの権能・救援は未取得のため外した。召喚復活も外したので、倒れた味方の復活はできなくなる（フィールド戦では免罪と入れ替える手もある）。'],
    note='表層PvPの装着を選び直し: 出典の構成 増幅の祈り・保護の光・ユスティエルの権能・破滅の声・免罪 のうち、ユスティエルの権能だけ未取得。空いた1枠は取得済みの中からPvP・全Lv最大の火力計算で一番伸びる高潔な気を入れた（次点は大地の懲罰）。回復役の立ち回りが主なので、火力の差は参考程度。'),
 }
+# 同じジョブは表層PvPも同じ装着・同じ配置にする（にめは、にめーやが未取得の粉砕撃を使わない形にそろえる）
+PVP['nime'] = {**PVP['nimeya'], 'note': '表層PvPの装着を選び直し: 同じジョブのにめーやとそろえて、不敗・マルクタン・疾風の権能・滅火・疾走の5つを装着（にめーやの取得済みがちょうどこの5つ）。にめだけが取得済みの粉砕撃は使いません。出典のソロ構成にある守護の祝福・集中防御は未取得。PvP・全Lv最大の火力計算では、疾風の権能の伸びが一番大きい。'}
 for C in builds.CHARS:
     pv = PVP[C['k']]; C['equip'] = {**C['equip'], 'pvp': pv['equip']}
     _sl = _slots(pv['L'], pv['m'], pv['R']); _pl = {n for x in _sl for n in x[2]}
