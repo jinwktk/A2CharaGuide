@@ -60,7 +60,7 @@ LOCK = {'nyr': ('挑発', '高潔の甲冑', '戦場の旗')}   # 盾役の要�
 def acquired(k):
     eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
     return [s['name'] for s in eqj['skill']['skillList'] if s['category'] == 'Dp' and s.get('acquired')]
-def choose(C, M, only=None):   # only: 装着の候補をこの中に限る（同じジョブのキャラで装着をそろえる時）
+def choose(C, M, only=None, fixed=None):   # only: 装着の候補をこの中に限る（同じジョブのキャラで装着をそろえる時）。fixed: 参考ビルドの {スティグマ: Lv}（渡すとこれを採り、火力計算の最良案は opt に残す）
     k = C['k']; eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
     dp = [s for s in eqj['skill']['skillList'] if s['category'] == 'Dp']; cur = M.stig_cur
     acq = [s['name'] for s in dp if s.get('acquired') and (only is None or s['name'] in only)]
@@ -78,8 +78,12 @@ def choose(C, M, only=None):   # only: 装着の候補をこの中に限る（�
             M.equip = cur_equip[mode]; b0 = M.ev(S0, mode=mode, stg=cur); M.equip = eqs[mode]; t += M.ev(S0, mode=mode, stg=st) / b0
         return (t / 2 - 1) * 100
     prev_gain = score(plan, prev_equip)
+    opt = dict(stg=dict(stg), gain=gain)
+    if fixed is not None:
+        stg = dict(fixed); used = sum(COST[v] for v in stg.values()); fillers = [n for n in stg if n not in M.X['stig']]
+        gain = score({**{n: 0 for n in cur}, **stg}, {'boss': list(stg), 'pve': list(stg)})
     M.equip = keep
-    return dict(stg=stg, gain=gain, prev_gain=prev_gain, budget=budget, used=used, dropped=[n for n in cur if cur[n] > 0 and n not in stg], fillers=[n for n in stg if n in fillers],
+    return dict(opt=opt, stg=stg, gain=gain, prev_gain=prev_gain, budget=budget, used=used, dropped=[n for n in cur if cur[n] > 0 and n not in stg], fillers=[n for n in stg if n in fillers],
                 idle=[n for n in stg if stg[n] == 1 and n in M.X['stig'] and M.X['stig'][n].get('dmg')])
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
