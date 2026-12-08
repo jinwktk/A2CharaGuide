@@ -23,11 +23,11 @@ OK nyr 盤5 将来案の接続
 OK nyr 盤6 将来案の接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
-OK nime スティグマ現在 滅火 Lv5
+OK nime スティグマ現在 滅火 Lv2
 OK nime スティグマ現在 不敗のマントラ Lv20
-OK nime スティグマ現在 疾走のマントラ Lv4
-OK nime スティグマ現在 マルクタンの怒り Lv1
-OK nime スティグマ現在 疾風の権能 Lv11
+OK nime スティグマ現在 疾走のマントラ Lv10
+OK nime スティグマ現在 マルクタンの怒り Lv5
+OK nime スティグマ現在 疾風の権能 Lv6
 OK nime スティグマ 推奨104 ≤ 所持104
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
