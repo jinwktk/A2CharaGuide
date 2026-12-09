@@ -93,14 +93,14 @@ OK nimeya 盤6 将来案の接続
 OK nyr 追加1 盤2 r6c11 隣接
 OK nyr 追加2 盤2 r10c10 隣接
 OK nyr 追加3 盤4 r9c7 隣接
-OK nyr 追加4 盤2 r4c5 隣接
-OK nyr 追加5 盤2 r3c5 隣接
-OK nyr 追加6 盤2 r3c4 隣接
-OK nyr 追加7 盤4 r5c14 隣接
-OK nyr 追加8 盤4 r4c14 隣接
-OK nyr 追加9 盤4 r3c14 隣接
-OK nyr 追加10 盤4 r7c2 隣接
-OK nyr 追加11 盤4 r8c2 隣接
+OK nyr 追加4 盤4 r7c2 隣接
+OK nyr 追加5 盤4 r8c2 隣接
+OK nyr 追加6 盤2 r4c5 隣接
+OK nyr 追加7 盤2 r3c5 隣接
+OK nyr 追加8 盤2 r3c4 隣接
+OK nyr 追加9 盤4 r5c14 隣接
+OK nyr 追加10 盤4 r4c14 隣接
+OK nyr 追加11 盤4 r3c14 隣接
 OK nyr 追加12 盤4 r5c3 隣接
 OK nyr 追加13 盤4 r5c2 隣接
 OK nyr 追加14 盤4 r4c2 隣接
@@ -196,9 +196,9 @@ OK azema 盤面ステータスの集計一致（10種）
 OK nimeya 盤面ステータスの集計一致（10種）
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置表に 神の懲罰
+OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 保護のシールド
 OK nyr boss 配置表に 戦場の旗
-OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置は12枠
 OK nyr pvp 配置表に 破滅のシールド
 OK nyr pvp 配置表に 処刑の剣
