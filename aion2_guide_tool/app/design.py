@@ -5,7 +5,7 @@ sys.path.insert(0, '.')
 import gen as G
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS
 
-CLS_COLOR = {'TEMPLAR': 'tem', 'CHANTER': 'cha', 'CLERIC': 'cle'}
+CLS_COLOR = {'TEMPLAR': 'tem', 'CHANTER': 'cha', 'CLERIC': 'cle', 'SORCERER': 'sor'}
 PICON = {'boss': '⚔', 'mob': '🌀', 'pvp': '🛡'}
 
 def lvb(lv, text=None):
@@ -89,7 +89,7 @@ G.char_page = char_page
 
 CSS = r'''
 :root{--bg:#f4f6fa;--card:#fff;--fg:#1a2030;--mut:#667085;--line:#e3e7ee;--hd:#f7f9fc;--acc:#4f6bed;
---tem:#3b82f6;--cha:#f59e0b;--cle:#10b981;--add:#16a34a;--rm:#dc2626;--op:#cfe0ff;--cl:#eef1f5;--st:#f5b301;
+--tem:#3b82f6;--cha:#f59e0b;--cle:#10b981;--sor:#a855f7;--add:#16a34a;--rm:#dc2626;--op:#cfe0ff;--cl:#eef1f5;--st:#f5b301;
 --n1:#64748b;--n2:#64748b;--n3:#64748b;--n4:#7c3aed;--n5:#c2410c;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06)}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#171b23;--fg:#e7eaf0;--mut:#98a2b3;--line:#2a303c;--hd:#1d222c;--op:#26406e;--cl:#20252e;
 --n1:#94a3b8;--n2:#94a3b8;--n3:#94a3b8;--n4:#a78bfa;--n5:#fb923c;--sh:none}}
@@ -102,7 +102,7 @@ main{max-width:1180px;margin:0 auto;padding:0 14px 40px}a{color:var(--acc);text-
 .hero h1{margin:0;font-size:1.6rem;letter-spacing:.02em}.hero p{margin:.3em 0 0;opacity:.85;font-size:.9rem}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 0}
 .card{background:var(--card);color:var(--fg);border-radius:14px;padding:14px 14px 12px;box-shadow:var(--sh);border-top:5px solid var(--c)}
-.card.tem{--c:var(--tem)}.card.cha{--c:var(--cha)}.card.cle{--c:var(--cle)}
+.card.tem{--c:var(--tem)}.card.cha{--c:var(--cha)}.card.cle{--c:var(--cle)}.card.sor{--c:var(--sor)}
 .card h3{margin:0;font-size:1.15rem}.card .cls{color:var(--c);font-weight:700;font-size:.8rem}.card .cp{color:var(--mut);font-size:.82rem}
 .card .go{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.card .go a{flex:1 1 auto;text-align:center;padding:6px 8px;border-radius:8px;background:var(--hd);border:1px solid var(--line);font-size:.82rem;color:var(--fg)}
 .card .go a:hover{border-color:var(--c);text-decoration:none}
@@ -110,12 +110,12 @@ main{max-width:1180px;margin:0 auto;padding:0 14px 40px}a{color:var(--acc);text-
 nav.toc{position:sticky;top:0;z-index:20;margin:0 -14px;padding:8px 14px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;white-space:nowrap}
 nav.toc a{padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.82rem;color:var(--fg)}
 nav.toc a i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c,var(--acc))}
-nav.toc a.tem{--c:var(--tem)}nav.toc a.cha{--c:var(--cha)}nav.toc a.cle{--c:var(--cle)}
+nav.toc a.tem{--c:var(--tem)}nav.toc a.cha{--c:var(--cha)}nav.toc a.cle{--c:var(--cle)}nav.toc a.sor{--c:var(--sor)}
 /* 汎用セクション */
 section.box{background:var(--card);border-radius:14px;padding:6px 18px 14px;margin:18px 0;box-shadow:var(--sh)}
 section.box>h2{font-size:1.2rem;margin:.8em 0 .5em;padding-left:10px;border-left:5px solid var(--acc)}
 /* キャラ */
-article.char{--c:var(--acc);margin-top:30px}article.char.tem{--c:var(--tem)}article.char.cha{--c:var(--cha)}article.char.cle{--c:var(--cle)}
+article.char{--c:var(--acc);margin-top:30px}article.char.tem{--c:var(--tem)}article.char.cha{--c:var(--cha)}article.char.cle{--c:var(--cle)}article.char.sor{--c:var(--sor)}
 header.ch{border-radius:16px 16px 0 0;padding:18px 18px 14px;background:linear-gradient(120deg,var(--c),color-mix(in srgb,var(--c) 55%,#1a2030));color:#fff}
 header.ch h2{margin:.1em 0 0;font-size:1.7rem;border:0}header.ch p{margin:.2em 0 0;opacity:.95}header.ch a{color:#fff;text-decoration:underline}
 .badge{display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700}
@@ -198,8 +198,8 @@ def page():
     rules = bx(G.rules_section())
     boxes = ''.join(bx(f) for f in (G.gust_section(), G.compare_section(), G.ranking_section(), G.sources_section()))
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AION2 ユスティエル 4キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
-<header class="hero" id="top"><h1>AION2 ユスティエル 4キャラ ビルドガイド</h1>
+<title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
+<header class="hero" id="top"><h1>AION2 ユスティエル 5キャラ ビルドガイド</h1>
 <p>日本版（Global・AS）・PvE中心｜公式プロフィール確認 2026-11-28 20:31（日本時間）｜キャラ → 用途で開いてください</p>
 <div class="cards">{cards}</div></header>
 <nav class="toc">{toc}</nav>

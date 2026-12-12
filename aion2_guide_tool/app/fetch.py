@@ -4,7 +4,7 @@
 import json, os, re, shutil, sys, time, urllib.parse, urllib.request, datetime
 sys.path.insert(0, '.'); sys.stdout.reconfigure(encoding='utf-8')
 import builds
-BOARDS = {'TEMPLAR': range(21, 27), 'CLERIC': range(71, 77), 'CHANTER': range(81, 87)}
+BOARDS = {'TEMPLAR': range(21, 27), 'CLERIC': range(71, 77), 'CHANTER': range(81, 87), 'SORCERER': range(61, 67)}
 API = 'https://aion2.plaync.com/api/character/'
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
 assert all(a in [C['k'] for C in builds.CHARS] for a in ONLY), '知らないキャラの指定です'

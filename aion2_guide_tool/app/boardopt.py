@@ -5,7 +5,7 @@ sys.path.insert(0, ".")
 from bd import *
 import stats as ST
 F = json.load(open('formula.json', encoding='utf-8'))
-REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
+REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'SORCERER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
 FUTURE_EXTRA = 20; CRIT_BASE = 0.25  # 計画時の前提: クリティカル率は25%付近（0%にも上限50%にも張り付いていない）
 BOARDS = (1, 2, 3, 4)
 def nstat(n):
