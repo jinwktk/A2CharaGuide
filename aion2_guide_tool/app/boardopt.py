@@ -5,7 +5,7 @@ sys.path.insert(0, ".")
 from bd import *
 import stats as ST
 F = json.load(open('formula.json', encoding='utf-8'))
-REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
+REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'SORCERER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
 FUTURE_EXTRA = 20; CRIT_BASE = 0.25  # 計画時の前提: クリティカル率は25%付近（0%にも上限50%にも張り付いていない）
 BOARDS = (1, 2, 3, 4)
 def nstat(n):
@@ -91,7 +91,7 @@ def removable(cls, B, S, protect):
                 if n['type'] == 'Start' or (b, p) in protect or eff(n) != pref: continue
                 if connected(B[b], S[b] - {p}): out.append((b, p))
     return out
-def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None):
+def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None, prio=()):
     M = Model(k, B, cls, X, stg, equip, stig_cur); S = {b: set(opened(B[b])) for b in B}; S0 = {b: set(s) for b, s in S.items()}
     d0 = M.dps(S); added = []; removed = []; protect = set()
     while True:  # 現予算: 外せるマスの分だけ付け替える
@@ -115,7 +115,21 @@ def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_c
     assert addcost == rmcost, (k, addcost, rmcost)
     now = {'k': k, 'B': B, 'S': {b: set(s) for b, s in S.items()}, 'added': added, 'removed': removed, 'addcost': addcost, 'rmcost': rmcost, 'budget': 0,
            'gain': (M.dps(S) / d0 - 1) * 100} if added else None
-    d1 = M.dps(S); fadded = []; left = extra  # 将来: 追加結晶で伸びの大きい順
+    d1 = M.dps(S); fadded = []; left = extra  # 将来: 上位プレイヤーと同じマス（prio の順・近い順）→ 追加結晶で伸びの大きい順
+    ftop = []
+    for pre in prio:
+        while True:
+            best = None
+            for b in BOARDS:
+                N = B[b]; D, prev = dist_from(N, S[b])
+                for p, n in N.items():
+                    if p in S[b] or p not in D or not eff(n).startswith(pre): continue
+                    pth = path(prev, S[b], p); c = sum(COST[N[q]['grade']] for q in pth)
+                    if 0 < c <= left and (best is None or (c, b, p) < best[0]): best = ((c, b, p), b, pth, c)
+            if best is None: break
+            _, b, pth, c = best
+            for q in pth: S[b].add(q); fadded.append((len(fadded) + 1, b, q))
+            ftop.append((b, pth[-1])); left -= c
     while left > 0:
         cand = best_add(M, B, S, left)
         if not cand: break
@@ -123,5 +137,5 @@ def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_c
         for q in pth: S[b].add(q); fadded.append((len(fadded) + 1, b, q))
         left -= c
     fut = {'k': k, 'B': B, 'S': S, 'added': fadded, 'removed': [], 'addcost': sum(COST[B[b][q]['grade']] for _, b, q in fadded), 'rmcost': 0,
-           'base': now, 'gain': (M.dps(S) / d1 - 1) * 100}
+           'base': now, 'gain': (M.dps(S) / d1 - 1) * 100, 'top': ftop}
     return now, fut, M

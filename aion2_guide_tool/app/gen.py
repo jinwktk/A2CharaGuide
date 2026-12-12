@@ -418,8 +418,8 @@ def page():
     quick = ''.join(f'<li><b>{E(STATE[k]["C"]["name"])}</b>（{STATE[k]["C"]["clsj"]}）: ' + '・'.join(f'<a href="#{k}-{p}">{l}</a>' for p, l in PURP) + f'・<a href="#{k}-board">盤面</a></li>' for k in STATE)
     body = ''.join(char_page(k) for k in STATE)
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AION2 ユスティエル 4キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
-<h1 id="top">AION2 ユスティエル 4キャラ ビルドガイド</h1>
+<title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
+<h1 id="top">AION2 ユスティエル 5キャラ ビルドガイド</h1>
 <p class="note">日本版（Global・AS）／PvE中心。公式プロフィール確認 2026-11-28 20:31（日本時間）。キャラ→用途で開いてください。</p>
 <nav class="toc">{toc}</nav>
 <ul>{quick}</ul>

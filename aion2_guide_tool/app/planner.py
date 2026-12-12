@@ -545,7 +545,7 @@ def main(path):
     for k in STATE:
         for pu, _ in SITE.PURP2: chk(f'data-key="aion2guide:v1:{k}:chk:{pu}"' in out, f'{k} {pu} スキルカード')
         chk(f'id="{k}-mob"' not in out and f'#{k}-mob' not in out, f'{k} 雑魚狩りの単独プリセットは無し')
-    chk(out.count('<article class="char view"') == 4, 'キャラ詳細 4件')
+    chk(out.count('<article class="char view"') == len(STATE), f'キャラ詳細 {len(STATE)}件')
     chk(len(re.findall(r'<span class="ico( p| s)?">', out)) == 0, 'スキルアイコンはすべて画像')
     open('checks.txt', 'w', encoding='utf-8').write('\n'.join(CHECKS))
     CHECKS[:] = [c for c in CHECKS if 'にめーや356案の追加' not in c]

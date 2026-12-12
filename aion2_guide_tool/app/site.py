@@ -9,10 +9,11 @@ import design as D
 import gen as G
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG, SP, SP_PVP, stig_picks
 
-TAGS = {'TEMPLAR': [('タンク', 'tk'), ('DPS', 'dp')], 'CHANTER': [('バッファー', 'bf'), ('DPS', 'dp')], 'CLERIC': [('ヒーラー', 'hl'), ('DPS', 'dp')]}
+TAGS = {'TEMPLAR': [('タンク', 'tk'), ('DPS', 'dp')], 'CHANTER': [('バッファー', 'bf'), ('DPS', 'dp')], 'CLERIC': [('ヒーラー', 'hl'), ('DPS', 'dp')], 'SORCERER': [('DPS', 'dp'), ('遠距離', 'rg')]}
 EMB = {  # 職の紋章（外部画像なし）
     'TEMPLAR': '<path d="M32 6 52 13v17c0 13-9 22-20 28C21 52 12 43 12 30V13z" class="e1"/><path d="M32 14 45 19v11c0 9-6 15-13 20-7-5-13-11-13-20V19z" class="e2"/><path d="M32 20v24M24 29h16" class="e3"/>',
     'CHANTER': '<circle cx="32" cy="32" r="22" class="e1"/><path d="M32 12 37 27 52 32 37 37 32 52 27 37 12 32 27 27z" class="e2"/><circle cx="32" cy="32" r="5" class="e3"/>',
+    'SORCERER': '<path d="M32 6 38 26 58 32 38 38 32 58 26 38 6 32 26 26z" class="e1"/><circle cx="32" cy="32" r="9" class="e2"/><path d="M32 22c4 4 4 8 0 10-4-2-4-6 0-10z" class="e3"/>',
     'CLERIC': '<path d="M32 8c6 8 18 10 24 8-2 16-10 30-24 40C18 46 10 32 8 16c6 2 18 0 24-8z" class="e1"/><path d="M32 18v30M22 28h20" class="e3"/>',
 }
 import base64, os
@@ -241,7 +242,7 @@ def char_page(k):
 
 def home():
     picks_ = '<button class="cp on" data-f="">すべて</button>' + ''.join(
-        f'<button class="cp" data-f="{c}">{emb(c, 26)}{j}</button>' for c, j in [('TEMPLAR', 'テンプラー'), ('CHANTER', 'チャンター'), ('CLERIC', 'クレリック')])
+        f'<button class="cp" data-f="{c}">{emb(c, 26)}{j}</button>' for c, j in [('TEMPLAR', 'テンプラー'), ('CHANTER', 'チャンター'), ('CLERIC', 'クレリック'), ('SORCERER', 'ソーサラー')])
     cards = ''
     for k, st in STATE.items():
         C = st['C']; p = st['info']['profile']
@@ -251,14 +252,14 @@ def home():
     common = ''.join(f'<a class="cl" href="#{a}">{b}</a>' for a, b in [('research', '再リサーチ（11/29）'), ('rules', '前提と計算ルール'), ('gust', '疾風乱舞の扱い'), ('compare', 'にめ × にめーや'), ('rank', '上位者の傾向'), ('src', '出典')])
     return f'''<section class="view home" id="top">
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><b>ビルド</b></nav>
-<section class="pn hint"><div class="pnb"><div><b>ユスティエル 4キャラのビルド</b><p>公式プロフィール（2026-11-28 20:31 日本時間）の現在値から、PvE兼用と表層PvPの2プリセット、ディーヴァニオンの計画を作りました。キャラを選ぶと詳細が開きます。</p></div><a class="btn" href="#rules">前提を読む</a></div></section>
+<section class="pn hint"><div class="pnb"><div><b>ユスティエル 5キャラのビルド</b><p>公式プロフィール（2026-11-28 20:31 日本時間）の現在値から、PvE兼用と表層PvPの2プリセット、ディーヴァニオンの計画を作りました。キャラを選ぶと詳細が開きます。</p></div><a class="btn" href="#rules">前提を読む</a></div></section>
 <div class="cpk">{picks_}</div>
 <div class="bcs">{cards}</div>
 <section class="pn"><h3 class="pnh">共通の資料</h3><div class="pnb"><div class="cls_">{common}</div></div></section>
 </section>'''
 
 DARK = (':root{--bg:#0b1220;--card:#0f172a;--fg:#e5e7eb;--mut:#94a3b8;--line:#22304a;--hd:#0a1020;--acc:#f5a524;'
-        '--tem:#f5a524;--cha:#f5a524;--cle:#f5a524;--add:#34d399;--rm:#f87171;--op:#1f2a40;--cl:#141c2e;--st:#d4a017;'
+        '--tem:#f5a524;--cha:#f5a524;--cle:#f5a524;--sor:#f5a524;--add:#34d399;--rm:#f87171;--op:#1f2a40;--cl:#141c2e;--st:#d4a017;'
         '--n1:#94a3b8;--n2:#94a3b8;--n3:#94a3b8;--n4:#a78bfa;--n5:#fb923c;--sh:none;--amb:#f5a524;--blu:#3b82f6;--org:#e07b16}')
 
 SITE_CSS = r'''
@@ -427,7 +428,7 @@ def page():
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     body = home() + ''.join(char_page(k) for k in STATE) + common
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 4キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}</style></head><body>{SYM_DEFS}<main>
+<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}</style></head><body>{SYM_DEFS}<main>
 {top}
 {body}
 </main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script></body></html>'''
@@ -481,8 +482,9 @@ _b64 = lambda f: base64.b64encode(open(os.path.join(NDIR, f), 'rb').read()).deco
 SYMS = {}
 for _g, _n in (('N', 'common'), ('R', 'rare'), ('L', 'legend'), ('U', 'unique')):
     SYMS[f'nd-{_g}'] = (_b64(f's_{_n}.webp'), 64); SYMS[f'nd-{_g}d'] = (_b64(f's_{_n}_disabled.webp'), 64)
-for _c in ('TEMPLAR', 'CHANTER', 'CLERIC'):
-    SYMS[f'nd-{_c}'] = (_b64(f's_{_c.lower()}.webp'), 96)
+for _c in ('TEMPLAR', 'CHANTER', 'CLERIC', 'SORCERER'):
+    _f = f's_{_c.lower()}.webp'   # 画像が無い職（ソーサラー）はチャンターの中央画像で代用
+    SYMS[f'nd-{_c}'] = (_b64(_f if os.path.exists(os.path.join(NDIR, _f)) else 's_chanter.webp'), 96)
 SYM_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
             + ''.join(f'<symbol id="{i}" viewBox="0 0 {s} {s}"><image href="data:image/webp;base64,{d}" width="{s}" height="{s}"/></symbol>' for i, (d, s) in SYMS.items())
             + '</defs></svg>')
@@ -563,7 +565,7 @@ if __name__ == '__main__':
     for k in STATE:
         for pu, _ in PURP:
             chk(f'data-key="aion2guide:v1:{k}:chk:{pu}"' in out, f'{k} {pu} スキルカード')
-    chk(out.count('<article class="char view"') == 4, 'キャラ詳細 4件')
+    chk(out.count('<article class="char view"') == len(STATE), f'キャラ詳細 {len(STATE)}件')
     nimg = out.count('class="ico img'); nlet = len(re.findall(r'<span class="ico( p| s)?">', out))
     chk(nlet == 0, f'スキルアイコン画像 {nimg}件・文字のまま {nlet}件')
     open(sys.argv[1], 'w', encoding='utf-8').write(out)

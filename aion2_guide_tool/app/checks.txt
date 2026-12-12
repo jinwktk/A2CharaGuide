@@ -91,78 +91,108 @@ OK nimeya 盤3 将来案の接続
 OK nimeya 盤4 将来案の接続
 OK nimeya 盤5 将来案の接続
 OK nimeya 盤6 将来案の接続
-OK nyr 追加1 盤2 r6c11 隣接
-OK nyr 追加2 盤2 r10c10 隣接
-OK nyr 追加3 盤4 r9c7 隣接
-OK nyr 追加4 盤2 r4c5 隣接
-OK nyr 追加5 盤2 r3c5 隣接
-OK nyr 追加6 盤2 r3c4 隣接
-OK nyr 追加7 盤4 r5c14 隣接
-OK nyr 追加8 盤4 r4c14 隣接
-OK nyr 追加9 盤4 r3c14 隣接
-OK nyr 追加10 盤4 r7c2 隣接
-OK nyr 追加11 盤4 r8c2 隣接
-OK nyr 追加12 盤4 r5c3 隣接
-OK nyr 追加13 盤4 r5c2 隣接
-OK nyr 追加14 盤4 r4c2 隣接
-OK nime 追加1 盤2 r6c9 隣接
-OK nime 追加2 盤4 r7c11 隣接
-OK nime 追加3 盤2 r3c5 隣接
-OK nime 追加4 盤2 r3c4 隣接
-OK nime 追加5 盤2 r5c11 隣接
-OK nime 追加6 盤2 r6c11 隣接
-OK nime 追加7 盤2 r13c11 隣接
-OK nime 追加8 盤2 r13c10 隣接
-OK nime 追加9 盤4 r7c2 隣接
-OK nime 追加10 盤4 r7c3 隣接
-OK nime 追加11 盤2 r4c3 隣接
-OK nime 追加12 盤2 r7c12 隣接
-OK nime 追加13 盤4 r14c4 隣接
-OK nime 追加14 盤4 r3c6 隣接
-OK nime 追加15 盤4 r3c5 隣接
-OK nime 追加16 盤4 r3c4 隣接
-OK nime 追加17 盤4 r2c4 隣接
-OK nime 追加18 盤4 r2c3 隣接
-OK azema 追加1 盤1 r4c3 隣接
-OK azema 追加2 盤1 r9c3 隣接
-OK azema 追加3 盤1 r10c9 隣接
-OK azema 追加4 盤1 r13c8 隣接
-OK azema 追加5 盤2 r6c3 隣接
-OK azema 追加6 盤2 r6c9 隣接
-OK azema 追加7 盤2 r11c6 隣接
-OK azema 追加8 盤3 r4c3 隣接
-OK azema 追加9 盤3 r6c7 隣接
-OK azema 追加10 盤3 r7c13 隣接
-OK azema 追加11 盤3 r10c4 隣接
-OK azema 追加12 盤3 r10c12 隣接
-OK azema 追加13 盤3 r13c5 隣接
-OK azema 追加14 盤3 r13c9 隣接
-OK azema 追加15 盤3 r13c12 隣接
-OK azema 追加16 盤4 r3c11 隣接
-OK azema 追加17 盤4 r4c2 隣接
-OK azema 追加18 盤4 r6c6 隣接
-OK azema 追加19 盤4 r7c3 隣接
-OK azema 追加20 盤4 r7c11 隣接
-OK nimeya 追加1 盤1 r7c12 隣接
-OK nimeya 追加2 盤1 r13c8 隣接
-OK nimeya 追加3 盤2 r3c4 隣接
-OK nimeya 追加4 盤2 r4c13 隣接
-OK nimeya 追加5 盤2 r6c3 隣接
-OK nimeya 追加6 盤2 r6c11 隣接
-OK nimeya 追加7 盤2 r7c7 隣接
-OK nimeya 追加8 盤3 r4c6 隣接
-OK nimeya 追加9 盤3 r6c7 隣接
-OK nimeya 追加10 盤3 r10c4 隣接
-OK nimeya 追加11 盤3 r13c12 隣接
-OK nimeya 追加12 盤4 r2c4 隣接
-OK nimeya 追加13 盤4 r3c11 隣接
-OK nimeya 追加14 盤4 r7c11 隣接
-OK nimeya 追加15 盤4 r9c14 隣接
-OK nimeya 追加16 盤4 r12c7 隣接
-OK nimeya 追加17 盤1 r13c12 隣接
-OK nimeya 追加18 盤1 r13c11 隣接
-OK nimeya 追加19 盤2 r11c3 隣接
-OK nimeya 追加20 盤2 r10c3 隣接
+OK nimeiya スキル結晶 現在使用383 = 申告383
+OK nimeiya スキル結晶 推奨後383 ≤ 383
+OK nimeiya スティグマ現在 元素強化 Lv20
+OK nimeiya スティグマ現在 冷気暴風 Lv20
+OK nimeiya スティグマ現在 火の障壁 Lv20
+OK nimeiya スティグマ現在 遅延爆発 Lv20
+OK nimeiya スティグマ現在 氷河強打 Lv16
+OK nimeiya スティグマ 推奨343 ≤ 所持343
+OK nimeiya 通常結晶 現在416 = 申告416
+OK nimeiya 通常結晶 現予算案416 = 現在416
+OK nimeiya アスフェル 134 = 36
+OK nimeiya 盤1 現予算案の接続
+OK nimeiya 盤2 現予算案の接続
+OK nimeiya 盤3 現予算案の接続
+OK nimeiya 盤4 現予算案の接続
+OK nimeiya 盤5 現予算案の接続
+OK nimeiya 盤6 現予算案の接続
+OK nimeiya 盤1 将来案の接続
+OK nimeiya 盤2 将来案の接続
+OK nimeiya 盤3 将来案の接続
+OK nimeiya 盤4 将来案の接続
+OK nimeiya 盤5 将来案の接続
+OK nimeiya 盤6 将来案の接続
+OK nyr 追加1 盤2 r3c3 隣接
+OK nyr 追加2 盤2 r12c13 隣接
+OK nyr 追加3 盤2 r13c13 隣接
+OK nyr 追加4 盤1 r9c6 隣接
+OK nyr 追加5 盤3 r13c6 隣接
+OK nyr 追加6 盤4 r5c14 隣接
+OK nyr 追加7 盤1 r4c13 隣接
+OK nyr 追加8 盤1 r5c13 隣接
+OK nyr 追加9 盤1 r5c3 隣接
+OK nime 追加1 盤2 r4c3 隣接
+OK nime 追加2 盤2 r3c3 隣接
+OK nime 追加3 盤2 r12c13 隣接
+OK nime 追加4 盤2 r13c13 隣接
+OK nime 追加5 盤1 r5c3 隣接
+OK nime 追加6 盤1 r13c9 隣接
+OK nime 追加7 盤4 r11c11 隣接
+OK nime 追加8 盤2 r3c4 隣接
+OK nime 追加9 盤2 r6c9 隣接
+OK nime 追加10 盤4 r7c11 隣接
+OK nime 追加11 盤2 r7c12 隣接
+OK azema 追加1 盤3 r5c5 隣接
+OK azema 追加2 盤3 r5c4 隣接
+OK azema 追加3 盤4 r12c4 隣接
+OK azema 追加4 盤4 r13c4 隣接
+OK azema 追加5 盤3 r7c10 隣接
+OK azema 追加6 盤3 r7c11 隣接
+OK azema 追加7 盤4 r8c10 隣接
+OK azema 追加8 盤4 r9c10 隣接
+OK azema 追加9 盤1 r4c3 隣接
+OK azema 追加10 盤1 r9c3 隣接
+OK azema 追加11 盤1 r10c9 隣接
+OK azema 追加12 盤1 r13c8 隣接
+OK nimeya 追加1 盤1 r5c3 隣接
+OK nimeya 追加2 盤3 r3c5 隣接
+OK nimeya 追加3 盤4 r11c11 隣接
+OK nimeya 追加4 盤1 r13c8 隣接
+OK nimeya 追加5 盤1 r13c9 隣接
+OK nimeya 追加6 盤1 r7c12 隣接
+OK nimeya 追加7 盤2 r3c4 隣接
+OK nimeya 追加8 盤2 r4c13 隣接
+OK nimeya 追加9 盤2 r6c3 隣接
+OK nimeya 追加10 盤2 r6c11 隣接
+OK nimeya 追加11 盤2 r7c7 隣接
+OK nimeya 追加12 盤3 r4c6 隣接
+OK nimeya 追加13 盤3 r6c7 隣接
+OK nimeya 追加14 盤3 r10c4 隣接
+OK nimeya 追加15 盤3 r13c12 隣接
+OK nimeya 追加16 盤4 r2c4 隣接
+OK nimeiya 追加1 盤4 r3c12 隣接
+OK nimeiya 追加2 盤4 r3c11 隣接
+OK nimeiya 追加3 盤1 r11c5 隣接
+OK nimeiya 追加4 盤2 r11c7 隣接
+OK nimeiya 追加5 盤3 r11c12 隣接
+OK nimeiya 追加6 盤4 r5c10 隣接
+OK nimeiya 盤1 r4c6を外した後の接続
+OK nimeiya 盤1 r4c9を外した後の接続
+OK nimeiya 盤1 r4c13を外した後の接続
+OK nimeiya 盤1 r11c4を外した後の接続
+OK nimeiya 盤1 r11c7を外した後の接続
+OK nimeiya 盤1 r11c11を外した後の接続
+OK nimeiya 盤2 r3c5を外した後の接続
+OK nimeiya 盤2 r5c8を外した後の接続
+OK nimeiya 盤2 r12c6を外した後の接続
+OK nimeiya 盤2 r12c9を外した後の接続
+OK nimeiya 盤1 r4c10を外した後の接続
+OK nimeiya 盤1 r9c8を外した後の接続
+OK nimeiya 盤2 r13c6を外した後の接続
+OK nimeiya 盤3 r7c10を外した後の接続
+OK nimeiya 盤3 r12c11を外した後の接続
+OK nimeiya 盤3 r3c7を外した後の接続
+OK nimeiya 追加1 盤2 r7c10 隣接
+OK nimeiya 追加2 盤2 r11c4 隣接
+OK nimeiya 追加3 盤4 r7c12 隣接
+OK nimeiya 追加4 盤3 r11c4 隣接
+OK nimeiya 追加5 盤3 r11c3 隣接
+OK nimeiya 追加6 盤2 r13c12 隣接
+OK nimeiya 追加7 盤2 r13c13 隣接
+OK nimeiya 追加8 盤3 r4c13 隣接
+OK nimeiya 追加9 盤3 r3c13 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -189,10 +219,17 @@ OK nimeya 盤3 職共通データと一致
 OK nimeya 盤4 職共通データと一致
 OK nimeya 盤5 職共通データと一致
 OK nimeya 盤6 職共通データと一致
+OK nimeiya 盤1 職共通データと一致
+OK nimeiya 盤2 職共通データと一致
+OK nimeiya 盤3 職共通データと一致
+OK nimeiya 盤4 職共通データと一致
+OK nimeiya 盤5 職共通データと一致
+OK nimeiya 盤6 職共通データと一致
 OK nyr 盤面ステータスの集計一致（10種）
 OK nime 盤面ステータスの集計一致（10種）
 OK azema 盤面ステータスの集計一致（10種）
 OK nimeya 盤面ステータスの集計一致（10種）
+OK nimeiya 盤面ステータスの集計一致（15種）
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
 OK nyr boss 配置表に 保護のシールド
@@ -241,7 +278,19 @@ OK nimeya pvp 配置表に 疾風の権能
 OK nimeya pvp 配置表に 滅火
 OK nimeya pvp 配置表に 疾走のマントラ
 OK nimeya pvp 配置は12枠
-OK 盤面の凡例に 白1・緑2・青3・橙4（4件）
+OK nimeiya boss 配置表に 元素強化
+OK nimeiya boss 配置表に 遅延爆発
+OK nimeiya boss 配置表に 火の障壁
+OK nimeiya boss 配置表に 冷気暴風
+OK nimeiya boss 配置表に 氷河強打
+OK nimeiya boss 配置は12枠
+OK nimeiya pvp 配置表に 元素強化
+OK nimeiya pvp 配置表に 遅延爆発
+OK nimeiya pvp 配置表に 火の障壁
+OK nimeiya pvp 配置表に 冷気暴風
+OK nimeiya pvp 配置表に 鋼鉄のバリア
+OK nimeiya pvp 配置は12枠
+OK 盤面の凡例に 白1・緑2・青3・橙4（5件）
 OK 旧凡例の残りなし
 OK 凡例の置換: 中央の紋章＝開始
 OK 凡例の置換: vg>取得済み（琥珀枠）
@@ -251,8 +300,8 @@ OK 凡例の置換: "/></svg>未取得
 OK 再リサーチの節を追加
 OK 比較の文言を新しい盤面案に合わせる
 OK 比較の文言を新しい盤面案に合わせる
-OK id重複なし（45件）
-OK ページ内リンク 35件（欠け []）
+OK id重複なし（52件）
+OK ページ内リンク 40件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK nyr boss スキルカード
 OK nyr pvp スキルカード
@@ -266,5 +315,8 @@ OK azema 雑魚狩りの単独プリセットは無し
 OK nimeya boss スキルカード
 OK nimeya pvp スキルカード
 OK nimeya 雑魚狩りの単独プリセットは無し
-OK キャラ詳細 4件
+OK nimeiya boss スキルカード
+OK nimeiya pvp スキルカード
+OK nimeiya 雑魚狩りの単独プリセットは無し
+OK キャラ詳細 5件
 OK スキルアイコンはすべて画像

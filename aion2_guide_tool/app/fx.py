@@ -3,8 +3,10 @@
 import json, re, sys
 sys.path.insert(0, '.')
 RAW = json.load(open('skills_lv2.json', encoding='utf-8'))
+RAW.update(json.load(open('skills_lv2_sorc.json', encoding='utf-8')))   # ソーサラー（2026-12-12 取得）
 PRAW = json.load(open('skills_lv.json', encoding='utf-8'))   # パッシブ（前回取得分）
-CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC'}
+PRAW.update({k: v for k, v in json.load(open('skills_lv_sorc.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
+CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER'}
 TH = (5, 10, 15, 20)
 ASSUME = dict(chain=0.5, extra=0.2, debuff_up=0.8, cdnone=1.5, proc_up=0.8)  # 貫通砕だけは別（1.5倍）  # 数値が公開されていない効果の仮定
 DMG = r'([\d.]+) \+ 攻撃力の([\d.]+)%'
@@ -16,14 +18,15 @@ def series(rows, rx, grp=1, n=None):
     return out
 def pad(v, n=26): return (v + [v[-1]] * n)[:n]
 CHAIN = {'猛烈な一撃': ['会心の一撃', '必死の一撃'], '連続乱打': ['戒めの一撃'], '撃破砕': ['共鳴砕', '霹靂砕'], '百裂撃': ['破裂撃'],
-         '大地の裁き': ['雷電', '放電'], '審判の雷': ['天罰']}
+         '大地の裁き': ['雷電', '放電'], '審判の雷': ['天罰'], '炎の矢': ['炸裂', '烈火'], '氷鎖': ['冷気波動']}
 BYNAME = {(CLS[i[:2]], s['n']): (i, s) for i, s in RAW.items()}
 TICKS = {'神聖な気': 5}
 # ヒット数（gaming.tools の説明データ [[damage:min:固定:%:ヒット数]]。表示値は1ヒット分で、questlog の合計値＝表示値×ヒット数と一致）
 HITS = {'連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射': 4, '撃破砕': 2, '共鳴砕': 5, '百裂撃': 2, '破裂撃': 2, '波動撃': 2, '滅火': 3, '疾風乱舞': 4}
 # 持続ダメージ（questlog のスキルデータ: 命中時の値に対する比。合計値として扱う）
-DOT = {'苦痛の連鎖': 1.25, '弱化の烙印': 1.25, '大地の懲罰': 1.0, '破滅の声': 2.6}
-TCOST = {'懲罰': 2.0, '霹靂': 2.0}   # 最大チャージ1.5秒＋発動。ほかは1行動
+DOT = {'苦痛の連鎖': 1.25, '弱化の烙印': 1.25, '大地の懲罰': 1.0, '破滅の声': 2.6,
+       '冷気暴風': 1.0, '火の障壁': 1.0}   # ソーサラーの凍傷・残火は値が「?」のため、大地の懲罰と同じ1倍と仮定
+TCOST = {'懲罰': 2.0, '霹靂': 2.0, '地獄の火炎': 2.0}   # 最大チャージ1.5秒＋発動。ほかは1行動
 FLAG_DEFATK = 0.015             # 戦場の旗: 防御力の1.5%が攻撃力に（プレイヤー計測・確度低。Lv15の特化で×1.2）
 CDNONE = {'審判': 3.0}  # 審判は盾スキルでの発動条件があるので、再使用なしでも3秒に1回と仮定
 
@@ -57,6 +60,13 @@ def spec_effect(skill, text):
     if t == '持続+3s' and skill == '神聖な気': e['ta'] = 3
     if t == '持続中に防御-15%': e['st'] = {'defDown': 15 * ASSUME['debuff_up']}
     if t == '耐性をさらに-10%': e['st'] = {'pveAmp': 10 * ASSUME['debuff_up'], 'pvpAmp': 10 * ASSUME['debuff_up']}
+    # ソーサラー
+    m = re.fullmatch(r'(.+?)CD-(\d+)s\(槍ごと\)', t)
+    if m: e['cdo'] = [m.group(1), int(m.group(2)), 1]
+    if t == 'PvE増幅+20%(5s)': e['st'] = {'pveAmp': 20 * 5 / 45}   # 冬の束縛（再使用45s）に当てた後5s
+    if t == '火属性増幅+5%(10s)': e['st'] = {'amp': 5}             # 烈火のたびに10s。連打でほぼ常時
+    if t == '3s後に遅延ダメ': e['ex'] = ASSUME['extra']
+    if t == '火属性の持続ダメ(10s)': e['ex'] = ASSUME['extra']
     return e
 
 # ---- スティグマ: 個別の定義（火力に関わるものだけ）。st=効果中のステータス、spec=Lv5/10/15/20 の特化 ----
@@ -80,6 +90,15 @@ STIG_DEF = {
   '戦場の旗': dict(dur=r'^([\d.]+)s間', defatk=FLAG_DEFATK, spec=[dict(st=sst(multi=10)), dict(st=sst(wAmp=10)), dict(defmul=1.2), dict(cda=-30)]),
   '処刑の剣': dict(dmg=1, stc=sst(defDown=30), up=5, spec=[dict(cda=-15), {}, dict(crit=1), {}]),
   '拿捕': dict(dmg=1, spec=[{}, {}, dict(cda=-30), {}]), '強襲猛撃': dict(dmg=1, spec=[{}, {}, {}, {}])},
+ 'SORCERER': {
+  '元素強化': dict(dur=r'^([\d.]+)s間', st=[('amp', r'火属性攻撃力が([\d.]+)%')],
+              spec=[{}, dict(pmul={'炎のローブ': 1.5}), dict(pmul={'強化の恩恵': 1.5}), dict(st=sst(amp=10))]),
+  '遅延爆発': dict(dmg=1, stc=sst(amp=15), up=4, spec=[{}, dict(cda=-10), {}, dict(st=sst(amp=10), up=4)]),
+  '冷気暴風': dict(dmg=1, spec=[dict(mul=1 + ASSUME['extra']), {}, {}, dict(dotm=2.0)]),
+  '火の障壁': dict(dmg=1, spec=[dict(mul=1 + ASSUME['extra']), {}, {}, dict(dotm=2.0)]),
+  '氷河強打': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), dict(cda=-30), {}, {}]),
+  '神聖爆発': dict(dmg=1, spec=[{}, {}, {}, {}]), 'ルミエルの空間': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, {}, dict(cda=-30)]),
+  '魂凍結': dict(dmg=1, spec=[{}, {}, {}, {}]), '強襲爆撃': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}])},
  'CLERIC': {
   '大地の懲罰': dict(dmg=1, spec=[dict(critup=['断罪', 10]), dict(st=sst(hard=10), up=10), dict(st=sst(atkPct=10), up=10), dict(upadd=10, dotm=2.0)]),
   '増幅の祈り': dict(dur=r'^([\d.]+)s間', st=[('atkPct', r'攻撃力が([\d.]+)%')],
@@ -95,8 +114,13 @@ PAS_RX = [(r'PvEダメージ増幅が([\d.]+)%', 'pveAmp'), (r'PvPダメージ�
           (r'(?<![A-Za-z方])クリティカルが([\d.]+)(?:、|増加)', 'crit'), (r'強打が([\d.]+)%', 'hard'), (r'完璧が([\d.]+)%', 'perfect'),
           (r'前方ダメージ増幅が([\d.]+)%', 'dirAmp'), (r'攻撃力が([\d.]+)%増加', 'atkPct'),
           (r'対象のPvEダメージ耐性を([\d.]+)%', 'pveAmp'), (r'PvPダメージ耐性を([\d.]+)%減少', 'pvpAmp')]
-PROC = {'断罪の加護': 0.5 * ASSUME['proc_up'], '神の恩恵': 1.0 * ASSUME['proc_up'], '風の約束': 'crit'}
+PROC = {'断罪の加護': 0.5 * ASSUME['proc_up'], '神の恩恵': 1.0 * ASSUME['proc_up'], '風の約束': 'crit',
+        # ソーサラー（再発動1s・確率。火の印は火属性の的中ごと20%、冷気召喚は鈍化中の対象に50%、生気蒸発はHPが51%超の間）
+        '火の印': 0.2 * ASSUME['proc_up'], '冷気召喚': 0.5 * 0.5 * ASSUME['proc_up'], '強化の恩恵': 0.5 * ASSUME['proc_up'], '生気蒸発': 0.5 * ASSUME['proc_up']}
 
+# 自分にかけるバフの技: dur=効果時間の正規表現、st=(ステータス, 値, そのLvから), cd16=Lv16の特化⑤で再使用短縮
+SELFBUFF = {'SORCERER': {'集中の祈願': dict(dur=r'^([\d.]+)s間', cd=60, cd16=0,
+                                       st=[('atkPct', 10, 1), ('atkPct', 10, 8), ('speed', 10, 12)])}}
 GATE_RX = r'スキル使用時に(\d+(?:\.\d+)?)s間、スキル\[([^\]]+)\]を使用できます'
 def gate_sources(X, mode):
     """回しに入っている技を使えるようにする技（スティグマ含む）の名前"""
@@ -132,6 +156,14 @@ def build(gd):
             if st: pas[s['n']] = st
             if s['n'] in PROC:
                 ms = [re.search(DMG, r) for r in R]; proc[s['n']] = dict(F=[float(m.group(1)) for m in ms], c=[float(m.group(2)) for m in ms], rate=PROC[s['n']])
+        for name, b in SELFBUFF.get(cls, {}).items():   # 自分にかけるバフの技（ダメージなし）は、効果時間÷再使用時間の割合で常時の効果として扱う
+            sid, s = BYNAME[(cls, name)]; rows = [first(r) for r in s['rows']]
+            dur = pad(series(rows, b['dur']), 26); st = {}
+            for L in range(26):
+                cd = b['cd'] + (b['cd16'] if L + 1 >= 16 else 0); up = min(1, dur[L] / cd)
+                for key, v, need in b['st']:
+                    st.setdefault(key, [0] * 26)[L] += (v if L + 1 >= need else 0) * up
+            pas[name] = st
         stig = {}
         for name, d in STIG_DEF[cls].items():
             sid, s = BYNAME[(cls, name)]; rows = s['rows']; cdm = re.search(r'再使用時間\s*([\d.]+)s', s['hdr'])
