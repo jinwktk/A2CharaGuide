@@ -319,4 +319,4 @@ OK nimeiya boss スキルカード
 OK nimeiya pvp スキルカード
 OK nimeiya 雑魚狩りの単独プリセットは無し
 OK キャラ詳細 5件
-NG スキルアイコンはすべて画像
+OK スキルアイコンはすべて画像
