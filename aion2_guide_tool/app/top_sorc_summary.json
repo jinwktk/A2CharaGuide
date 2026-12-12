@@ -1,0 +1,1016 @@
+{
+ "source": "MetaBot Yustiel(Asia) 戦闘力上位100のうちソーサラー全員 → 公式キャラクター情報室API",
+ "fetched": "2026-12-12 18:40",
+ "players": 7,
+ "combatPower": {
+  "min": 258248,
+  "median": 262605,
+  "max": 313212
+ },
+ "stigmaNote": "used = スティグマLvが1以上（5枠に装着して育てているもの）。levels は used の人のLv分布。acquired = 公式APIの acquired、equipFlag = 公式APIの equip（装着枠とは一致しない）",
+ "stigmaUsedPerPlayer": [
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "stigmaPointsPerPlayer": [
+  319,
+  335,
+  343,
+  343,
+  343,
+  343,
+  343
+ ],
+ "stigmaPointsNote": "Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点として計算（Lv20=75点）",
+ "stigma": [
+  {
+   "name": "元素強化",
+   "used": 7,
+   "levels": {
+    "20": 7
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 7,
+   "equipFlag": 7
+  },
+  {
+   "name": "冷気暴風",
+   "used": 6,
+   "levels": {
+    "20": 6
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 7,
+   "equipFlag": 6
+  },
+  {
+   "name": "火の障壁",
+   "used": 6,
+   "levels": {
+    "20": 6
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 7,
+   "equipFlag": 7
+  },
+  {
+   "name": "遅延爆発",
+   "used": 6,
+   "levels": {
+    "20": 6
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 7,
+   "equipFlag": 7
+  },
+  {
+   "name": "鋼鉄のバリア",
+   "used": 4,
+   "levels": {
+    "16": 3,
+    "20": 1
+   },
+   "avgLvUsed": 17.0,
+   "acquired": 7,
+   "equipFlag": 7
+  },
+  {
+   "name": "氷河強打",
+   "used": 3,
+   "levels": {
+    "11": 1,
+    "16": 1,
+    "20": 1
+   },
+   "avgLvUsed": 15.67,
+   "acquired": 5,
+   "equipFlag": 4
+  },
+  {
+   "name": "ルミエルの空間",
+   "used": 1,
+   "levels": {
+    "20": 1
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 2,
+   "equipFlag": 3
+  },
+  {
+   "name": "神聖爆発",
+   "used": 1,
+   "levels": {
+    "16": 1
+   },
+   "avgLvUsed": 16.0,
+   "acquired": 6,
+   "equipFlag": 2
+  },
+  {
+   "name": "氷雪の甲冑",
+   "used": 1,
+   "levels": {
+    "15": 1
+   },
+   "avgLvUsed": 15.0,
+   "acquired": 3,
+   "equipFlag": 6
+  },
+  {
+   "name": "呪い：木",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 1,
+   "equipFlag": 0
+  },
+  {
+   "name": "魂凍結",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 3,
+   "equipFlag": 4
+  },
+  {
+   "name": "強襲爆撃",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 3,
+   "equipFlag": 0
+  },
+  {
+   "name": "冬眠",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 3,
+   "equipFlag": 7
+  }
+ ],
+ "passiveNote": "avgLv は公式の skillLevel（表示Lv）の平均",
+ "passive": [
+  {
+   "name": "炎のローブ",
+   "avgLv": 23.86,
+   "min": 20,
+   "max": 26
+  },
+  {
+   "name": "火の印",
+   "avgLv": 15.57,
+   "min": 12,
+   "max": 19
+  },
+  {
+   "name": "大地のローブ",
+   "avgLv": 15.29,
+   "min": 12,
+   "max": 17
+  },
+  {
+   "name": "冷気のローブ",
+   "avgLv": 15.0,
+   "min": 4,
+   "max": 17
+  },
+  {
+   "name": "生気蒸発",
+   "avgLv": 15.0,
+   "min": 13,
+   "max": 16
+  },
+  {
+   "name": "強化の恩恵",
+   "avgLv": 13.71,
+   "min": 8,
+   "max": 18
+  },
+  {
+   "name": "蘇生の契約",
+   "avgLv": 13.0,
+   "min": 6,
+   "max": 16
+  },
+  {
+   "name": "冷気召喚",
+   "avgLv": 11.71,
+   "min": 4,
+   "max": 17
+  },
+  {
+   "name": "精気吸収",
+   "avgLv": 11.43,
+   "min": 6,
+   "max": 15
+  },
+  {
+   "name": "抵抗の恩恵",
+   "avgLv": 9.57,
+   "min": 3,
+   "max": 16
+  }
+ ],
+ "active": [
+  {
+   "name": "地獄の火炎",
+   "avgLv": 20.29,
+   "min": 20,
+   "max": 21
+  },
+  {
+   "name": "集中の祈願",
+   "avgLv": 20.14,
+   "min": 20,
+   "max": 21
+  },
+  {
+   "name": "極寒の風",
+   "avgLv": 18.57,
+   "min": 16,
+   "max": 20
+  },
+  {
+   "name": "炎爆発",
+   "avgLv": 18.43,
+   "min": 16,
+   "max": 22
+  },
+  {
+   "name": "炎の矢",
+   "avgLv": 17.43,
+   "min": 16,
+   "max": 20
+  },
+  {
+   "name": "炎の槍",
+   "avgLv": 16.57,
+   "min": 15,
+   "max": 18
+  },
+  {
+   "name": "冬の束縛",
+   "avgLv": 15.57,
+   "min": 12,
+   "max": 19
+  },
+  {
+   "name": "氷結爆発",
+   "avgLv": 13.14,
+   "min": 10,
+   "max": 16
+  },
+  {
+   "name": "氷鎖",
+   "avgLv": 11.57,
+   "min": 1,
+   "max": 16
+  },
+  {
+   "name": "衝撃解除",
+   "avgLv": 10.14,
+   "min": 7,
+   "max": 12
+  },
+  {
+   "name": "氷結",
+   "avgLv": 8.0,
+   "min": 1,
+   "max": 12
+  },
+  {
+   "name": "火炎乱射",
+   "avgLv": 6.14,
+   "min": 1,
+   "max": 17
+  }
+ ],
+ "boardsNote": "effects: 効果名ごとに、マスの数（nodes）、1マス以上開けている人数（players）、開けているマス数の平均（avgOpen）",
+ "boards": [
+  {
+   "board": "ネザカン",
+   "nodes": 89,
+   "avgOpenNodes": 64.14,
+   "effects": [
+    {
+     "effect": "クリティカル",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 9.0
+    },
+    {
+     "effect": "攻撃力",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 9.0
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 6.57
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 6.29
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 5.86
+    },
+    {
+     "effect": "防御力",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 5.43
+    },
+    {
+     "effect": "再使用時間減少",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "戦闘速度",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎のローブ",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 大地のローブ",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 1.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 精気吸収",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 1.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気召喚",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 1.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の祈願",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎爆発",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の槍",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の矢",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 極寒の風",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 地獄の火炎",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 火の印",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 冬の束縛",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結爆発",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 火炎乱射",
+     "nodes": 1,
+     "players": 2,
+     "avgOpen": 0.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷鎖",
+     "nodes": 1,
+     "players": 2,
+     "avgOpen": 0.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 1,
+     "avgOpen": 0.14
+    }
+   ]
+  },
+  {
+   "board": "ジケル",
+   "nodes": 89,
+   "avgOpenNodes": 61.57,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 10.0
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 9.14
+    },
+    {
+     "effect": "防御力",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 6.14
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 9,
+     "players": 7,
+     "avgOpen": 6.14
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 4.86
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 4.29
+    },
+    {
+     "effect": "ダメージ増幅",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 強化の恩恵",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 生気蒸発",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 1.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 地獄の火炎",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の矢",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の槍",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 極寒の風",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 冬の束縛",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の祈願",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎爆発",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "ダメージ耐性",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気のローブ",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の恩恵",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結爆発",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷鎖",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 火炎乱射",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結",
+     "nodes": 1,
+     "players": 1,
+     "avgOpen": 0.14
+    }
+   ]
+  },
+  {
+   "board": "バイゼル",
+   "nodes": 89,
+   "avgOpenNodes": 61.29,
+   "effects": [
+    {
+     "effect": "クリティカル",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 10.0
+    },
+    {
+     "effect": "攻撃力",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 9.14
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 6.14
+    },
+    {
+     "effect": "防御力",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 6.14
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 11,
+     "players": 7,
+     "avgOpen": 5.71
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 10,
+     "players": 7,
+     "avgOpen": 4.14
+    },
+    {
+     "effect": "クリティカル ダメージ増幅",
+     "nodes": 2,
+     "players": 7,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 火の印",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の槍",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の祈願",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎爆発",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 地獄の火炎",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の矢",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 極寒の風",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎のローブ",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 大地のローブ",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "クリティカル ダメージ耐性",
+     "nodes": 2,
+     "players": 6,
+     "avgOpen": 1.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気召喚",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 冬の束縛",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 生気蒸発",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 精気吸収",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気のローブ",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.71
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の恩恵",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結爆発",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 強化の恩恵",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷鎖",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結",
+     "nodes": 1,
+     "players": 2,
+     "avgOpen": 0.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 火炎乱射",
+     "nodes": 1,
+     "players": 1,
+     "avgOpen": 0.14
+    }
+   ]
+  },
+  {
+   "board": "トリニエル",
+   "nodes": 117,
+   "avgOpenNodes": 77.86,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 14,
+     "players": 7,
+     "avgOpen": 12.86
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 15,
+     "players": 7,
+     "avgOpen": 12.57
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 15,
+     "players": 7,
+     "avgOpen": 9.29
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 15,
+     "players": 7,
+     "avgOpen": 8.86
+    },
+    {
+     "effect": "防御力",
+     "nodes": 14,
+     "players": 7,
+     "avgOpen": 6.71
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 15,
+     "players": 7,
+     "avgOpen": 6.71
+    },
+    {
+     "effect": "多段ヒット的中",
+     "nodes": 3,
+     "players": 7,
+     "avgOpen": 3.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 極寒の風",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 生気蒸発",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎のローブ",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の祈願",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 冬の束縛",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気のローブ",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 地獄の火炎",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎爆発",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の槍",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 炎の矢",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 大地のローブ",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 強化の恩恵",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.86
+    },
+    {
+     "effect": "スキル レベル上昇 - 冷気召喚",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.71
+    },
+    {
+     "effect": "多段ヒット抵抗",
+     "nodes": 3,
+     "players": 4,
+     "avgOpen": 1.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結爆発",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷結",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 火の印",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.57
+    },
+    {
+     "effect": "スキル レベル上昇 - 精気吸収",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 氷鎖",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.43
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の恩恵",
+     "nodes": 1,
+     "players": 2,
+     "avgOpen": 0.29
+    },
+    {
+     "effect": "スキル レベル上昇 - 火炎乱射",
+     "nodes": 1,
+     "players": 1,
+     "avgOpen": 0.14
+    }
+   ]
+  }
+ ],
+ "arielAsphelNote": "points はマスの等級（ノーマル1・レア2・レジェンド3・ユニーク4）の合計",
+ "arielAsphel": [
+  {
+   "board": "アリエル",
+   "points": [
+    155,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180
+   ],
+   "avgPoints": 176.43,
+   "avgOpenNodes": 110.14
+  },
+  {
+   "board": "アスフェル",
+   "points": [
+    28,
+    100,
+    111,
+    112,
+    116,
+    118,
+    144
+   ],
+   "avgPoints": 104.14,
+   "avgOpenNodes": 62.57
+  }
+ ]
+}
