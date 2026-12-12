@@ -31,6 +31,15 @@ REF: dict[str, dict] = {
                ('ユスティエルの権能', 5), ('高潔な気', 10), ('増幅の祈り', 20), ('ユスティエルの権能', 20), ('保護の光', 20)]),
 }
 
+# 上位プレイヤーが共通で取っていて、こちらに無い通常盤のマス（2026-12-12 の比較）。将来案で、火力計算より先にこの順で開ける。
+# 効果文の先頭で照合（「ダメージ耐性 +」は「クリティカル ダメージ耐性」と区別する）。
+TOP_NODES: dict[str, list[str]] = {
+    'TEMPLAR': ['ダメージ耐性 +', '鉄壁防御 +', 'HP強化 +'],
+    'CHANTER': ['ダメージ耐性 +', '生命の祝福 +'],
+    'CLERIC': ['弱化の烙印 +', '苦痛の連鎖 +'],
+}
+
+
 def allocate(steps: list[Step], budget: int, allowed: set[str], cost: dict[int, int], slots: int = 5) -> dict[str, int]:
     """steps を上から順に、所持点 budget の範囲で取った {スティグマ: Lv} を返す。"""
     lv: dict[str, int] = {}

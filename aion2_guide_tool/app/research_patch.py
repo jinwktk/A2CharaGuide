@@ -141,7 +141,7 @@ TOP_HTML = '''<section class="pn" id="topcmp"><h3 class="pnh">上位プレイヤ
 <li><b>特化（クレリック）:</b> 変更なし。4月の総合ガイドでは 断罪20・審判の雷16（⑤天罰+1回が目当て、20は不要）・霹靂20・快癒の光輝／再生の光／治癒の光は16 が目標。番号は資料どうしで食い違うため、これまでの並びのまま。</li>
 <li><b>スキルLv:</b> 主力は4キャラとも素Lvがほぼ上限。上位との表示Lvの差（岩撃砕20.5に対し にめ18・にめーや14、審判20.4に対し17、断罪20.3に対し15）は装備のスキルLvオプションの差。</li>
 <li><b>パッシブ:</b> 上位が低くこちらが高いもの: チャンターの激怒の呪文（上位平均6.8、こちら14・16）、テンプラーの庇護のシールド（4に対し12）・守護の印章（9.8に対し15）。上位はその分が 攻撃準備・風の約束、鉄壁防御・激昂 に入っている。</li>
-<li><b>盤（通常4盤）:</b> 4キャラとも366点、上位は全員416点。上位が共通で取っていてこちらに無いマス: Nyrneia＝鉄壁防御+4・HP強化+3・ダメージ耐性3%、にめ＝生命の祝福+3・ダメージ耐性3%、あーぜま＝弱化の烙印と苦痛の連鎖を各+2。上位がほとんど取っていないマス: にめの波動撃+4（上位平均1.0）、あーぜまの稲妻乱射+4（4/6人が0）。このガイドの盤のおすすめは火力計算のままなので、防御のマスは数字に出ない。</li>
+<li><b>盤（通常4盤）:</b> 4キャラとも366点、上位は全員416点。上位が共通で取っていてこちらに無いマス: Nyrneia＝鉄壁防御+4・HP強化+3・ダメージ耐性3%、にめ＝生命の祝福+3・ダメージ耐性3%、あーぜま＝弱化の烙印と苦痛の連鎖を各+2。上位がほとんど取っていないマス: にめの波動撃+4（上位平均1.0）、あーぜまの稲妻乱射+4（4/6人が0）。盤の将来案は、上位が共通で取っているこれらのマスを先に開け、残りを火力計算で選ぶ順にした（防御のマスは火力指数に出ないので、将来案の火力指数は小さくなる）。あーぜまはこの将来案で苦痛の連鎖が表示Lv16になり、このガイドの計算では火力指数が下がる（−5.7%。Lv16の特化の扱いによるもので、実際の強さは未確認）。現予算案（今の結晶の付け替え）は火力計算のまま。</li>
 <li><b>アリエル盤・アスフェル盤:</b> アリエルは4キャラとも0点、上位は17人中16人が180点。アスフェルは36点に対し上位56〜146点。</li>
 <li><b>確かでない点:</b> 上位は戦闘力順で、対人向けのマス（PvP防御力・生存意志など）を多く取っている。韓国の記事はスティグマLv25前提の版で、日本版とは進み方が違う。特化の番号はチャンター以外、ゲーム内の効果文と照合できていない。</li>
 </ul></div></section>'''
@@ -174,7 +174,7 @@ RESEARCH_HTML = TOP_HTML + '''<section class="pn" id="research"><h3 class="pnh">
 </ul></div></section>'''
 
 # ---------- 盤面の推奨を火力計算で求め直す（boardopt） ----------
-import plans as PL, boardopt as BO
+import plans as PL, boardopt as BO, refbuild as RB
 from bd import load
 _OPT = {}
 import fx as FXM, json as _json
@@ -188,7 +188,7 @@ def _opt(k):
         eqj = _json.load(open(f'{k}_equip.json', encoding='utf-8'))
         cur = {x['name']: x['skillLevel'] for x in eqj['skill']['skillList'] if x['category'] == 'Dp'}
         _OPT[k] = BO.optimize(k, C['cls'], {b: load(k, b) for b in range(1, 7)}, EXTRA.get(k, BO.FUTURE_EXTRA), X=FX[C['cls']],
-                              stg={**{n: 0 for n in cur}, **C['stig_plan']}, equip=C['equip']['boss'], stig_cur=cur)
+                              stg={**{n: 0 for n in cur}, **C['stig_plan']}, equip=C['equip']['boss'], stig_cur=cur, prio=RB.TOP_NODES.get(C['cls'], ()))
     return _OPT[k]
 def _build_all():
     for C in builds.CHARS: PL.PLANS[C['k'] + '_now'] = _opt(C['k'])[0]
@@ -271,13 +271,13 @@ for _c, _v in SAME.items():
     assert len({tuple(sorted(SEL[x['k']]['stg'])) for x in _v}) == 1, ('同じジョブで装着が違う', _c, [SEL[x['k']]['stg'] for x in _v])
 _OPT.clear()
 BOARD_RULE = ('盤面の推奨は火力計算（対ボスと雑魚狩りの平均・期待値）で求めています。現予算案は「火力に効かない末端のマス（' + '{rm}' + '）を外し、その結晶で伸びが一番大きいマスへ付け替える」、'
-              '将来案は「結晶が+{ex}増えたら、道のりの結晶も含めて1結晶あたりの伸びが大きい順に開ける」です。'
+              '将来案は「結晶が+{ex}増えたら、まず上位プレイヤーが共通で取っているマス（{top}）を近い順に開け、残りを道のりの結晶も含めて1結晶あたりの伸びが大きい順に開ける」です。'
               'クリティカル率は0%にも上限50%にも張り付いていない前提（25%付近）で計算。スキルLv・特化・スティグマ（推奨のLvと対ボスの装着）の効果も入れています。スキルLvのマスとユニークは外しません。')
 for C in builds.CHARS:
     now, fut, _m = _opt(C['k']); C['board_now'] = C['k'] + '_now'
-    C['board_rule'] = BOARD_RULE.format(ex=EXTRA.get(C['k'], BO.FUTURE_EXTRA), rm='・'.join(x.split(' ')[0] for x in BO.REMOVABLE[C['cls']]))
+    C['board_rule'] = BOARD_RULE.format(top='・'.join(x.rstrip(' +') for x in RB.TOP_NODES[C['cls']]), ex=EXTRA.get(C['k'], BO.FUTURE_EXTRA), rm='・'.join(x.split(' ')[0] for x in BO.REMOVABLE[C['cls']]))
     C['now_gain'] = now['gain'] if now else 0
-    C['future_note'] = f'火力指数 +{fut["gain"]:.2f}%（PvE兼用）。' + ('' if fut['addcost'] == EXTRA.get(C['k'], BO.FUTURE_EXTRA) else f'{fut["addcost"]}結晶で、残りは次の候補に届かないため温存。')
+    C['future_note'] = (f'上位プレイヤーと同じマス: {"・".join(BO.eff(_m.B[b][p]) for b, p in fut["top"])}。' if fut['top'] else '') + f'火力指数 {fut["gain"]:+.2f}%（PvE兼用）。' + ('' if fut['addcost'] == EXTRA.get(C['k'], BO.FUTURE_EXTRA) else f'{fut["addcost"]}結晶で、残りは次の候補に届かないため温存。')
 
 # ---------- 配置表のスティグマ行とマクロの説明を、選び直した装着に合わせる（キャラ別） ----------
 _MA = {c: {pu: gdata.MACROS[c][pu][0] for pu in ('boss', 'mob')} for c in ('TEMPLAR', 'CHANTER', 'CLERIC')}
