@@ -1,11 +1,12 @@
 OK nyr スキル結晶 現在使用383 = 申告383
 OK nyr スキル結晶 推奨後383 ≤ 383
 OK nyr スティグマ現在 神の懲罰 Lv15
+OK nyr スティグマ現在 保護のシールド Lv15
 OK nyr スティグマ現在 挑発 Lv6
 OK nyr スティグマ現在 破滅のシールド Lv15
-OK nyr スティグマ現在 高潔の甲冑 Lv11
-OK nyr スティグマ現在 戦場の旗 Lv10
-OK nyr スティグマ 推奨111 ≤ 所持111
+OK nyr スティグマ現在 高潔の甲冑 Lv1
+OK nyr スティグマ現在 戦場の旗 Lv15
+OK nyr スティグマ 推奨147 ≤ 所持148
 OK nyr 通常結晶 現在366 = 申告366
 OK nyr 通常結晶 現予算案366 = 現在366
 OK nyr アスフェル 36 = 36
@@ -23,12 +24,12 @@ OK nyr 盤5 将来案の接続
 OK nyr 盤6 将来案の接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
-OK nime スティグマ現在 滅火 Lv2
 OK nime スティグマ現在 不敗のマントラ Lv20
-OK nime スティグマ現在 疾走のマントラ Lv10
+OK nime スティグマ現在 集中防御 Lv5
+OK nime スティグマ現在 疾走のマントラ Lv11
 OK nime スティグマ現在 マルクタンの怒り Lv5
-OK nime スティグマ現在 疾風の権能 Lv6
-OK nime スティグマ 推奨104 ≤ 所持104
+OK nime スティグマ現在 疾風の権能 Lv15
+OK nime スティグマ 推奨139 ≤ 所持139
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
 OK nime アスフェル 36 = 36
@@ -46,12 +47,12 @@ OK nime 盤5 将来案の接続
 OK nime 盤6 将来案の接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
-OK azema スティグマ現在 増幅の祈り Lv15
-OK azema スティグマ現在 大地の懲罰 Lv10
-OK azema スティグマ現在 保護の光 Lv11
-OK azema スティグマ現在 破滅の声 Lv6
-OK azema スティグマ現在 高潔な気 Lv10
-OK azema スティグマ 推奨91 ≤ 所持91
+OK azema スティグマ現在 増幅の祈り Lv10
+OK azema スティグマ現在 大地の懲罰 Lv15
+OK azema スティグマ現在 保護の光 Lv20
+OK azema スティグマ現在 破滅の声 Lv3
+OK azema スティグマ現在 高潔な気 Lv5
+OK azema スティグマ 推奨133 ≤ 所持133
 OK azema 通常結晶 現在366 = 申告366
 OK azema 通常結晶 現予算案366 = 現在366
 OK azema アスフェル 36 = 36
@@ -69,14 +70,14 @@ OK azema 盤5 将来案の接続
 OK azema 盤6 将来案の接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
-OK nimeya スティグマ現在 滅火 Lv5
-OK nimeya スティグマ現在 不敗のマントラ Lv15
+OK nimeya スティグマ現在 滅火 Lv1
+OK nimeya スティグマ現在 不敗のマントラ Lv20
 OK nimeya スティグマ現在 疾走のマントラ Lv1
-OK nimeya スティグマ現在 マルクタンの怒り Lv1
+OK nimeya スティグマ現在 マルクタンの怒り Lv4
 OK nimeya スティグマ現在 疾風の権能 Lv15
-OK nimeya スティグマ 推奨77 ≤ 所持77
-OK nimeya 通常結晶 現在364 = 申告364
-OK nimeya 通常結晶 現予算案364 = 現在364
+OK nimeya スティグマ 推奨116 ≤ 所持116
+OK nimeya 通常結晶 現在366 = 申告366
+OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
 OK nimeya 盤1 現予算案の接続
 OK nimeya 盤2 現予算案の接続
@@ -93,14 +94,14 @@ OK nimeya 盤6 将来案の接続
 OK nyr 追加1 盤2 r6c11 隣接
 OK nyr 追加2 盤2 r10c10 隣接
 OK nyr 追加3 盤4 r9c7 隣接
-OK nyr 追加4 盤4 r7c2 隣接
-OK nyr 追加5 盤4 r8c2 隣接
-OK nyr 追加6 盤2 r4c5 隣接
-OK nyr 追加7 盤2 r3c5 隣接
-OK nyr 追加8 盤2 r3c4 隣接
-OK nyr 追加9 盤4 r5c14 隣接
-OK nyr 追加10 盤4 r4c14 隣接
-OK nyr 追加11 盤4 r3c14 隣接
+OK nyr 追加4 盤2 r4c5 隣接
+OK nyr 追加5 盤2 r3c5 隣接
+OK nyr 追加6 盤2 r3c4 隣接
+OK nyr 追加7 盤4 r5c14 隣接
+OK nyr 追加8 盤4 r4c14 隣接
+OK nyr 追加9 盤4 r3c14 隣接
+OK nyr 追加10 盤4 r7c2 隣接
+OK nyr 追加11 盤4 r8c2 隣接
 OK nyr 追加12 盤4 r5c3 隣接
 OK nyr 追加13 盤4 r5c2 隣接
 OK nyr 追加14 盤4 r4c2 隣接
@@ -142,28 +143,26 @@ OK azema 追加17 盤4 r4c2 隣接
 OK azema 追加18 盤4 r6c6 隣接
 OK azema 追加19 盤4 r7c3 隣接
 OK azema 追加20 盤4 r7c11 隣接
-OK nimeya 追加1 盤1 r4c3 隣接
-OK nimeya 盤4 r13c2を外した後の接続
-OK nimeya 追加1 盤1 r5c7 隣接
-OK nimeya 追加2 盤1 r7c12 隣接
-OK nimeya 追加3 盤1 r10c9 隣接
-OK nimeya 追加4 盤1 r13c8 隣接
-OK nimeya 追加5 盤2 r3c4 隣接
-OK nimeya 追加6 盤2 r4c13 隣接
-OK nimeya 追加7 盤2 r6c3 隣接
-OK nimeya 追加8 盤2 r6c11 隣接
-OK nimeya 追加9 盤2 r7c7 隣接
-OK nimeya 追加10 盤3 r4c6 隣接
-OK nimeya 追加11 盤3 r6c7 隣接
-OK nimeya 追加12 盤3 r10c4 隣接
-OK nimeya 追加13 盤3 r13c12 隣接
-OK nimeya 追加14 盤4 r2c4 隣接
-OK nimeya 追加15 盤4 r3c11 隣接
-OK nimeya 追加16 盤4 r7c11 隣接
-OK nimeya 追加17 盤4 r9c14 隣接
-OK nimeya 追加18 盤4 r12c7 隣接
-OK nimeya 追加19 盤1 r13c12 隣接
-OK nimeya 追加20 盤1 r13c11 隣接
+OK nimeya 追加1 盤1 r7c12 隣接
+OK nimeya 追加2 盤1 r13c8 隣接
+OK nimeya 追加3 盤2 r3c4 隣接
+OK nimeya 追加4 盤2 r4c13 隣接
+OK nimeya 追加5 盤2 r6c3 隣接
+OK nimeya 追加6 盤2 r6c11 隣接
+OK nimeya 追加7 盤2 r7c7 隣接
+OK nimeya 追加8 盤3 r4c6 隣接
+OK nimeya 追加9 盤3 r6c7 隣接
+OK nimeya 追加10 盤3 r10c4 隣接
+OK nimeya 追加11 盤3 r13c12 隣接
+OK nimeya 追加12 盤4 r2c4 隣接
+OK nimeya 追加13 盤4 r3c11 隣接
+OK nimeya 追加14 盤4 r7c11 隣接
+OK nimeya 追加15 盤4 r9c14 隣接
+OK nimeya 追加16 盤4 r12c7 隣接
+OK nimeya 追加17 盤1 r13c12 隣接
+OK nimeya 追加18 盤1 r13c11 隣接
+OK nimeya 追加19 盤2 r11c3 隣接
+OK nimeya 追加20 盤2 r10c3 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -194,11 +193,11 @@ OK nyr 盤面ステータスの集計一致（10種）
 OK nime 盤面ステータスの集計一致（10種）
 OK azema 盤面ステータスの集計一致（10種）
 OK nimeya 盤面ステータスの集計一致（10種）
-OK nyr boss 配置表に 挑発
-OK nyr boss 配置表に 神の懲罰
 OK nyr boss 配置表に 破滅のシールド
+OK nyr boss 配置表に 神の懲罰
 OK nyr boss 配置表に 保護のシールド
 OK nyr boss 配置表に 戦場の旗
+OK nyr boss 配置表に 挑発
 OK nyr boss 配置は12枠
 OK nyr pvp 配置表に 破滅のシールド
 OK nyr pvp 配置表に 処刑の剣
@@ -207,9 +206,9 @@ OK nyr pvp 配置表に ネザカンのシールド
 OK nyr pvp 配置表に 高潔の甲冑
 OK nyr pvp 配置は12枠
 OK nime boss 配置表に 不敗のマントラ
-OK nime boss 配置表に 疾走のマントラ
 OK nime boss 配置表に 疾風の権能
 OK nime boss 配置表に マルクタンの怒り
+OK nime boss 配置表に 疾走のマントラ
 OK nime boss 配置表に 滅火
 OK nime boss 配置は12枠
 OK nime pvp 配置表に 不敗のマントラ
@@ -218,8 +217,8 @@ OK nime pvp 配置表に 疾風の権能
 OK nime pvp 配置表に 滅火
 OK nime pvp 配置表に 疾走のマントラ
 OK nime pvp 配置は12枠
-OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 大地の懲罰
+OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 増幅の祈り
 OK azema boss 配置表に 高潔な気
 OK azema boss 配置表に ユスティエルの権能
@@ -231,9 +230,9 @@ OK azema pvp 配置表に 破滅の声
 OK azema pvp 配置表に 免罪
 OK azema pvp 配置は12枠
 OK nimeya boss 配置表に 不敗のマントラ
-OK nimeya boss 配置表に 疾走のマントラ
 OK nimeya boss 配置表に 疾風の権能
 OK nimeya boss 配置表に マルクタンの怒り
+OK nimeya boss 配置表に 疾走のマントラ
 OK nimeya boss 配置表に 滅火
 OK nimeya boss 配置は12枠
 OK nimeya pvp 配置表に 不敗のマントラ
@@ -252,7 +251,7 @@ OK 凡例の置換: "/></svg>未取得
 OK 再リサーチの節を追加
 OK 比較の文言を新しい盤面案に合わせる
 OK 比較の文言を新しい盤面案に合わせる
-OK id重複なし（44件）
+OK id重複なし（45件）
 OK ページ内リンク 35件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK nyr boss スキルカード
