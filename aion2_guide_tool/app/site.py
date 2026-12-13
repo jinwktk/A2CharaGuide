@@ -7,6 +7,7 @@ sys.path.insert(0, '.')
 import editor as ED
 import design as D
 import gen as G
+import tuning
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG, SP, SP_PVP, stig_picks
 
 TAGS = {'TEMPLAR': [('タンク', 'tk'), ('DPS', 'dp')], 'CHANTER': [('バッファー', 'bf'), ('DPS', 'dp')], 'CLERIC': [('ヒーラー', 'hl'), ('DPS', 'dp')], 'SORCERER': [('DPS', 'dp'), ('遠距離', 'rg')]}
@@ -194,8 +195,9 @@ def pending_home():
     rows = ''
     for k, st in STATE.items():
         C = st['C']; n = len(pending_items(k))
+        tuning_link = '<a href="#tuning">装備調律を見る ›</a>' if k == 'nimeiya' else ''
         rows += (f'<div class="pdc" data-cls="{C["cls"]}"><div class="pdh"><a href="#{k}-boss"><b>{E(C["name"])}</b></a>'
-                 f'<span class="pdn{"" if n else " z"}">{f"未反映 {n}件" if n else "反映済み"}</span></div>{pending_list(k)}</div>')
+                 f'<span class="pdn{"" if n else " z"}">{f"未反映 {n}件" if n else "反映済み"}</span></div>{pending_list(k)}{tuning_link}</div>')
     return panel('まだゲームに反映していない変更', f'<p class="note">{PEND_NOTE}</p><div class="pdg">{rows}</div>', 'pend')
 
 def pending_char(k):
@@ -226,10 +228,12 @@ def char_page(k):
         if st['pnow']: board = board.replace('</h5>', f'　火力指数 +{C["now_gain"]:.2f}%</h5>', 1)
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
+    tuning_link = tuning.LINK if k == 'nimeiya' else ''
     return f'''<article class="char view" id="{k}" data-cls="{C["cls"]}">
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><a href="#top">ビルド</a><i>›</i><span>{C["clsj"]}</span><i>›</i><b>{E(C["name"])}</b></nav>
 <section class="pn ttl"><div class="pnb"><div class="tt">{emb(C["cls"], 60)}<div><h2>{E(C["name"])} <span class="sub2">{C["clsj"]}ビルド</span>{tags(C["cls"], [("PvE", "pv")])}</h2>
 <p>プリセットは2つです：PvE兼用（対ボスと雑魚狩りを1つにまとめたもの）と表層PvP。素Lv・スティグマLv・ディーヴァニオン盤は共通です。　<a href="{C["url"]}" target="_blank" rel="noopener">公式プロフィール ↗</a></p></div></div></div></section>
+{tuning_link}
 {__import__('growplan').panel(k, C['name'])}
 {pending_char(k)}
 {panel("キャラクター", D.char_head(k) + '<div class="sel"><span class="dot"></span><div><b>' + E(C["name"]) + '（ユスティエル）</b><small>戦闘力 ' + f'{p["combatPower"]:,}' + '・公式プロフィール 2026-11-28 20:31 時点の装備とスキルで計画</small></div></div>' + summ, "chp")}
@@ -422,16 +426,17 @@ def page():
     bx = lambda f: re.sub(r'^<section id="([^"]+)">\s*<h2>(.*?)</h2>', r'<section class="pn" id="\1"><h3 class="pnh">\2</h3><div class="pnb">', f, count=1, flags=re.S).replace('</section>', '</div></section>')
     commons = [G.rules_section(), G.gust_section(), G.compare_section(), G.ranking_section(), G.sources_section()]
     common = '<section class="view common" id="common"><nav class="crumb"><a href="#top">ホーム</a><i>›</i><b>共通の資料</b></nav>' + ''.join(bx(f) for f in commons) + '</section>'
-    gnav = '<a href="#top" data-v="top">ビルド</a>' + ''.join(f'<a href="#{k}" data-v="{k}">{E(st["C"]["name"])}</a>' for k, st in STATE.items()) + '<a href="#common" data-v="common">共通の資料</a>'
+    gnav = '<a href="#top" data-v="top">ビルド</a>' + ''.join(f'<a href="#{k}" data-v="{k}">{E(st["C"]["name"])}</a>' for k, st in STATE.items())
+    gnav += '<a href="#tuning" data-v="tuning">装備調律</a><a href="#common" data-v="common">共通の資料</a>'
     top = (f'<header class="topbar"><div class="in"><a class="brand" href="#top" style="text-decoration:none"><svg class="emb" viewBox="0 0 64 64">{EMB["TEMPLAR"]}</svg>'
            f'<span>AION 2 <small>ユスティエル ビルドガイド</small></span></a></div><nav class="gnav">{gnav}</nav></header>')
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    body = home() + ''.join(char_page(k) for k in STATE) + common
+    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view() + common
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}</style></head><body>{SYM_DEFS}<main>
+<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}{tuning.CSS}</style></head><body>{SYM_DEFS}<main>
 {top}
 {body}
-</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script></body></html>'''
+</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script><script>{tuning.JS}</script></body></html>'''
 
 def post(html_):
     html_ = D.post(html_)
