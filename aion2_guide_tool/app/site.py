@@ -7,6 +7,7 @@ sys.path.insert(0, '.')
 import editor as ED
 import design as D
 import gen as G
+import pet_guide
 import tuning
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG, SP, SP_PVP, stig_picks
 
@@ -259,7 +260,7 @@ def home():
 <section class="pn hint"><div class="pnb"><div><b>ユスティエル 5キャラのビルド</b><p>公式プロフィール（2026-11-28 20:31 日本時間）の現在値から、PvE兼用と表層PvPの2プリセット、ディーヴァニオンの計画を作りました。キャラを選ぶと詳細が開きます。</p></div><a class="btn" href="#rules">前提を読む</a></div></section>
 <div class="cpk">{picks_}</div>
 <div class="bcs">{cards}</div>
-<section class="pn"><h3 class="pnh">共通の資料</h3><div class="pnb"><div class="cls_">{common}</div></div></section>
+<section class="pn"><h3 class="pnh">共通の資料</h3><div class="pnb"><div class="cls_"><a href="#pets">PvEvPペット理解度</a>{common}</div></div></section>
 </section>'''
 
 DARK = (':root{--bg:#0b1220;--card:#0f172a;--fg:#e5e7eb;--mut:#94a3b8;--line:#22304a;--hd:#0a1020;--acc:#f5a524;'
@@ -427,16 +428,18 @@ def page():
     commons = [G.rules_section(), G.gust_section(), G.compare_section(), G.ranking_section(), G.sources_section()]
     common = '<section class="view common" id="common"><nav class="crumb"><a href="#top">ホーム</a><i>›</i><b>共通の資料</b></nav>' + ''.join(bx(f) for f in commons) + '</section>'
     gnav = '<a href="#top" data-v="top">ビルド</a>' + ''.join(f'<a href="#{k}" data-v="{k}">{E(st["C"]["name"])}</a>' for k, st in STATE.items())
-    gnav += '<a href="#tuning" data-v="tuning">装備調律</a><a href="#common" data-v="common">共通の資料</a>'
+    gnav += ('<a href="#tuning" data-v="tuning">装備調律</a>'
+             '<a href="#pets" data-v="pets">PvEvPペット理解度</a>'
+             '<a href="#common" data-v="common">共通の資料</a>')
     top = (f'<header class="topbar"><div class="in"><a class="brand" href="#top" style="text-decoration:none"><svg class="emb" viewBox="0 0 64 64">{EMB["TEMPLAR"]}</svg>'
            f'<span>AION 2 <small>ユスティエル ビルドガイド</small></span></a></div><nav class="gnav">{gnav}</nav></header>')
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view() + common
+    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view() + pet_guide.view(STATE) + common
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}{tuning.CSS}</style></head><body>{SYM_DEFS}<main>
+<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}</style></head><body>{SYM_DEFS}<main>
 {top}
 {body}
-</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script><script>{tuning.JS}</script></body></html>'''
+</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script><script>{tuning.JS}</script><script>{pet_guide.JS}</script></body></html>'''
 
 def post(html_):
     html_ = D.post(html_)
