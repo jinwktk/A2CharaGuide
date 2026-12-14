@@ -3,6 +3,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import research_patch as presets
 
@@ -84,6 +85,33 @@ class PresetTests(unittest.TestCase):
             )
             self.assertNotIn("滅火", battle)
             self.assertIn("疾風の権能 → 連打マクロ", battle)
+
+    def test_chanter_stigma_level_differences_keep_the_shared_hotbar(self):
+        for first, second in ((3, 1), (1, 3), (1, 1), (3, 3)):
+            with self.subTest(first=first, second=second):
+                selections = {}
+                for key, level in (("nime", first), ("nimeya", second)):
+                    current = presets.SEL[key]
+                    selections[key] = dict(
+                        current, stg={**current["stg"], "滅火": level},
+                        idle=["滅火"] if level == 1 else [],
+                    )
+                with patch.dict(presets.SEL, selections):
+                    for purpose in ("boss", "mob"):
+                        a, b = [presets.make_lay(character(k), purpose) for k in selections]
+                        self.assertEqual(a["slots"], b["slots"])
+                        placed = [s for s in a["slots"] if "滅火" in s[2]]
+                        self.assertEqual(len(placed), 1)
+                        if min(first, second) == 1:
+                            self.assertEqual("左1", placed[0][0])
+                            self.assertEqual(["疾風の権能"], a["slots"][1][2])
+                            self.assertIn("Lv1", placed[0][4])
+                            if first != second:
+                                self.assertIn("Lv2以上", placed[0][4])
+                                for level, layout in ((first, a), (second, b)):
+                                    self.assertEqual(level > 1, "滅火はLv3" in "".join(layout["mac"]))
+                        else:
+                            self.assertEqual("マクロ", placed[0][1])
 
     def test_research_text_separates_december_12_and_14_decisions(self):
         self.assertNotIn("特化（クレリック）:</b> 変更なし", presets.TOP_HTML)

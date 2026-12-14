@@ -362,10 +362,20 @@ def make_lay(C, pu):
     L_ = lambda n: SLIB.get(n, ('C スティグマ', '再使用ごとに', '再使用ごとに', 'atk'))
     kind = lambda n: L_(n)[3]
     manual = {n for n, _ in pl['L'] + pl['R']}
-    buffs = [n for n in eq if kind(n) == 'buff' and n not in manual]; idle = [n for n in eq if n in r['idle'] and n not in MOVE and n not in manual]; atks = [n for n in eq if kind(n) == 'atk' and n not in MOVE and n not in idle and n not in manual]
+    # 装着は同職で共通。片方でLv1の攻撃技は両方とも手動にし、開幕と共通マクロから外す。
+    group = SAME[cls]
+    if len(group) > 1:
+        eq = group[0]['equip'][pu]  # 同じ5枠の並びを個々のLv順に依存させない
+    idle_count = _co.Counter(n for mate in group for n in SEL[mate['k']]['idle'])
+    direct = [n for n in eq if idle_count[n] and n not in MOVE and n not in manual]
+    buffs = [n for n in eq if kind(n) == 'buff' and n not in manual]
+    atks = [n for n in eq if kind(n) == 'atk' and n not in MOVE and n not in direct and n not in manual]
     m1 = [n for n in pl['m1'] if n not in un]; m2 = [n for n in pl['m2'] if n not in un] + atks
     macs = [('連打マクロ', m1, pl['d'], pl['n1']), ('CD火力マクロ', m2, '0.1s', '再使用が明けるたびに押す（押しっぱなしでも可）。出せるものから出る')]
-    L = [x for x in pl['L'] if x[0] not in un] + [(n, L_(n)[i]) for n in eq if n in MOVE and n not in idle] + [(n, '枠埋めLv1。回しには入れず、必要な時だけ') for n in idle]
+    L = [x for x in pl['L'] if x[0] not in un] + [(n, L_(n)[i]) for n in eq if n in MOVE]
+    for n in direct:
+        note = '枠埋めLv1。回しには入れず、必要な時だけ' if idle_count[n] == len(group) else 'Lv1は装着のみ。Lv2以上は再使用ごとに手動で使う'
+        L.append((n, note))
     if len(buffs) >= 2: macs.append(('バフマクロ', buffs, '0.1s', '開幕と、再使用が明けるたびに。' + '／'.join(f'{n}: {L_(n)[i]}' for n in buffs)))
     else: L += [(n, L_(n)[i]) for n in buffs]
     R = list(pl['R']) + [(n, L_(n)[i]) for n in eq if kind(n) in ('man', 'tog')]
@@ -376,9 +386,12 @@ def make_lay(C, pu):
     mac = ['並べ方: 左の4つと右の4つは手動、真ん中の4つがマクロです。攻めに使う手動技を左、守り・回復・常時ONを右に寄せています。']
     # ソーサラーは5手の手動順を _TAIL に一本化する。装着のみのLv1スティグマも開幕順には出さない。
     if cls != 'SORCERER':
-        opening = [x[0] for x in L if (x[0] in eq and x[0] not in idle) or x[0] in ('懲罰', '霹靂')]
+        opening = [x[0] for x in L if (x[0] in eq and x[0] not in direct) or x[0] in ('懲罰', '霹靂')]
         mac.append('戦い方: ' + ('バフマクロ → ' if len(buffs) >= 2 else '') + ' → '.join(opening) + (' → ' if opening else '')
                    + '連打マクロを押しっぱなし。CD火力マクロは再使用が明けるたびに挟む。雑魚の群れでも同じ並びのまま使えます。')
+    for n in direct:
+        if n not in r['idle']:
+            mac.append(f'{C["name"]}の{n}はLv{r["stg"][n]}。同職で配置をそろえるため、共通マクロの合間に手動で使います。')
     if off: mac.append('ホットバーに入れない技（火力計算で、使わない方が強いもの）: ' + '、'.join(n for n, _ in off) + '。理由は下の表。')
     mac.append('スティグマはクイックスロットに登録して初めて有効になります。マクロに入れたスティグマが有効にならない場合は、そのスティグマだけ左右の空きへ直接置いてください（マクロ内での扱いは未確認）。')
     if r['dropped']: mac.append('今回の選び直しで外したスティグマ: ' + '、'.join(r['dropped']) + '。')
