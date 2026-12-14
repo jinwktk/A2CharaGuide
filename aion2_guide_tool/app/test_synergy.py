@@ -1,0 +1,180 @@
+"""Regression coverage for the common PvE decisions and equipment units."""
+import unittest
+from types import SimpleNamespace
+
+import fx
+import gdata
+import refbuild
+import stats
+import synergy
+
+
+class EquipmentUnitsTest(unittest.TestCase):
+    def test_stone_uses_hundredths_only_for_unformatted_amplification(self):
+        for stat, value, expected in [
+            ("AmplifyCriticalDamage", "+100", 1),
+            ("AmplifyWeaponDamage", "+30", 0.3),
+            ("AmplifyWeaponDamage", "+0.3%", 0.3),
+            ("Critical", "+10", 10),
+            ("WeaponFixingDamage", "+5", 5),
+        ]:
+            with self.subTest(stat=stat, value=value):
+                self.assertEqual(stats.stone_value(stat, value), expected)
+
+    def test_general_amplification(self):
+        self.assertEqual(stats.IDMAP["AmplifyAllDamage"], "amp")
+
+
+class AllocationTest(unittest.TestCase):
+    def test_fill_five_before_upgrading(self):
+        for job, ref in refbuild.REF.items():
+            names = {name for name, level in ref["steps"]}
+            for budget in (5, 17, 86, 116, 145, 343):
+                with self.subTest(job=job, points=budget):
+                    plan = refbuild.plan(job, budget, list(names), gdata.STIG_COST)
+                    self.assertEqual(len(plan), 5)
+                    self.assertLessEqual(sum(gdata.STIG_COST[i] for i in plan.values()), budget)
+
+    def test_jobs_can_fill_five_at_the_cap(self):
+        for job, ref in refbuild.REF.items():
+            names = [name for name, level in ref["steps"]]
+            points = 5 * gdata.STIG_COST[20]
+            plan = refbuild.plan(job, points, names, gdata.STIG_COST)
+            self.assertEqual(list(plan.values()), [20] * 5, job)
+
+    def test_templar_retains_damage_and_party_buff(self):
+        names = ["破滅のシールド", "神の懲罰", "高潔の甲冑", "挑発", "戦場の旗", "保護のシールド"]
+        plan = refbuild.plan("TEMPLAR", 149, names, gdata.STIG_COST)
+        self.assertEqual(plan, dict(zip(names[:5], (15, 15, 15, 7, 15))))
+
+    def test_unlearned_skills_are_never_allocated(self):
+        plan = refbuild.plan("SORCERER", 343, ["元素強化"], gdata.STIG_COST)
+        self.assertEqual(plan, {"元素強化": 20})
+
+
+class SynergyTest(unittest.TestCase):
+    def test_cleric_party_swaps_only_use_known_alternatives(self):
+        current = {"保護の光": 15, "大地の懲罰": 20}
+        text = synergy.party_swap(current, {"免罪", "救援"})
+        self.assertIn("不敗のマントラLv15以上", text)
+        self.assertIn("35点を免罪Lv15", text)
+        self.assertNotIn("破滅の声", text)
+        self.assertEqual(synergy.party_swap(current, set()), "")
+        self.assertEqual(synergy.party_swap({"免罪": 15}, {"破滅の声"}), "")
+
+    def test_all_equipment_slots_and_milestones(self):
+        self.assertEqual(len({row[0] for row in synergy.GEAR}), 14)
+        for _, _, _, counts in synergy.GEAR:
+            for i, sample in synergy.SAMPLES.values():
+                self.assertTrue(0 < counts[i] <= sample)
+
+    def test_projection_skips_skills_already_on_both_rings(self):
+        self.assertEqual(synergy.ring_room("岩撃砕", [{"岩撃砕"}, {"岩撃砕"}]), 0)
+        self.assertEqual(synergy.ring_room("岩撃砕", [{"岩撃砕"}, {"回転撃"}]), 1)
+        self.assertEqual(synergy.ring_room("岩撃砕", [None, None]), 0)
+
+    def test_best_ring_pairs_can_differ_from_the_best_single_slot(self):
+        def gain(added):
+            if added == ("B", "B"):
+                return 10
+            return added.count("A") * 3 + added.count("B")
+
+        choices = synergy.ring_choices([{"A"}, set()], ["A", "B"], gain)
+        self.assertEqual(choices[1], (3, (None, "A")))
+        self.assertEqual(choices[2], (10, ("B", "B")))
+        self.assertEqual(synergy.ring_choices([None, {"A"}], ["A", "B"], gain), {1: (1, (None, "B"))})
+        self.assertEqual(synergy.ring_choices([None, None], ["A", "B"], gain), {})
+
+    def test_valid_and_unavailable_equipment(self):
+        item = {
+            "id": 23, "subStats": [{"name": "戦闘速度"}, {"name": "命中"}],
+            "subSkills": [{"name": "激昂"}],
+        }
+        self.assertIsNone(synergy.options(None, 23))
+        self.assertIsNone(synergy.options(item, 45))
+        self.assertIsNone(synergy.options({}, None))
+        self.assertIsNone(synergy.options({"id": 23}, 23))
+        self.assertEqual(synergy.options(item, 23), {"戦闘速度", "命中", "激昂"})
+
+    def test_comparisons_do_not_change_global_model(self):
+        class Example(SimpleNamespace):
+            def ev(self, board, mode, stg):
+                return 100 + board + sum(stg[n] for n in self.equip) + sum(self.base.values())
+
+        model = Example(base={"amp": 9}, equip=["別の技"])
+        result = synergy.scores(model, 4, {"有効": 2, "対象外": 0}, {"amp": 3})
+        self.assertEqual(result, (118, 118))
+        self.assertEqual(model.equip, ["別の技"])
+        self.assertEqual(model.base, {"amp": 9})
+
+    def test_guard_loadout_keeps_level(self):
+        plan = {"高潔の甲冑": 15, "挑発": 7}
+        self.assertIsNone(synergy.defensive(plan, {"挑発"}))
+        self.assertEqual(synergy.defensive(plan, {"保護のシールド"}),
+                         {"保護のシールド": 15, "挑発": 7})
+        self.assertEqual(plan, {"高潔の甲冑": 15, "挑発": 7})
+
+    def test_mode_specific_effects(self):
+        def effect(job, skill, index):
+            return fx.spec_effect(skill, gdata.SPEC[job][skill][index - 1])["st"]
+
+        winter = effect("SORCERER", "冬の束縛", 3)
+        self.assertAlmostEqual(winter["pveAmp"], 20 * 5 / 45)
+        self.assertAlmostEqual(winter["pvpAmp"], 10 * 5 / 45)
+        chain = effect("CLERIC", "苦痛の連鎖", 4)
+        self.assertAlmostEqual(chain["pveAmp"], 4)
+        self.assertAlmostEqual(chain["pvpAmp"], 2)
+
+
+class GeneratedCombinationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import research_patch
+        import gen
+
+        cls.rp = research_patch
+        cls.gen = gen
+
+    def test_pain_debuff_combines_base_and_fourth_specialty(self):
+        pain = self.rp.FX["CLERIC"]["act"]["苦痛の連鎖"]
+        base, chain = pain["st"], pain["sp"][3]["st"]
+        self.assertAlmostEqual(base["pveAmp"], 2)
+        self.assertAlmostEqual(base["pvpAmp"], 1)
+        self.assertAlmostEqual(base["pveAmp"] + chain["pveAmp"], 6)
+        self.assertAlmostEqual(base["pvpAmp"] + chain["pvpAmp"], 3)
+
+    def test_all_characters_have_budgeted_and_comparable_builds(self):
+        home = synergy.home(self.gen.STATE)
+        self.assertIn("data-fourth-avg", home)
+        for key, state in self.gen.STATE.items():
+            with self.subTest(key=key):
+                selection = self.rp.SEL[key]
+                model = self.rp._opt(key)[2]
+                before = (model.equip[:], model.skbase.copy(), model.base.copy())
+                html = synergy.panel(state, model, selection, self.gen.picks)
+                self.assertIn(f'href="#{key}-combo"', home)
+                self.assertIn(f'id="{key}-combo"', html)
+                self.assertIn('同じ装備で比較', html)
+                self.assertEqual(len(selection["stg"]), 5)
+                self.assertLessEqual(selection["used"], selection["budget"])
+                self.assertEqual(before, (model.equip, model.skbase, model.base))
+                if key == "nimeiya":
+                    self.assertIn("data-conditions", html)
+                    self.assertIn('href="#pets-pve"', html)
+                    self.assertIn('data-tu-next', html)
+                else:
+                    self.assertIn("14部位", html)
+                    self.assertIn("指輪A", html)
+                    self.assertIn("指輪B", html)
+                for name, level in selection["stg"].items():
+                    self.assertIn(f"<span>{name} <b>{level}</b></span>", html)
+                if key == "nyr":
+                    self.assertGreaterEqual(selection["opt"]["stg"]["破滅のシールド"], 15)
+                if key == "nime":
+                    levels = {s["name"]: s["d1"] for s in state["skills"]}
+                    if levels["百裂撃"] == 15 and levels["岩撃砕"] >= 16:
+                        self.assertIn("指輪A</th><td>百裂撃 <small>2/6人", html)
+                if key == "nimeya":
+                    self.assertIn("指輪の個人火力", html)
+                    if any(s["name"] == "岩撃砕" and s["d1"] < 16 for s in state["skills"]):
+                        self.assertIn("連打を優先するなら岩撃砕Lv16", html)

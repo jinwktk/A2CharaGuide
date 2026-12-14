@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # 公式データ（装備詳細・称号・基本/神ステータス・ディーヴァニオン）から火力計算用のステータスを集計する
 import json, os, re, collections
-KS = ['nyr', 'nime', 'azema', 'nimeya']
+KS = ['nyr', 'nime', 'azema', 'nimeya', 'nimeiya']
 num = lambda v: float(re.sub(r'[^\d.\-]', '', str(v)) or 0)
 DESC = [  # ノード・称号の説明文 → キー
     (r'^追加攻撃力 \+([\d.]+)$', 'addAtk'), (r'^PvE攻撃力 \+([\d.]+)$', 'pveAtk'), (r'^ボス攻撃力 \+([\d.]+)$', 'bossAtk'), (r'^PvP攻撃力 \+([\d.]+)$', 'pvpAtk'),
@@ -20,7 +20,17 @@ def parse_desc(d):
     return None, 0
 IDMAP = {'AmplifyWeaponDamage': 'wAmp', 'Critical': 'crit', 'DamageRatio': 'atkPct', 'HardHit': 'hard', 'Perfect': 'perfect', 'CombatSpeed': 'speed',
          'AdditionalHitRate': 'multi', 'PvEAmplifyDamage': 'pveAmp', 'DefensePierce': 'pierce', 'SealStoneAddDamage': 'sealAdd',
-         'AmplifyCriticalDamage': 'critAmp', 'ArmorDefense': 'defense', 'CriticalAddDamage': 'critAtk', 'FrontAttackDamage': 'frontAtk', 'AmplifyDamage': 'amp'}
+         'AmplifyCriticalDamage': 'critAmp', 'ArmorDefense': 'defense', 'CriticalAddDamage': 'critAtk', 'FrontAttackDamage': 'frontAtk',
+         'AmplifyDamage': 'amp', 'AmplifyAllDamage': 'amp', 'PvPAmplifyDamage': 'pvpAmp'}
+
+
+def stone_value(stat, value):
+    """公式の魔石の増幅値は百分の一ポイント。装備本体や % 表記は表示値のまま。"""
+    if IDMAP.get(stat) in {'critAmp', 'wAmp', 'amp', 'pveAmp', 'pvpAmp'} and '%' not in str(value):
+        return num(value) / 100
+    return num(value)
+
+
 def collect(k):
     S = collections.defaultdict(float); src = collections.defaultdict(list)
     def add(key, v, where):
@@ -40,7 +50,7 @@ def collect(k):
             elif s['id'] in IDMAP: add(IDMAP[s['id']], num(s['value']), slot + ' サブ')
         for s in (d.get('magicStoneStat') or []):
             if s['id'] == 'WeaponFixingDamage': add('baseAtk', num(s['value']), slot + ' 魔石')
-            elif s['id'] in IDMAP: add(IDMAP[s['id']], num(s['value']), slot + ' 魔石')
+            elif s['id'] in IDMAP: add(IDMAP[s['id']], stone_value(s['id'], s['value']), slot + ' 魔石')
     info = json.load(open(f'{k}_info.json', encoding='utf-8'))
     for s in info['stat']['statList']:
         for d in s.get('statSecondList') or []:

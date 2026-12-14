@@ -36,10 +36,57 @@ class PetGuideTests(unittest.TestCase):
             slots = [s for group in plan["order"] for s in pets.SLOTS[group]]
             self.assertCountEqual(slots, range(1, 10))
             self.assertEqual(len(plan["goals"]), 5)
+            self.assertEqual(set(map(int, plan["costs"])), set(range(9)))
             for goals in plan["goals"].values():
                 self.assertEqual(set(goals), {str(g) for g in plan["order"]})
                 for target, hint in goals.values():
                     self.assertTrue(target and hint)
+                    self.assertIn(target, plan["values"])
+
+    def test_lock_costs_and_roll_targets_are_exposed(self):
+        html = pets.view({})
+        self.assertEqual(set(pets.LOCK_COSTS), set(range(9)))
+        self.assertEqual(pets.LOCK_COSTS[0], (4, 1_000))
+        self.assertEqual(pets.LOCK_COSTS[8], (400, 100_000))
+        self.assertEqual(pets.TARGET_VALUES["強打"], (1.5, 3.0, "%"))
+        self.assertEqual(pets.TARGET_VALUES["PvEダメージ増幅"], (2.0, 4.0, "%"))
+        self.assertTrue(
+            all(
+                a[0] < b[0] and a[1] < b[1]
+                for a, b in zip(
+                    pets.LOCK_COSTS.values(), list(pets.LOCK_COSTS.values())[1:]
+                )
+            )
+        )
+        self.assertEqual(html.count("data-pet-roll="), 9)
+        self.assertIn("data-pet-locks", html)
+        self.assertIn("data-pet-cost", html)
+        self.assertIn("data-conditions", html)
+        for mode in pets.MODES:
+            self.assertIn(f'id="pets-{mode}" data-pet-mode="{mode}"', html)
+
+    def test_condition_variants_keep_separate_progress_keys(self):
+        source = pets.JS
+        self.assertIn("/@' + key", source)
+        self.assertIn("precision-miss", source)
+        self.assertIn("precision-cap", source)
+        self.assertIn("hard-resisted", source)
+        self.assertIn("window.addEventListener('a2conditions', render)", source)
+        self.assertIn("window.addEventListener('hashchange'", source)
+        self.assertIn("saved.rolls", source)
+        self.assertIn("saved.locks", source)
+        self.assertIn("renderNext('pve')", source)
+        self.assertIn("renderNext('pvp')", source)
+        self.assertIn("'[data-pet-next=\"' + modeName + '\"]'", source)
+        self.assertIn("goalFor(mode, g, order[0])", source)
+        self.assertIn("root.querySelector('[data-pet-level]')", source)
+        self.assertIn("? '唯一以上' : '目安'", source)
+
+    def test_surface_pvp_is_not_described_as_gear_sensitive(self):
+        html = pets.view({})
+        self.assertIn("装備差が出る通常PvP", html)
+        self.assertIn("表層では能力値が統一", html)
+        self.assertNotIn("表層の集団戦向け", html)
 
     def test_global_goals_distinguish_species_and_modes(self):
         for mode, (_, _, order) in pets.MODES.items():

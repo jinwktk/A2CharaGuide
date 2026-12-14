@@ -41,17 +41,37 @@
   const done = t => changes.get(t.id)?.checked ?? !!t.value;
   const score = t => t.chance && t.gain != null ? t.chance * t.gain : -1;
   const unowned = (slot, name) => targets.some(t => t.group.slot === slot && t.name === name && !done(t));
+  const target = id => targets.find(t => t.id === id);
+  const conditions = () => ({precision:'unknown', hard:'unknown', ...(window.A2Conditions || {})});
+  function holdReason(t) {
+    if (done(t)) return '';
+    if (t.hold) return t.hold;
+    if (!t.replace) return '交換元を公式データから特定できないため保留';
+    const state = conditions();
+    if (t.replace.startsWith('命中 ') && !['ok', 'cap'].includes(state.precision))
+      return state.precision === 'miss' ? '命中不足のため、この命中を残す' : '命中を確認するまで、この命中を残す';
+    if (t.name === 'クリティカル' && state.precision === 'cap')
+      return 'クリティカル上限到達中のため保留';
+    if (t.name === '強打' && state.hard !== 'effective')
+      return state.hard === 'resisted' ? '対象に強打が発動しないため保留' : '対象への強打の有効性を確認するまで保留';
+    if (t.id === 'Gloves/クリティカル' && target('Gloves/炎のローブ') && !done(target('Gloves/炎のローブ')))
+      return '腕は炎のローブを先に取得する';
+    if (t.id === 'Ring2/炎の槍' && t.replace.startsWith('冬の束縛 ') && !target('Ring1/炎爆発')?.value)
+      return '指輪Aの炎爆発を公式データで確認し、冬の束縛Lv16を維持できる場合に再検討';
+    return '';
+  }
+  const available = t => !done(t) && !holdReason(t);
 
-  function row(t, rank) {
+  function row(t, rank, reason = '') {
     const completed = done(t);
     const part = esc(t.group.label);
     const label = esc(t.name);
     const current = completed ? (t.value || '手動で取得済み') : (t.replace || '要確認');
-    const note = t.note ? '<small>' + esc(t.note) + '</small>' : '';
+    const note = [reason, t.note].filter(Boolean).map(s => '<small>' + esc(s) + '</small>').join('');
     const stat = (title, value, cls = '') => '<span class="' + cls + '"><small>' + title + '</small>' + value + '</span>';
     return '<div class="tu-row"><label><input type="checkbox" data-tu-check="' + esc(t.id) +
       '" aria-label="' + part + 'の' + label + 'を取得済みにする"' + (completed ? ' checked' : '') + '>' +
-      '<span><small>' + (rank ? rank + '位　' + part + '　' : '') + '優先' + t.priority + '</small>' +
+      '<span><small>' + (rank ? esc(rank) + '　' + part + '　' : '') + '優先' + t.priority + '</small>' +
       '<b class="' + (completed ? 'tu-done' : '') + '">' + label + '</b></span></label>' +
       '<div><small>' + (completed ? '現在値' : '替える候補') + '</small>' + esc(current) + '</div>' +
       '<div class="tu-stats">' + stat('火力上昇', gain(t.gain), 'tu-gain') +
@@ -63,30 +83,33 @@
     const opened = new Set([...root.querySelectorAll('details[open]')].map(d => d.dataset.slot));
     const groups = gear.map(g => {
       const list = targets.filter(t => t.group === g);
-      const wanted = list.filter(t => !done(t));
+      const wanted = list.filter(available);
+      const held = list.filter(t => !done(t) && !available(t));
       const probability = wanted.every(t => t.chance) ?
         Math.round(wanted.reduce((s,t) => s + t.chance, 0) * 10000) / 10000 : null;
-      return {g, list, wanted, probability};
+      return {g, list, wanted, held, probability};
     });
-    get('gear').innerHTML = groups.map(({g, list, wanted, probability}) => {
+    get('gear').innerHTML = groups.map(({g, list, wanted, held, probability}) => {
       const item = esc(g.currentItem || g.item);
       if (g.status !== 'ok') {
         const reason = g.status === 'changed' ? '装備変更のため対象外' : '装備データ不足';
         return '<div class="pn"><div class="pnb">' + esc(g.label) + '　' + item + '　' + reason + '</div></div>';
       }
       const rank = groups.filter(o => o.probability > probability).length + 1;
-      const odds = !wanted.length ? '<span class="tu-done">完成</span>' :
+      const completed = list.filter(done).length;
+      const odds = !wanted.length ? (held.length ? '<span class="tu-held">保留 ' + held.length + '枠</span>' : '<span class="tu-done">完成</span>') :
         '当たり確率 ' + chance(probability) + (probability ? '（' + rank + '位）' : '');
       return '<details class="pn" data-slot="' + esc(g.slot) + '"' + (opened.has(g.slot) ? ' open' : '') + '>' +
-        '<summary>' + esc(g.label) + '　' + (list.length - wanted.length) + ' / ' + list.length + '　' + odds +
+        '<summary>' + esc(g.label) + '　' + completed + ' / ' + list.length + '　' + odds +
         '<small>' + item + '</small></summary><p class="note">' + esc(g.hint) + '</p>' +
-        list.map(t => row(t, 0)).join('') + '</details>';
+        list.map(t => row(t, '', holdReason(t))).join('') + '</details>';
     }).join('');
   }
 
   function render() {
-    const next = targets.filter(t => !done(t)).sort((a,b) => score(b) - score(a) || a.priority - b.priority);
-    const count = targets.length - next.length;
+    const next = targets.filter(available).sort((a,b) => score(b) - score(a) || a.priority - b.priority);
+    const held = targets.filter(t => !done(t) && !available(t));
+    const count = targets.filter(done).length;
     const total = targets.length;
     const progress = total ? '取得済み ' + count + ' / ' + total + ' 枠（' + Math.round(100*count/total) + '%）' : '集計できる装備がありません';
     get('total').textContent = progress;
@@ -101,15 +124,21 @@
     if (missing.length) warnings.push('装備変更・情報不足のため集計対象外　' + missing.map(g => g.label).join('、'));
     if (unowned('Gloves','炎のローブ') && unowned('Gloves','クリティカル'))
       warnings.push('腕は「炎のローブ」を先に狙い、次にクリティカルを狙います。');
-    if (unowned('Torso','炎のローブ') && targets.some(t => t.group.slot === 'Torso' && t.replace.startsWith('命中 ')))
-      warnings.push('ルドラで命中が足りない間は、胴の命中を残してください。');
+    if (held.length) warnings.push('条件待ちの候補 ' + held.length + '枠は順位から外しています。');
     get('caution').innerHTML = warnings.length ? '<div class="tu-warn">' + warnings.map(esc).join('<br>') + '</div>' : '';
-    const end = missing.length ? '確認できた部位に未取得の枠はありません。' : 'すべての目標がそろいました。';
-    get('list').innerHTML = next.length ? next.map((t,i) => row(t,i+1)).join('') : '<p>' + end + '</p>';
+    const end = held.length ? '今は交換せず、保留中の条件を確認してください。' :
+      missing.length ? '集計対象の確認が必要です。装備データを更新してください。' : 'すべての目標がそろいました。';
+    const ranked = next.length ? next.map((t,i) => row(t,(i+1) + '位')).join('') : '<p>' + end + '</p>';
+    const waiting = held.length ? '<h4>保留中</h4>' + held.map(t => row(t, '保留', holdReason(t))).join('') : '';
+    get('list').innerHTML = ranked + waiting;
     document.querySelectorAll('[data-tu-summary]').forEach(el => {
       el.textContent = progress + (next.length && score(next[0]) >= 0 ?
         '　期待値1位　' + next[0].group.label + 'の' + next[0].name : '');
     });
+    const action = next[0] ? next[0].group.label + '　' + next[0].replace + ' → ' + next[0].name :
+      held.length ? '安全に交換できる候補なし（保留 ' + held.length + '枠）' :
+        missing.length ? '対象外の装備あり・公式情報を確認' : '調律目標をすべて取得済み';
+    document.querySelectorAll('[data-tu-next]').forEach(el => { el.textContent = action; });
     renderGear();
   }
 
@@ -129,6 +158,7 @@
     focus?.focus({preventScroll:true});
   });
   get('reset').addEventListener('click', () => { changes.clear(); save(); render(); });
+  window.addEventListener('a2conditions', render);
   root.querySelectorAll('[data-tu-show]').forEach(button => button.addEventListener('click', () => {
     root.querySelectorAll('[data-tu-show]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     root.querySelectorAll('[data-tu-pane]').forEach(p => p.hidden = p.dataset.tuPane !== button.dataset.tuShow);

@@ -11,7 +11,7 @@ SLOTS = {4: (4,), 7: (7,), 1: (1, 5), 3: (3, 6, 9), 2: (2, 8)}
 MODES = {
     "both": (
         "PvEvP兼用",
-        "狩りと表層を同じ設定で回るなら、両方で効く増幅と耐性を優先。命中が足りたらクリティカルを伸ばします。",
+        "狩りと通常PvPを同じ設定で回るなら、両方で効く増幅と耐性を優先。命中が足りたらクリティカルを伸ばします。",
         (4, 7, 1, 3, 2),
     ),
     "pve": (
@@ -20,8 +20,8 @@ MODES = {
         (4, 1, 3, 7, 2),
     ),
     "pvp": (
-        "PvP",
-        "表層の集団戦向け。耐性と命中を確保し、「氷結」や「極寒の風」で足を止めて「地獄の火炎」につなげます。",
+        "通常PvP",
+        "装備差が出る通常PvP向け。耐性と命中を確保し、「氷結」や「極寒の風」で足を止めて「地獄の火炎」につなげます。表層では能力値が統一されます。",
         (7, 3, 4, 1, 2),
     ),
 }
@@ -82,6 +82,40 @@ PRECISION = {
     ),
 }
 
+# 4・7枠目は唯一以上の下限と英雄上限。その他は英雄上限に対する運用目安。
+# 目安未満でも、育成中は良い効果を別プリセットに残してよい。
+TARGET_VALUES = {
+    "強打": (1.5, 3.0, "%"),
+    "ダメージ増幅": (1.5, 3.0, "%"),
+    "武器ダメージ増幅": (1.5, 3.0, "%"),
+    "多段ヒット的中": (1.5, 3.0, "%"),
+    "前方ダメージ増幅": (1.5, 3.0, "%"),
+    "PvEダメージ増幅": (2.0, 4.0, "%"),
+    "状態異常的中": (1.5, 3.0, "%"),
+    "ダメージ耐性": (1.5, 3.0, "%"),
+    "武器ダメージ耐性": (1.5, 3.0, "%"),
+    "鉄壁": (1.5, 3.0, "%"),
+    "PvEダメージ耐性": (2.0, 4.0, "%"),
+    "状態異常抵抗": (1.5, 3.0, "%"),
+    "最大攻撃力": (16, 20, ""),
+    "追加命中": (32, 40, ""),
+    "PvE命中": (40, 50, ""),
+    "クリティカル": (25, 30, ""),
+    "HP増加": (1.3, 1.6, "%"),
+}
+
+LOCK_COSTS = {
+    0: (4, 1_000),
+    1: (12, 3_000),
+    2: (20, 5_000),
+    3: (40, 10_000),
+    4: (80, 20_000),
+    5: (160, 40_000),
+    6: (240, 60_000),
+    7: (320, 80_000),
+    8: (400, 100_000),
+}
+
 
 def targets(mode: str, genus: str) -> dict[int, tuple[str, str]]:
     attack, defense = FOCUS[mode][genus]
@@ -99,7 +133,7 @@ def targets(mode: str, genus: str) -> dict[int, tuple[str, str]]:
             "HP増加",
             "火力の枠をそろえた後、被弾に備えてHPを増やします。"
             if mode == "pve"
-            else "表層用の「鋼鉄のバリア」は、最大HPが高いほど吸収量も増えます。",
+            else "通常PvP用の「鋼鉄のバリア」は、最大HPが高いほど吸収量も増えます。",
         ),
     }
 
@@ -121,7 +155,9 @@ def equipped(state: dict) -> str:
 
 def _row(group: int, slots: tuple[int, ...]) -> str:
     checks = "".join(
-        f'<label><input type="checkbox" data-slot="{i}"><span>{i}枠目</span></label>'
+        f'''<div class="pet-slot"><label><input type="checkbox" data-slot="{i}"><span>{i}枠目</span></label>
+<label class="pet-value"><span>値</span><input type="number" min="0" step="0.1" inputmode="decimal" data-pet-roll="{i}"></label>
+<small data-roll-result></small></div>'''
         for i in slots
     )
     return f'''<div class="pet-row" data-group="{group}">
@@ -130,7 +166,7 @@ def _row(group: int, slots: tuple[int, ...]) -> str:
 
 def view(state: dict) -> str:
     buttons = "".join(
-        f'<button type="button" class="btn" data-pet-mode="{key}">{name}</button>'
+        f'<button type="button" class="btn" id="pets-{key}" data-pet-mode="{key}">{name}</button>'
         for key, (name, _, _) in MODES.items()
     )
     genera = "".join(
@@ -139,7 +175,13 @@ def view(state: dict) -> str:
     )
     levels = "".join(f'<option value="{i}">Lv{i}</option>' for i in range(1, 11))
     plans = {
-        key: dict(note=note, order=order, goals={g: targets(key, g) for g in GENERA})
+        key: dict(
+            note=note,
+            order=order,
+            goals={g: targets(key, g) for g in GENERA},
+            values={name: value for name, value in TARGET_VALUES.items()},
+            costs=LOCK_COSTS,
+        )
         for key, (_, note, order) in MODES.items()
     }
     data = json.dumps(plans, ensure_ascii=False, separators=(",", ":")).replace(
@@ -154,31 +196,36 @@ def view(state: dict) -> str:
 <p class="note">にめいやの装着ペット　<b>{equipped(state)}</b></p>
 <div class="pet-modes" role="group" aria-label="戦闘の目的">{buttons}</div>
 <p data-pet-note></p>
+<div data-conditions></div>
+<a href="#pet-fourth">5キャラの特殊④　強打とダメージ増幅を比較 ›</a>
 </div>
 <noscript>種族別の目標とチェックリストの表示にはJavaScriptが必要です。</noscript>
 <div class="pet-plan">
 <div class="pet-genera" role="group" aria-label="ペットの種族">{genera}</div>
 <div class="pn">
-<div class="pet-line pnh"><h3></h3><label>種族理解度 <select data-pet-level>
-<option value="">未入力</option>{levels}</select></label></div>
+<div class="pet-line pnh"><h3></h3><div class="pet-settings"><label>種族理解度 <select data-pet-level>
+<option value="">未入力</option>{levels}</select></label><label>ロック数 <select data-pet-locks>
+{"".join(f'<option value="{i}">{i}枠</option>' for i in LOCK_COSTS)}</select></label></div></div>
 <div class="pnb">
 <div class="pet-next"><span role="status"></span>
 <div id="pet-review" hidden>
 <button type="button" class="btn" value="yes">新しい効果を取得済み</button>
 <button type="button" class="btn" value="no">未取得</button>
 </div></div>
+<p class="pet-cost" data-pet-cost></p>
 <div id="pet-rows">{"".join(_row(g, slots) for g, slots in SLOTS.items())}</div>
 <p class="note" data-pet-save role="status"></p>
 </div></div></div>
 <details class="pn pnb"><summary>ペットと種族の育て方・出典</summary>
 <p><b>ペット理解度</b>は個体ごとのLvです。新しいペットを集め、同じペットの魂でLvを上げると、種族にも経験値が入ります。</p>
 <p><b>種族理解度</b>は5種族ごとに育てます。分析には魂結晶とギーナを使い、Lv9まで1レベルごとに1枠が開きます。Lv7から唯一、Lv9から英雄が出現します。</p>
-<p>ロックを増やすと分析費用が上がります。育成中に良い効果が出たらそのプリセットに残し、別のプリセットでLvを上げると費用を抑えられます。</p>
+<p>Lv8まではロックせず、良い効果は別プリセットに残して育成します。Lv9から4枠目の唯一以上を狙い始め、本格的なロックはLv10から。特殊には共用魂結晶を優先します。</p>
+<p>④の試算は、唯一以上の確率（種族Lv9で11%、Lv10で20%）を候補数（特殊12種・他14種）で割った目安。毎回同じ条件で独立に抽選し、目標の種類が出れば成功とします。最大値を引く確率とは異なり、回数の保証はありません。</p>
+<p>1回の分析費用はロック0〜8枠で、魂結晶4／12／20／40／80／160／240／320／400、ギーナ1,000／3,000／5,000／10,000／20,000／40,000／60,000／80,000／100,000です。費用・出現Lv・上限と4・7枠の唯一以上の下限は下記資料、それ以外のロック候補値は英雄上限から置いた本ガイドの運用仮定です。相手や現在値によって残す判断は変わります。</p>
 <p class="note">グローバル版のソーサラー向け資料と、にめいやのスキル構成を基にした目標例です。兼用は狩りと対人の両方で使える効果を選んでいます。<br>
 <a href="https://aion2maps.com/guides/sorcerer/" target="_blank" rel="noopener noreferrer">Aion 2 Maps・ソーサラーのPvEとPvP ↗</a>　
-<a href="https://www.aion2guidance.com/ja/sorcerer/" target="_blank" rel="noopener noreferrer">AION2 Guide・ソーサラーの種族分析 ↗</a>　
 <a href="https://aion2data.com/guides/pets" target="_blank" rel="noopener noreferrer">Aion2Data・種族別の効果 ↗</a>　
-<a href="https://aion2-times.com/aion2-pet-understanding-guide/" target="_blank" rel="noopener noreferrer">AION2 Times・育て方 ↗</a></p>
+<a href="https://aion2maps.com/guides/pet-genus/" target="_blank" rel="noopener noreferrer">Aion 2 Maps・種族理解度と費用 ↗</a></p>
 </details>
 <script type="application/json" id="pet-goals">{data}</script>
 </section>"""
@@ -188,7 +235,7 @@ CSS = """
 #pets h2,#pets h3{border:0;margin:0;padding:0;color:#fff}
 #pets h2{font-size:1.2rem}#pets h3{font-size:1rem}
 #pets .note,.pet-row small,.pet-genera small{color:#afbed1;font-size:.82rem}
-.pet-line,.pet-total,.pet-row,.pet-checks,.pet-line label,.pet-checks label{display:flex;gap:8px;align-items:center}
+.pet-line,.pet-total,.pet-row,.pet-checks,.pet-line label,.pet-checks label,.pet-settings{display:flex;gap:8px;align-items:center}
 .pet-line,.pet-row{justify-content:space-between;flex-wrap:wrap}
 .pet-total{color:var(--add);font-variant-numeric:tabular-nums}
 .pet-total progress{width:128px;height:12px;accent-color:var(--add)}
@@ -204,7 +251,7 @@ CSS = """
 .pet-genera span{color:var(--add);font-size:.82rem;font-variant-numeric:tabular-nums}
 .pet-genera small{grid-column:1/-1}
 .pet-line label{font-size:.84rem;color:#cbd5e1}
-.pet-line select,.pet-checks label{font:inherit;color:var(--fg);background:#18253b;border:1px solid #384964;border-radius:6px;padding:6px 9px;cursor:pointer}
+.pet-line select,.pet-checks label,.pet-value input{font:inherit;color:var(--fg);background:#18253b;border:1px solid #384964;border-radius:6px;padding:6px 9px;cursor:pointer}
 .pet-next{border-left:3px solid var(--amb);background:#201e1b;color:#ffda8d;padding:7px 10px;font-size:.9rem;font-weight:700}
 .pet-next button{margin:6px 4px 2px 0}
 .pet-genera span.pet-review{color:#ffda8d}
@@ -214,9 +261,11 @@ CSS = """
 .pet-row small{display:block;margin-top:2px}
 .pet-checks label{font-size:.85rem;gap:6px;min-height:38px}
 .pet-checks input{accent-color:var(--add);margin:0;width:17px;height:17px;cursor:inherit}
+.pet-slot{display:grid;grid-template-columns:auto 68px;gap:3px 5px;align-items:center}.pet-value{font-size:.72rem;color:var(--mut);gap:3px!important}.pet-value input{width:46px;padding:5px 4px}.pet-slot>[data-roll-result]{grid-column:1/-1;text-align:right;min-height:1em}.pet-slot.good>[data-roll-result]{color:#77eec3}.pet-slot.best>[data-roll-result]{color:#fcd34d}
 .pet-checks label:has(:checked){background:#0d302b;border-color:#248a70;color:#77eec3}
 .pet-checks label:has(:disabled){cursor:default;color:var(--mut);background:transparent;border-style:dashed}
 #pets [data-pet-save]{margin:10px 0 0}
+#pets .pet-cost{margin:9px 0 0;padding:7px 9px;background:#0b1323;border-radius:6px;color:#cbd5e1;font-size:.82rem}
 #pets details{font-size:.88rem;color:#cbd5e1}
 @media(max-width:780px){
   .pet-plan{grid-template-columns:minmax(0,1fr);gap:8px}

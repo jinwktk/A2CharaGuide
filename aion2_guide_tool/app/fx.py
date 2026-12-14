@@ -9,6 +9,8 @@ PRAW.update({k: v for k, v in json.load(open('skills_lv_sorc.json', encoding='ut
 CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER'}
 TH = (5, 10, 15, 20)
 ASSUME = dict(chain=0.5, extra=0.2, debuff_up=0.8, cdnone=1.5, proc_up=0.8)  # 貫通砕だけは別（1.5倍）  # 数値が公開されていない効果の仮定
+# 苦痛の連鎖は10秒間／再使用20秒。②の延長は持続ダメージのみとする。
+PAIN_UP = 10 / 20 * ASSUME['debuff_up']
 DMG = r'([\d.]+) \+ 攻撃力の([\d.]+)%'
 def first(r): return r.split(' | ')[0]
 def series(rows, rx, grp=1, n=None):
@@ -59,11 +61,13 @@ def spec_effect(skill, text):
     if t == '発射速度+50%': e['tm'] = 1.5
     if t == '持続+3s' and skill == '神聖な気': e['ta'] = 3
     if t == '持続中に防御-15%': e['st'] = {'defDown': 15 * ASSUME['debuff_up']}
-    if t == '耐性をさらに-10%': e['st'] = {'pveAmp': 10 * ASSUME['debuff_up'], 'pvpAmp': 10 * ASSUME['debuff_up']}
+    if t == 'PvE耐性-10%・PvP耐性-5%': e['st'] = {'pveAmp': 10 * PAIN_UP, 'pvpAmp': 5 * PAIN_UP}
     # ソーサラー
     m = re.fullmatch(r'(.+?)CD-(\d+)s\(槍ごと\)', t)
     if m: e['cdo'] = [m.group(1), int(m.group(2)), 1]
-    if t == 'PvE増幅+20%(5s)': e['st'] = {'pveAmp': 20 * 5 / 45}   # 冬の束縛（再使用45s）に当てた後5s
+    if t == '5s間 PvE増幅+20%・PvP増幅+10%':
+        e['st'] = {'pveAmp': 20 * 5 / 45, 'pvpAmp': 10 * 5 / 45}
+        e['buff_cd'] = 45  # 冬の束縛⑤と併用する場合は短縮後の再使用時間で平均する
     if t == '火属性増幅+5%(10s)': e['st'] = {'amp': 5}             # 烈火のたびに10s。連打でほぼ常時
     if t == '3s後に遅延ダメ': e['ex'] = ASSUME['extra']
     if t == '火属性の持続ダメ(10s)': e['ex'] = ASSUME['extra']
@@ -140,6 +144,8 @@ def build(gd):
             h_ = HITS.get(name, 1)
             a = dict(F=pad([float(m[-1][0]) * h_ for m in ms]), c=pad([float(m[-1][1]) * h_ for m in ms]), cd=float(cdm.group(1)) if cdm else 0, t=TICKS.get(name, 1),
                      ch=[], sp=[], dot=DOT.get(name, 0), tc=TCOST.get(name, 1))
+            if name == '苦痛の連鎖':
+                a['st'] = {'pveAmp': 5 * PAIN_UP, 'pvpAmp': 2.5 * PAIN_UP}
             for cn in CHAIN.get(name, []):
                 cr_ = BYNAME[(cls, cn)][1]['rows']; hc = HITS.get(cn, 1); a['ch'].append(dict(F=pad([x * hc for x in series(cr_, DMG, 1)]), c=pad([x * hc for x in series(cr_, DMG, 2)])))
             for t in specs:
@@ -212,7 +218,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
         for e in sp:
             u = min(1, (e['up'] + upadd) / cd) if 'up' in e else up
             for k, v in e.get('st', {}).items(): add(k, v * u)
-            for k, v in e.get('pmul', {}).items(): pmul[k] = pmul.get(k, 1) * v
+            # 元素強化・増幅の祈りの倍率は発動中に限る。トグル効果は常時。
+            for k, v in e.get('pmul', {}).items(): pmul[k] = pmul.get(k, 1) * (1 + (v - 1) * u)
             if 'critup' in e: critup[e['critup'][0]] = min(1, (e['critup'][1] + upadd) / cd)
             if 'rst' in e: rst.append((e['rst'], 1 / cd))
         for k, v in s['stc'].items(): add(k, v * min(1, s['up'] / cd))
@@ -239,8 +246,13 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     names = [n for n in X['rot'][mode] if lv(n) > 0]; eff = {}
     for n in names:
         a = X['act'][n]; es = [a['sp'][i - 1] for i in picks(X['pref'][mode][n], lv(n))]; eff[n] = es
+        if 'st' in a:
+            for k, v in a['st'].items(): add(k, v)
         for e in es:
-            for k, v in e.get('st', {}).items(): add(k, v)
+            scale = 1
+            if 'buff_cd' in e:
+                scale = e['buff_cd'] / max(1, e['buff_cd'] + sum(x.get('cda', 0) for x in es))
+            for k, v in e.get('st', {}).items(): add(k, v * scale)
     g = lambda k: I.get(k, 0) + G.get(k, 0)
     wavg = (I.get('wMin', 0) + I.get('wMax', 0)) / 2; wmax = I.get('wMax', 0); eq = I.get('baseAtk', 0)
     wa = 1 + g('wAmp') / 100; se = 1 + seal / 100; ap = 1 + g('atkPct') / 100

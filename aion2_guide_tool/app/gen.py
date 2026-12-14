@@ -170,7 +170,7 @@ def char_summary(k):
 <div class="tw"><table><thead><tr><th>スキル</th><th></th><th>素Lv</th><th>盤面</th><th>装備等</th><th>表示</th><th>推奨素Lv</th><th>推奨盤面</th><th>推奨表示</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <p class="note">装備等＝武器・防具・アクセサリー・アルカナのスキルLvオプション合計（公式APIの各装備詳細から集計）。素Lv＝表示−盤面−装備等。素Lvの結晶は 現在{st["sk0"]}／推奨後{st["sk1"]}（所持{C["declared"]["skill"]}）。</p></details>
 <details><summary>スティグマLv（全プリセット共通の点数）</summary><div class="tw"><table><thead><tr><th>スティグマ</th><th>現在</th><th>推奨</th></tr></thead><tbody>{stg}</tbody></table></div>
-<p class="note">点数＝Lv1〜5は1点/Lv、6〜10は2点、11〜15は4点、16〜20は8点の累計。現在の表示Lvでの計算値 {st["st0"]}点 → 推奨 {st["st1"]}点。申告値 {C["declared"]["stig"]}点。</p></details>'''
+<p class="note">点数＝Lv1〜5は1点/Lv、6〜10は2点、11〜15は4点、16〜20は8点の累計。現在の表示Lvでの計算値 {st["st0"]}点 → 推奨 {st["st1"]}点。計画予算 {C["declared"]["stig"]}点。</p></details>'''
 
 def stage_note(s):
     if s['cat'] == 'Passive':
@@ -182,7 +182,7 @@ def stage_note(s):
 def change_table(k, pur):
     st = STATE[k]; C = st['C']; rows = []
     if pur == 'pvp':
-        return '<div class="chgbox"><p><b>結晶の変更なし。</b>表層はスキル・スティグマLvが正規化されるため、全スキル・スティグマ最大Lvを前提に「特化3枠」「装着スティグマ」「操作」だけを切り替えます。未取得のスティグマ（下表の※）は入手が必要です。</p></div>'
+        return '<div class="chgbox"><p><b>結晶の変更なし。</b>表層は能力値とスキル・スティグマLvがLv20に正規化されます。装備調律・ペット理解度の差は出ないため、「特化3枠」「装着スティグマ」「操作」だけを切り替えます。未取得のスティグマ（下表の※）は入手が必要です。</p></div>'
     for s in st['skills']:
         if s['base1'] != s['base0']:
             d = SKILL_COST[s['base0']] - SKILL_COST[s['base1']]
@@ -216,14 +216,14 @@ def actives_table(k, pur):
     for s in st['skills']:
         if s['cat'] != 'Active': continue
         pref = P[cls][s['name']][i]
-        lv = 25 if pur == 'pvp' else s['d1']
+        lv = 20 if pur == 'pvp' else s['d1']
         now = picks(pref, lv)
         nxt = next((t for t in (8, 12, 16, 20) if t > s['d1']), None)
         room = (10 - s['base1']) + (s['bmax'] - s['b1'])
         gneed = max(0, nxt - s['d1'] - room) if nxt else 0
         need = (f'次はLv{nxt}: あと+{nxt - s["d1"]}' + (f'（素Lv・盤面で{min(room, nxt-s["d1"])}、装備で+{gneed}）' if nxt else '')) if nxt else 'Lv20到達済み'
         unused = s['name'] in ('疾風乱舞', '閃光乱舞', '稲妻乱射') and pur != 'pvp' and s['d1'] < 12
-        rows.append(f'<tr><td><b>{E(s["name"])}</b>{"<br><span class=mut>今回は未使用</span>" if unused else ""}</td><td>{"全Max" if pur=="pvp" else s["d1"]}</td>'
+        rows.append(f'<tr><td><b>{E(s["name"])}</b>{"<br><span class=mut>今回は未使用</span>" if unused else ""}</td><td>{"Lv20（表層）" if pur=="pvp" else s["d1"]}</td>'
                     f'<td>{fmt_p(specs, s["name"], now)}</td>'
                     f'<td class="sm">Lv8: {fmt_p(specs, s["name"], picks(pref, 8))}<br>Lv12: {fmt_p(specs, s["name"], picks(pref, 12))}</td>'
                     f'<td class="sm">{fmt_p(specs, s["name"], picks(pref, 16))}</td><td class="sm">{fmt_p(specs, s["name"], picks(pref, 20))}</td>'
@@ -239,7 +239,7 @@ def passives_table(k):
 def stig_table(k, pur):
     st = STATE[k]; C = st['C']; cls = C['cls']; rows = []; tot = 0
     for n in C['equip'][pur]:
-        lv = 25 if pur == 'pvp' else C['stig_plan'].get(n, 0)
+        lv = 20 if pur == 'pvp' else C['stig_plan'].get(n, 0)
         pref = (SP_PVP.get(n) or SP.get(n)) if pur == 'pvp' else SP.get(n)
         ps = stig_picks(pref, lv)
         own = st['stig_cur'].get(n, 0) > 0 or C['stig_plan'].get(n, 0) > 0
@@ -247,9 +247,9 @@ def stig_table(k, pur):
         mark = '' if acq else '※未取得'
         if pur != 'pvp': tot += STIG_COST[lv]
         sp = ' '.join(f'<b>{NUM[x-1]}</b>{E(STIG[cls][n][x-1])}' for x in ps[:3]) or '<span class=mut>Lv5未満</span>'
-        rows.append(f'<tr><td>{E(n)} <span class="mut">{mark}</span></td><td>{"Max" if pur=="pvp" else lv}</td><td class="sm">{sp}</td></tr>')
+        rows.append(f'<tr><td>{E(n)} <span class="mut">{mark}</span></td><td>{"Lv20（表層）" if pur=="pvp" else lv}</td><td class="sm">{sp}</td></tr>')
     allpts = st['st1']
-    foot = (f'装着5枠の点数 {tot}点（未装着のLv分を含む総使用 {allpts}点）' if pur != 'pvp' else '全Max前提')
+    foot = (f'装着5枠の点数 {tot}点（未装着のLv分を含む総使用 {allpts}点）' if pur != 'pvp' else '表層では装着した5枠がLv20に正規化')
     extra = ('<p class="note">上位チャンター6人は全員「守護の祝福」を装着し、滅火は使っていない。守護の祝福は未取得のため、入手したら滅火と入れ替え、滅火の点数をそのまま守護の祝福に回す。</p>' if cls == 'CHANTER' and pur != 'pvp' else '')
     return extra + ('<div class="tw"><table><thead><tr><th>装着スティグマ（5枠）</th><th>Lv</th><th>特化（解放済みの優先順・上から最大3つ）</th></tr></thead><tbody>'
             + ''.join(rows) + f'</tbody><tfoot><tr><td colspan="3">{foot}</td></tr></tfoot></table></div>')

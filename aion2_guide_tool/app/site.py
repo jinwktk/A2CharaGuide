@@ -8,6 +8,7 @@ import editor as ED
 import design as D
 import gen as G
 import pet_guide
+import synergy
 import tuning
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG, SP, SP_PVP, stig_picks
 
@@ -54,11 +55,11 @@ def skill_cards(k, pur):
     for s in st['skills']:
         if s['cat'] != 'Active': continue
         pref = P[cls][s['name']][i]
-        lv = 25 if pur == 'pvp' else s['d1']
+        lv = 20 if pur == 'pvp' else s['d1']
         now = picks(pref, lv)
         unused = s['name'] in ('疾風乱舞', '閃光乱舞', '稲妻乱射') and pur != 'pvp' and s['d1'] < 12
         off = pur != 'pvp' and s['name'] in getattr(sys.modules.get('research_patch'), 'UNUSED', {}).get(cls, {})
-        if pur == 'pvp': lvt = '<span class="mut">表層は正規化</span> <em>Max</em>'
+        if pur == 'pvp': lvt = '<span class="mut">表層は正規化</span> <em>Lv 20</em>'
         elif s['d1'] != s['d0']: lvt = f'<span class="mut">素{s["base1"]} + 盤面{s["b1"]} + 装備{s["g"]}</span> <em>{s["d0"]} → {s["d1"]}</em>'
         else: lvt = f'<span class="mut">素{s["base1"]} + 盤面{s["b1"]} + 装備{s["g"]}</span> <em class="eq">Lv {s["d1"]}</em>'
         nxt = next((t for t in (8, 12, 16, 20) if t > s['d1']), None)
@@ -74,11 +75,12 @@ def skill_cards(k, pur):
                    f'<details class="stgs"><summary>段階別の特化{("・" + E(need)) if need else ""}</summary>{stages}</details></div>')
     return ''.join(out)
 
-def passive_cards(k):
+def passive_cards(k, pur):
     st = STATE[k]; out = []
     for s in st['skills']:
         if s['cat'] != 'Passive': continue
         lv = f'<em>{s["d0"]} → {s["d1"]}</em>' if s['d1'] != s['d0'] else f'<em class="eq">Lv {s["d1"]}</em>'
+        if pur == 'pvp': lv = '<span class="mut">表層は正規化</span> <em>Lv 20</em>'
         out.append(f'<div class="sk ps"><div class="skh">{ico(st["C"]["cls"], s["name"], "p")}<b>{E(s["name"])}</b><span class="lvr">{lv}</span></div>{ck(f"p:{s["name"]}", "適用済み", "main")}</div>')
     return ''.join(out)
 
@@ -96,10 +98,10 @@ def stig_desc_rows(cls, n):
 def stig_cards(k, pur):
     st = STATE[k]; C = st['C']; cls = C['cls']; out = []
     for n in C['equip'][pur]:
-        lv = 25 if pur == 'pvp' else C['stig_plan'].get(n, 0)
+        lv = 20 if pur == 'pvp' else C['stig_plan'].get(n, 0)
         cur = st['stig_cur'].get(n, 0)
         acq = next((s['acquired'] for s in st['eq']['skill']['skillList'] if s['name'] == n), 0)
-        if pur == 'pvp': pill = '<span class="lvp">Max<small>表層は正規化</small></span>'
+        if pur == 'pvp': pill = '<span class="lvp">Lv 20<small>表層は正規化</small></span>'
         elif lv != cur: pill = f'<span class="lvp chg">{cur} → {lv}</span>'
         else: pill = f'<span class="lvp">Lv {lv}</span>'
         rows = stig_desc_rows(cls, n); desc = rows[min(max(lv, 1), len(rows)) - 1] if rows else ''
@@ -162,7 +164,7 @@ def preset(k, pur, label, n):
     body = (panel(f'{label}', f'<p>{E(C["role"])}。下の「変えること」→「スキル」→「クイックスロット」の順に設定します。</p>' + (f'<p class="rnote">{E(note)}</p>' if note else ''), 'intro')
             + panel('このプリセットで変えること', G.change_table(k, pur))
             + panel('スキル', f'<div class="skills" data-key="aion2guide:v1:{k}:chk:{pur}">{head}<h4 class="sub">アクティブ</h4><div class="skl">{skill_cards(k, pur)}</div>'
-                    f'<h4 class="sub">パッシブ（常時有効・全プリセット共通）</h4><div class="skl two">{passive_cards(k)}</div>'
+                    f'<h4 class="sub">パッシブ（自動発動）</h4><div class="skl two">{passive_cards(k, pur)}</div>'
                     f'<h4 class="sub">スティグマ</h4><div class="skl sg2">{stig_cards(k, pur)}</div>'
                     '<p class="note">スティグマはクイックスロットに登録して初めて有効になります。</p></div>')
             + panel('クイックスロットとマクロ', layout_new(C, pur)))
@@ -230,13 +232,13 @@ def char_page(k):
         if st['pnow']: board = board.replace('</h5>', f'　火力指数 +{C["now_gain"]:.2f}%</h5>', 1)
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
-    guide_links = (tuning.LINK + '<a class="tu-link" href="#pets"><b>PvEvPペット理解度 ›</b>'
-                   '<span>ソーサラー向けの目標を見る</span></a>') if k == 'nimeiya' else ''
+    rp = sys.modules.get("research_patch")
+    combo = synergy.panel(st, rp._opt(k)[2], rp.SEL[k], picks) if rp else ""
     return f'''<article class="char view" id="{k}" data-cls="{C["cls"]}">
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><a href="#top">ビルド</a><i>›</i><span>{C["clsj"]}</span><i>›</i><b>{E(C["name"])}</b></nav>
 <section class="pn ttl"><div class="pnb"><div class="tt">{emb(C["cls"], 60)}<div><h2>{E(C["name"])} <span class="sub2">{C["clsj"]}ビルド</span>{tags(C["cls"], [("PvE", "pv")])}</h2>
 <p>プリセットは2つです：PvE兼用（対ボスと雑魚狩りを1つにまとめたもの）と表層PvP。素Lv・スティグマLv・ディーヴァニオン盤は共通です。　<a href="{C["url"]}" target="_blank" rel="noopener">公式プロフィール ↗</a></p></div></div></div></section>
-{guide_links}
+{combo}
 {__import__('growplan').panel(k, C['name'])}
 {pending_char(k)}
 {panel("キャラクター", D.char_head(k) + '<div class="sel"><span class="dot"></span><div><b>' + E(C["name"]) + '（ユスティエル）</b><small>戦闘力 ' + f'{p["combatPower"]:,}' + '・公式プロフィール 2026-11-28 20:31 時点の装備とスキルで計画</small></div></div>' + summ, "chp")}
@@ -395,15 +397,16 @@ const TABS=['boss','pvp','edit'];
 function setTab(a,t){a.querySelectorAll('.preset').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));a.querySelectorAll('.ptab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));ST('aion2guide:v1:'+a.id+':tab',t)}
 function show(v){views.forEach(x=>x.classList.toggle('on',x===v));document.querySelectorAll('.gnav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id))}
 function route(){
-  const h=decodeURIComponent(location.hash.slice(1))||'top';
+  let h='top';
+  try{h=decodeURIComponent(location.hash.slice(1))||'top'}catch{/* 不正なURLは一覧へ */}
   const a=chars.find(c=>h===c.id||h.startsWith(c.id+'-'));
   if(a){show(a);const t=h.slice(a.id.length+1);
     if(TABS.includes(t)){setTab(a,t);document.getElementById(a.id+'-tabs').scrollIntoView()}
-    else{if(!a.querySelector('.preset.on'))(t0=>setTab(a,t0&&a.querySelector('.preset[data-tab="'+t0+'"]')?t0:'boss'))(ST('aion2guide:v1:'+a.id+':tab'));
+    else{if(!a.querySelector('.preset.on')){const tab=ST('aion2guide:v1:'+a.id+':tab');setTab(a,TABS.includes(tab)?tab:'boss')}
       const el=t?document.getElementById(h):null;if(el)el.scrollIntoView();else window.scrollTo(0,0)}
     return}
   const el=document.getElementById(h),v=el&&el.closest('.view');
-  if(v){show(v);if(h==='top'||el===v)window.scrollTo(0,0);else el.scrollIntoView()}else{show(document.getElementById('top'));window.scrollTo(0,0)}
+  if(v){show(v);if(el.tagName==='DETAILS')el.open=true;if(h==='top'||el===v)window.scrollTo(0,0);else el.scrollIntoView()}else{show(document.getElementById('top'));window.scrollTo(0,0)}
 }
 window.addEventListener('hashchange',route);
 // 職の絞り込み
@@ -411,7 +414,7 @@ document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',()=>{docu
   document.querySelectorAll('.bc').forEach(c=>c.classList.toggle('hide',!!b.dataset.f&&c.dataset.cls!==b.dataset.f))}));
 // プリセットごとの進捗チェック
 document.querySelectorAll('.skills[data-key]').forEach(box=>{
-  const key=box.dataset.key,ins=[...box.querySelectorAll('input[data-c]')],pend=box.querySelector('.pend');let S=new Set(ST(key)||[]);
+  const key=box.dataset.key,ins=[...box.querySelectorAll('input[data-c]')],pend=box.querySelector('.pend'),saved=ST(key);let S=new Set(Array.isArray(saved)?saved:[]);
   function paint(){ins.forEach(i=>i.checked=S.has(i.dataset.c));box.querySelectorAll('.sk').forEach(c=>c.classList.toggle('done',[...c.querySelectorAll('input[data-c]')].every(i=>i.checked)));
     const n=ins.filter(i=>!i.checked).length;pend.textContent=n?`未適用：${n}件`:'✓ すべて適用済み';pend.classList.toggle('ok',!n)}
   const save=()=>{if(!ST(key,[...S]))pend.textContent+='（この環境では保存できません）'};
@@ -436,12 +439,13 @@ def page():
     top = (f'<header class="topbar"><div class="in"><a class="brand" href="#top" style="text-decoration:none"><svg class="emb" viewBox="0 0 64 64">{EMB["TEMPLAR"]}</svg>'
            f'<span>AION 2 <small>ユスティエル ビルドガイド</small></span></a></div><nav class="gnav">{gnav}</nav></header>')
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view() + pet_guide.view(STATE) + common
+    winter = next((s['d0'] for s in STATE['nimeiya']['skills'] if s['name'] == '冬の束縛'), None)
+    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view(winter) + pet_guide.view(STATE) + common
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}</style></head><body>{SYM_DEFS}<main>
+<meta name="color-scheme" content="dark"><title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{css}{ED.CSS}{SITE_CSS}{ICON_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}</style></head><body>{SYM_DEFS}<main>
 {top}
 {body}
-</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script><script>{tuning.JS}</script><script>{pet_guide.JS}</script></body></html>'''
+</main><script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{SITE_JS}</script><script>{synergy.JS}</script><script>{tuning.JS}</script><script>{pet_guide.JS}</script></body></html>'''
 
 def post(html_):
     html_ = D.post(html_)

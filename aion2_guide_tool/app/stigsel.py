@@ -70,7 +70,9 @@ def choose(C, M, only=None, fixed=None):   # only: 装着の候補をこの中�
     prev_equip = {'boss': list(C['equip']['boss']), 'pve': list(C['equip']['mob'])}
     cur_equip = {'boss': now_eq, 'pve': now_eq}
     keep = M.equip
-    stg, gain, budget, used, val = run(M, cur, acq, cur_equip, lock=LOCK.get(k, ()), fillers=tuple(fillers), budget=max(C['declared']['stig'], sum(COST[v] for v in cur.values())))
+    budget = max(C['declared']['stig'], sum(COST[v] for v in cur.values()))
+    floor = {'破滅のシールド': 15} if k == 'nyr' and budget >= COST[15] + 4 * COST[5] else {}
+    stg, gain, budget, used, val = run(M, cur, acq, cur_equip, lock=LOCK.get(k, ()), fillers=tuple(fillers), budget=budget, floor=floor)
     plan = {**{n: 0 for n in cur}, **C['stig_plan']}; M.equip = None
     def score(st, eqs):
         S0 = {b: opened(M.B[b]) for b in M.B}; t = 0

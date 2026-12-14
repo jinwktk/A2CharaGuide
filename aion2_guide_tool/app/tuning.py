@@ -19,7 +19,7 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def view() -> str:
+def view(winter_level=None) -> str:
     plan = _load(APP / "tuning_nimeiya.json")
     items = {}
     for gear in plan["gear"]:
@@ -31,7 +31,8 @@ def view() -> str:
     dates = APP / "fetched.json"
     date = _load(dates).get("nimeiya") if dates.exists() else None
     gear_json = json.dumps(
-        evaluate(plan, items), ensure_ascii=False, separators=(",", ":")
+        evaluate(plan, items, winter_level=winter_level),
+        ensure_ascii=False, separators=(",", ":")
     )
     data = gear_json.replace("<", "\\u003c")
     examples = "".join(
@@ -55,6 +56,7 @@ def view() -> str:
 <div class="tu-line tu-progress"><strong data-tu-total aria-live="polite"></strong>
 <progress aria-label="調律の達成率" max="1" value="0"></progress></div>
 <p class="note">公式装備　{escape(date or "取得日時不明")}（日本時間）　／　上昇幅と確率は{escape(plan["asOf"])}時点の試算です。</p>
+<div data-conditions></div>
 <div class="tu-line"><span class="note" data-tu-message role="status"></span>
 <button type="button" class="btn" data-tu-reset disabled>公式の状態に戻す</button></div>
 </div></div>
@@ -65,10 +67,10 @@ def view() -> str:
 </nav>
 <noscript>調律の集計にはJavaScriptを有効にしてください。</noscript>
 <div class="pn" data-tu-pane="next">
-<div class="pnb"><p class="note">未取得の枠を「ダメージ上昇 × 出る確率」の高い順に表示します。目安回数は確率の逆数です。</p>
+<div class="pnb"><p class="note">安全に交換できる未取得枠を「ダメージ上昇 × 出る確率」の高い順に表示します。条件が足りない候補は保留として分けます。</p>
 <div data-tu-caution></div><div data-tu-list></div></div></div>
 <div data-tu-pane="gear" hidden>
-<p class="note">部位を開くと、現在値と交換候補を確認できます。当たり確率はその部位で未取得の目標のうち、どれかが出る確率の合計です。</p>
+<p class="note">部位を開くと、現在値と交換候補を確認できます。当たり確率は、今の条件で安全に交換できる未取得目標の合計です。</p>
 <div data-tu-gear></div></div>
 <div class="pn" data-tu-pane="tips" hidden>
 <h3 class="pnh">オプション1枠のダメージ上昇例</h3><div class="pnb">
@@ -76,7 +78,7 @@ def view() -> str:
 <div class="tu-examples">{examples}</div>
 <h3>調律のコツ</h3>{tips}
 <h3>試算の前提と出典</h3>
-<p>調律表の作成時にゲーム内で確認したステータスと装備を使った参考値です。クリティカル率は25%と仮定し、戦闘速度・クリティカル・威力・パッシブはガイドの火力計算を使用しています。装備の更新で取得状況と交換候補は変わりますが、上昇幅と確率は再計算しません。</p>
+<p>調律表の作成時にゲーム内で確認したステータスと装備を使った参考値です。クリティカル率25%を仮定した上昇幅で、実戦の命中・クリティカル・強打の状態に応じて候補を保留します。装備の更新で取得状況と交換候補は変わりますが、上昇幅と確率は再計算しません。</p>
 <p>{sources}</p></div></div>
 <script type="application/json" id="tu-data">{data}</script>
 </section>"""
@@ -104,6 +106,7 @@ CSS = """
 #tuning summary{padding:13px 0;cursor:pointer;font-weight:700}
 #tuning summary small{padding:3px 0 0 16px}
 #tuning .tu-done{color:var(--add)}
+#tuning .tu-held{color:#fcd98a}
 #tuning h4{margin:18px 0 3px;color:#f3d398}
 #tuning h4+p{margin:0;color:#cbd5e1}
 .tu-examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}

@@ -64,5 +64,18 @@ def _match(gear, item):
     return result
 
 
-def evaluate(plan, items):
-    return [_match(gear, items.get(gear["slot"])) for gear in plan["gear"]]
+def evaluate(plan, items, *, winter_level=None):
+    result = [_match(gear, items.get(gear["slot"])) for gear in plan["gear"]]
+    for group in result:
+        for target in group["targets"]:
+            match = re.fullmatch(r"冬の束縛 Lv(\d+)", target["replace"])
+            if not match:
+                continue
+            if type(winter_level) is not int or winter_level < 1:
+                target["hold"] = "冬の束縛の表示Lvが未確認。公式データを更新"
+            elif winter_level - int(match[1]) < 16:
+                target["hold"] = (
+                    f"交換で冬の束縛がLv{winter_level}→{winter_level - int(match[1])}。"
+                    "他の装備や盤面でLv16を維持できるまで保留"
+                )
+    return result

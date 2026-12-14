@@ -21,6 +21,28 @@ def match(item, *targets):
 
 
 class TuningTests(unittest.TestCase):
+    def test_winter_level_cannot_be_spent_twice(self):
+        gear = [
+            {"slot": slot, "item": "指輪", "targets": [
+                {"name": name, "replace": "冬の束縛 Lv1"}
+            ]} for slot, name in (("Ring1", "炎爆発"), ("Ring2", "炎の槍"))
+        ]
+        rings = {
+            g["slot"]: {"name": "指輪", "subSkills": [{"name": "冬の束縛", "level": 1}]}
+            for g in gear
+        }
+
+        def holds(level):
+            data = evaluate({"gear": gear}, rings, winter_level=level)
+            return [g["targets"][0].get("hold") for g in data]
+
+        self.assertIsNone(holds(17)[0])
+        self.assertIn("Lv16", holds(16)[0])
+        self.assertIn("未確認", holds(None)[1])
+        rings["Ring1"]["subSkills"][0]["name"] = "炎爆発"
+        self.assertIn("Lv16", holds(16)[1])
+        self.assertIsNone(holds(17)[1])
+
     def test_plan(self):
         plan = json.loads((ROOT / "tuning_nimeiya.json").read_text(encoding="utf-8"))
         self.assertEqual(len({g["slot"] for g in plan["gear"]}), 14)
@@ -31,6 +53,11 @@ class TuningTests(unittest.TestCase):
                 self.assertIn(t["priority"], (1, 2, 3))
                 if "chance" in t:
                     self.assertTrue(0 < t["chance"] <= 1)
+        by_slot = {g["slot"]: g for g in plan["gear"]}
+        self.assertEqual(
+            "強化の恩恵 Lv1", by_slot["Shoulder"]["targets"][3]["replace"]
+        )
+        self.assertEqual("防御力 314", by_slot["Necklace"]["targets"][1]["replace"])
 
     def test_stats_only_and_display_spaces(self):
         result = match(
@@ -48,6 +75,44 @@ class TuningTests(unittest.TestCase):
             {"name": "クリティカル", "replace": "火の印 Lv1"},
         )
         self.assertEqual("強化の恩恵 Lv1", result["targets"][0]["replace"])
+
+    def test_changed_shoulder_and_neck_replacements_are_detected(self):
+        shoulder = match(
+            {
+                "name": "マント",
+                "subStats": [
+                    {"name": "クリティカル ダメージ増幅", "value": "12.2%"},
+                    {"name": "強打", "value": "1.7%"},
+                ],
+                "subSkills": [
+                    {"name": "炎のローブ", "level": 1},
+                    {"name": "強化の恩恵", "level": 1},
+                ],
+            },
+            {"name": "クリティカルダメージ増幅"},
+            {"name": "強打"},
+            {"name": "炎のローブ"},
+            {"name": "クリティカル", "replace": "火の印 Lv1"},
+        )
+        self.assertEqual("強化の恩恵 Lv1", shoulder["targets"][3]["replace"])
+
+        neck = match(
+            {
+                "name": "マント",
+                "subStats": [
+                    {"name": "戦闘速度", "value": "4.1%"},
+                    {"name": "攻撃力", "value": "36"},
+                    {"name": "防御力", "value": "314"},
+                ],
+                "subSkills": [{"name": "冷気のローブ", "level": 1}],
+            },
+            {"name": "戦闘速度"},
+            {"name": "クリティカル", "replace": "蘇生の契約 Lv1"},
+            {"name": "炎のローブ", "replace": "冷気のローブ Lv1"},
+            {"name": "攻撃力"},
+        )
+        self.assertEqual("防御力 314", neck["targets"][1]["replace"])
+        self.assertEqual("冷気のローブ Lv1", neck["targets"][2]["replace"])
 
     def test_two_missing_targets_use_their_own_replacement(self):
         result = match(
@@ -128,6 +193,25 @@ class TuningTests(unittest.TestCase):
             html = tuning.view()
         self.assertNotIn("</script><img>", html)
         self.assertIn(r"\u003c/script>", html)
+        self.assertIn("data-conditions", html)
+
+    def test_plan_does_not_claim_fixed_global_boss_thresholds(self):
+        raw = (ROOT / "tuning_nimeiya.json").read_text(encoding="utf-8")
+        self.assertNotIn("強打抵抗30", raw)
+        self.assertNotIn("命中1400", raw)
+        self.assertIn("aion2maps.com/guides/accuracy-and-crit/", raw)
+        self.assertIn("aion2maps.com/guides/soul-binding/", raw)
+
+    def test_browser_contract_reacts_to_shared_combat_conditions(self):
+        script = tuning.JS
+        for contract in (
+            "window.A2Conditions",
+            "a2conditions",
+            "data-tu-next",
+            "Gloves/炎のローブ",
+            "Ring1/炎爆発",
+        ):
+            self.assertIn(contract, script)
 
 
 if __name__ == "__main__":

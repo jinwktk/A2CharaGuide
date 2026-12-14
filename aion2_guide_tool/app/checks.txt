@@ -1,12 +1,11 @@
 OK nyr スキル結晶 現在使用383 = 申告383
 OK nyr スキル結晶 推奨後383 ≤ 383
-OK nyr スティグマ現在 神の懲罰 Lv15
+OK nyr スティグマ現在 神の懲罰 Lv7
 OK nyr スティグマ現在 保護のシールド Lv15
-OK nyr スティグマ現在 挑発 Lv6
 OK nyr スティグマ現在 破滅のシールド Lv15
-OK nyr スティグマ現在 高潔の甲冑 Lv1
+OK nyr スティグマ現在 高潔の甲冑 Lv15
 OK nyr スティグマ現在 戦場の旗 Lv15
-OK nyr スティグマ 推奨147 ≤ 所持148
+OK nyr スティグマ 推奨149 ≤ 所持149
 OK nyr 通常結晶 現在366 = 申告366
 OK nyr 通常結晶 現予算案366 = 現在366
 OK nyr アスフェル 36 = 36
@@ -26,10 +25,10 @@ OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
 OK nime スティグマ現在 不敗のマントラ Lv20
 OK nime スティグマ現在 集中防御 Lv5
-OK nime スティグマ現在 疾走のマントラ Lv11
-OK nime スティグマ現在 マルクタンの怒り Lv5
-OK nime スティグマ現在 疾風の権能 Lv15
-OK nime スティグマ 推奨139 ≤ 所持139
+OK nime スティグマ現在 疾走のマントラ Lv15
+OK nime スティグマ現在 マルクタンの怒り Lv8
+OK nime スティグマ現在 疾風の権能 Lv11
+OK nime スティグマ 推奨145 ≤ 所持145
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
 OK nime アスフェル 36 = 36
@@ -50,9 +49,9 @@ OK azema スキル結晶 推奨後383 ≤ 383
 OK azema スティグマ現在 増幅の祈り Lv10
 OK azema スティグマ現在 大地の懲罰 Lv15
 OK azema スティグマ現在 保護の光 Lv20
-OK azema スティグマ現在 破滅の声 Lv3
+OK azema スティグマ現在 破滅の声 Lv6
 OK azema スティグマ現在 高潔な気 Lv5
-OK azema スティグマ 推奨133 ≤ 所持133
+OK azema スティグマ 推奨137 ≤ 所持137
 OK azema 通常結晶 現在366 = 申告366
 OK azema 通常結晶 現予算案366 = 現在366
 OK azema アスフェル 36 = 36
@@ -232,7 +231,7 @@ OK nimeya 盤面ステータスの集計一致（10種）
 OK nimeiya 盤面ステータスの集計一致（15種）
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
-OK nyr boss 配置表に 保護のシールド
+OK nyr boss 配置表に 高潔の甲冑
 OK nyr boss 配置表に 戦場の旗
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置は12枠
@@ -286,9 +285,9 @@ OK nimeiya boss 配置表に 氷河強打
 OK nimeiya boss 配置は12枠
 OK nimeiya pvp 配置表に 元素強化
 OK nimeiya pvp 配置表に 遅延爆発
-OK nimeiya pvp 配置表に 火の障壁
-OK nimeiya pvp 配置表に 冷気暴風
 OK nimeiya pvp 配置表に 鋼鉄のバリア
+OK nimeiya pvp 配置表に 氷雪の甲冑
+OK nimeiya pvp 配置表に 冬眠
 OK nimeiya pvp 配置は12枠
 OK 盤面の凡例に 白1・緑2・青3・橙4（5件）
 OK 旧凡例の残りなし
@@ -300,9 +299,6 @@ OK 凡例の置換: "/></svg>未取得
 OK 再リサーチの節を追加
 OK 比較の文言を新しい盤面案に合わせる
 OK 比較の文言を新しい盤面案に合わせる
-OK id重複なし（58件）
-OK ページ内リンク 42件（欠け []）
-OK 外部読み込みなし（オフライン可）
 OK nyr boss スキルカード
 OK nyr pvp スキルカード
 OK nyr 雑魚狩りの単独プリセットは無し
@@ -320,3 +316,40 @@ OK nimeiya pvp スキルカード
 OK nimeiya 雑魚狩りの単独プリセットは無し
 OK キャラ詳細 5件
 OK スキルアイコンはすべて画像
+OK にめーや将来案の追加 20（20以内）
+OK 表層PvPの注記を差し替え
+OK nyr 表層PvPの装着はすべて取得済み
+OK nime 表層PvPの装着はすべて取得済み
+OK azema 表層PvPの装着はすべて取得済み
+OK nimeya 表層PvPの装着はすべて取得済み
+OK nimeiya 表層PvPの装着はすべて取得済み
+OK 共通の資料の更新: Nyrneia（申告86点）とあーぜ…
+OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
+OK 共通の資料の更新: にめ95点・にめーや75点は表示Lv…
+OK 共通の資料の更新: 多段ヒットの入り方、完璧の追加分は未…
+OK 共通の資料の更新: <b>滅火は上位では使われていない<…
+OK 共通の資料の更新: あーぜまの推奨5枠はこれと同じ組み合…
+OK 共通の資料の更新: このページの特化とマクロは、現行の日…
+OK 共通の資料の更新: 回転撃・疾風の権能・滅火を早く再使用…
+OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
+OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
+OK 共通の資料の更新: 上位者 2026-11-28 23:…
+OK 共通の資料の更新: 攻略の傾向: Inven…
+OK 公式データの取得日時を 2026-12-14 10:10 に更新
+OK 更新ボタンの差し込み位置がある
+OK 育成プランの欄が全キャラにある
+OK id重複なし（72件）
+OK ページ内リンク 56件（欠け []）
+OK 外部読み込みなし（オフライン可）
+OK 組み合わせ・装備・ペットの実測条件を共有
+OK nyr 組み合わせ欄へのリンク
+OK nyr 所持点内で5枠を装着
+OK nime 組み合わせ欄へのリンク
+OK nime 所持点内で5枠を装着
+OK azema 組み合わせ欄へのリンク
+OK azema 所持点内で5枠を装着
+OK nimeya 組み合わせ欄へのリンク
+OK nimeya 所持点内で5枠を装着
+OK nimeiya 組み合わせ欄へのリンク
+OK nimeiya 所持点内で5枠を装着
+OK 書き出し後に古い文言が残っていない
