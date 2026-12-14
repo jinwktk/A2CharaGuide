@@ -196,9 +196,10 @@ def pending_home():
     rows = ''
     for k, st in STATE.items():
         C = st['C']; n = len(pending_items(k))
-        tuning_link = '<a href="#tuning">装備調律を見る ›</a>' if k == 'nimeiya' else ''
+        guide_links = ('<a href="#tuning">装備調律を見る ›</a><br>'
+                       '<a href="#pets">PvEvPペット理解度を見る ›</a>') if k == 'nimeiya' else ''
         rows += (f'<div class="pdc" data-cls="{C["cls"]}"><div class="pdh"><a href="#{k}-boss"><b>{E(C["name"])}</b></a>'
-                 f'<span class="pdn{"" if n else " z"}">{f"未反映 {n}件" if n else "反映済み"}</span></div>{pending_list(k)}{tuning_link}</div>')
+                 f'<span class="pdn{"" if n else " z"}">{f"未反映 {n}件" if n else "反映済み"}</span></div>{pending_list(k)}{guide_links}</div>')
     return panel('まだゲームに反映していない変更', f'<p class="note">{PEND_NOTE}</p><div class="pdg">{rows}</div>', 'pend')
 
 def pending_char(k):
@@ -229,12 +230,13 @@ def char_page(k):
         if st['pnow']: board = board.replace('</h5>', f'　火力指数 +{C["now_gain"]:.2f}%</h5>', 1)
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
-    tuning_link = tuning.LINK if k == 'nimeiya' else ''
+    guide_links = (tuning.LINK + '<a class="tu-link" href="#pets"><b>PvEvPペット理解度 ›</b>'
+                   '<span>ソーサラー向けの目標を見る</span></a>') if k == 'nimeiya' else ''
     return f'''<article class="char view" id="{k}" data-cls="{C["cls"]}">
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><a href="#top">ビルド</a><i>›</i><span>{C["clsj"]}</span><i>›</i><b>{E(C["name"])}</b></nav>
 <section class="pn ttl"><div class="pnb"><div class="tt">{emb(C["cls"], 60)}<div><h2>{E(C["name"])} <span class="sub2">{C["clsj"]}ビルド</span>{tags(C["cls"], [("PvE", "pv")])}</h2>
 <p>プリセットは2つです：PvE兼用（対ボスと雑魚狩りを1つにまとめたもの）と表層PvP。素Lv・スティグマLv・ディーヴァニオン盤は共通です。　<a href="{C["url"]}" target="_blank" rel="noopener">公式プロフィール ↗</a></p></div></div></div></section>
-{tuning_link}
+{guide_links}
 {__import__('growplan').panel(k, C['name'])}
 {pending_char(k)}
 {panel("キャラクター", D.char_head(k) + '<div class="sel"><span class="dot"></span><div><b>' + E(C["name"]) + '（ユスティエル）</b><small>戦闘力 ' + f'{p["combatPower"]:,}' + '・公式プロフィール 2026-11-28 20:31 時点の装備とスキルで計画</small></div></div>' + summ, "chp")}
@@ -260,7 +262,7 @@ def home():
 <section class="pn hint"><div class="pnb"><div><b>ユスティエル 5キャラのビルド</b><p>公式プロフィール（2026-11-28 20:31 日本時間）の現在値から、PvE兼用と表層PvPの2プリセット、ディーヴァニオンの計画を作りました。キャラを選ぶと詳細が開きます。</p></div><a class="btn" href="#rules">前提を読む</a></div></section>
 <div class="cpk">{picks_}</div>
 <div class="bcs">{cards}</div>
-<section class="pn"><h3 class="pnh">共通の資料</h3><div class="pnb"><div class="cls_"><a href="#pets">PvEvPペット理解度</a>{common}</div></div></section>
+<section class="pn"><h3 class="pnh">共通の資料</h3><div class="pnb"><div class="cls_">{common}</div></div></section>
 </section>'''
 
 DARK = (':root{--bg:#0b1220;--card:#0f172a;--fg:#e5e7eb;--mut:#94a3b8;--line:#22304a;--hd:#0a1020;--acc:#f5a524;'
