@@ -133,11 +133,39 @@ class PresetTests(unittest.TestCase):
                 self.assertLessEqual(sum(presets.gdata.STIG_COST[x] for x in plan.values()), budget)
                 if budget == 155:
                     self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 11,
-                                      "疾走のマントラ": 10, "集中防御": 3}, plan)
+                                      "暴風の呪文": 10, "集中防御": 3}, plan)
         allowed.remove("集中防御")
         fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST)
         self.assertEqual(3, fallback["滅火"])
         self.assertNotIn("集中防御", fallback)
+
+    def test_storm_spell_replacement_keeps_levels_and_is_manual(self):
+        self.assertEqual(
+            "暴風の呪文",
+            presets.SS.stigma_name({"id": 18160000, "name": "疾走のマントラ"}),
+        )
+        self.assertEqual(
+            "将来の別スキル",
+            presets.SS.stigma_name({"id": 18160000, "name": "将来の別スキル"}),
+        )
+        self.assertEqual(
+            ["命中+100", "完璧+10%", "武器ダメージ増幅+10%", "攻撃力+10%", ""],
+            presets.gdata.STIG["CHANTER"]["暴風の呪文"],
+        )
+        self.assertNotIn("暴風の呪文", presets.FX["CHANTER"]["stig"])
+        for key, expected_level in (("nime", 10), ("nimeya", 5)):
+            with self.subTest(key=key):
+                row = character(key)
+                self.assertEqual(expected_level, row["stig_now"]["暴風の呪文"])
+                self.assertEqual(expected_level, row["stig_plan"]["暴風の呪文"])
+                self.assertNotIn("疾走のマントラ", row["stig_plan"])
+                self.assertIn("暴風の呪文", presets.SS.acquired(key))
+                for purpose in ("boss", "mob", "pvp"):
+                    layout = row["lay"][purpose]
+                    placed = [slot for slot in layout["slots"] if "暴風の呪文" in slot[2]]
+                    self.assertEqual(1, len(placed))
+                    self.assertEqual("手動", placed[0][1])
+                    self.assertNotIn("常時ON", placed[0][4])
 
     def chanter_without_guard(self, key):
         return {

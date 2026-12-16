@@ -94,6 +94,10 @@ def passive_cards(k, pur):
 def stig_desc_rows(cls, n):
     """スティグマの説明文（Lv1〜25）。ゲーム内の説明の先頭2文。回復量など数値が出ない所は「一定量」に"""
     import fx as FXM
+    if (cls, n) == ('CHANTER', '暴風の呪文') and (cls, n) not in FXM.BYNAME:
+        # 12/16の置換で旧スキルとは効果が異なる。Lv別のデータを取得するまで共通の説明を使う。
+        return ['基本10秒間、攻撃力が10%上がり、その間は自分の治癒増幅が0%になります。'
+                'スキルLvごとに持続時間が0.5秒延びます。'] * 25
     if (cls, n) not in FXM.BYNAME: return []
     out = []
     for r in FXM.BYNAME[(cls, n)][1]['rows']:
@@ -378,8 +382,11 @@ def page():
     common = ('<section class="view common" id="common"><nav class="crumb"><a href="#top">ホーム</a><i>›</i><b>共通資料</b></nav>'
               '<h1>共通資料</h1>' + common_links() + ''.join(bx(f) for f in commons) + '</section>')
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    winter = next((s['d0'] for s in STATE['nimeiya']['skills'] if s['name'] == '冬の束縛'), None)
-    body = home() + ''.join(char_page(k) for k in STATE) + tuning.view(winter) + pet_guide.view(STATE) + common
+    main = STATE['nimeiya']
+    winter = next((s['d0'] for s in main['skills'] if s['name'] == '冬の束縛'), None)
+    rp = sys.modules.get("research_patch")
+    gear = tuning.view(winter, model=rp._opt('nimeiya')[2] if rp else None, board=main['S0'])
+    body = home() + ''.join(char_page(k) for k in STATE) + gear + pet_guide.view(STATE) + common
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">

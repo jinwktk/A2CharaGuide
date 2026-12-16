@@ -57,13 +57,19 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None, floor=Non
     for n in fillers[:nf(stg)]: out[n] = 1
     return out, (v - 1) * 100, budget, used(stg), val
 LOCK = {'nyr': ('挑発', '高潔の甲冑', '戦場の旗')}   # 盾役の要。戦場の旗は主効果（防御力に比例した攻撃力）が数値化できないので外さない
+def stigma_name(s):
+    """同一IDで置換されたスティグマを、旧・新どちらの公式データでも現行名にそろえる。"""
+    if s.get('id') == 18160000 and s['name'] == '疾走のマントラ':
+        return '暴風の呪文'
+    return s['name']
 def acquired(k):
-    eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
-    return [s['name'] for s in eqj['skill']['skillList'] if s['category'] == 'Dp' and s.get('acquired')]
+    with open(f'{k}_equip.json', encoding='utf-8') as f:
+        eqj = json.load(f)
+    return [stigma_name(s) for s in eqj['skill']['skillList'] if s['category'] == 'Dp' and s.get('acquired')]
 def choose(C, M, only=None, fixed=None):   # only: 装着の候補をこの中に限る（同じジョブのキャラで装着をそろえる時）。fixed: 参考ビルドの {スティグマ: Lv}（渡すとこれを採り、火力計算の最良案は opt に残す）
-    k = C['k']; eqj = json.load(open(f'{k}_equip.json', encoding='utf-8'))
-    dp = [s for s in eqj['skill']['skillList'] if s['category'] == 'Dp']; cur = M.stig_cur
-    acq = [s['name'] for s in dp if s.get('acquired') and (only is None or s['name'] in only)]
+    k = C['k']
+    cur = M.stig_cur
+    acq = [n for n in acquired(k) if only is None or n in only]
     prev = list(C['equip']['boss'])
     fillers = sorted([n for n in acq if n not in M.X['stig']], key=lambda n: (n not in prev, -cur.get(n, 0)))
     now_eq = [n for n in C['stig_now'] if cur.get(n, 0) > 0]   # 基準＝今Lvが入っている5つを装着している状態

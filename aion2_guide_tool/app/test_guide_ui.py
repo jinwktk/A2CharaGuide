@@ -6,6 +6,17 @@ from planner import SITE, STATE
 
 
 class GuideUiTest(unittest.TestCase):
+    def test_storm_spell_uses_the_new_icon_and_timed_buff_description(self):
+        for key in ("nime", "nimeya"):
+            for mode in ("boss", "pvp"):
+                with self.subTest(character=key, mode=mode):
+                    cards = SITE.stig_cards(key, mode)
+                    self.assertEqual(5, cards.count('class="sk st sgc"'))
+                    self.assertIn('ic-ICONCHSKILL026', cards)
+                    self.assertIn('治癒増幅が0%', cards)
+                    self.assertIn('data-c="s:暴風の呪文:lv"', cards)
+                    self.assertNotIn("疾走のマントラ", cards)
+
     def test_optional_ice_skills_only_leave_the_pve_checklist(self):
         pve = SITE.skill_cards("nimeiya", "boss")
         pvp = SITE.skill_cards("nimeiya", "pvp")

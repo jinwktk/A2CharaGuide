@@ -19,7 +19,7 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def view(winter_level=None) -> str:
+def view(winter_level=None, *, model=None, board=None) -> str:
     plan = _load(APP / "tuning_nimeiya.json")
     items = {}
     for gear in plan["gear"]:
@@ -31,7 +31,7 @@ def view(winter_level=None) -> str:
     dates = APP / "fetched.json"
     date = _load(dates).get("nimeiya") if dates.exists() else None
     gear_json = json.dumps(
-        evaluate(plan, items, winter_level=winter_level),
+        evaluate(plan, items, winter_level=winter_level, model=model, board=board),
         ensure_ascii=False, separators=(",", ":")
     )
     data = gear_json.replace("<", "\\u003c")
@@ -53,9 +53,10 @@ def view(winter_level=None) -> str:
 <div class="pn tu-hero"><div class="pnb">
 <div class="tu-line"><div><span class="tu-kicker">GEAR TUNING</span><h1>にめいやの装備調律 <span class="tg pv">PvE</span></h1></div>
 <a href="#nimeiya" class="btn">ビルド・更新へ</a></div>
+<div class="tu-first"><span>次の候補</span><strong data-tu-next aria-live="polite"></strong></div>
 <div class="tu-line tu-progress"><strong data-tu-total aria-live="polite"></strong>
 <progress aria-label="調律の達成率" max="1" value="0"></progress></div>
-<p class="note">公式装備　{escape(date or "取得日時不明")}（日本時間） <span class="tu-asof">上昇幅と確率は{escape(plan["asOf"])}時点の試算です。</span></p>
+<p class="note">公式装備　{escape(date or "取得日時不明")}（日本時間） <span class="tu-asof">調律の試算条件　{escape(plan["asOf"])}更新</span></p>
 <div data-conditions></div>
 <div class="tu-line"><span class="note" data-tu-message role="status"></span>
 <button type="button" class="btn" data-tu-reset disabled>公式の状態に戻す</button></div>
@@ -67,18 +68,22 @@ def view(winter_level=None) -> str:
 </nav>
 <noscript>調律の集計にはJavaScriptを有効にしてください。</noscript>
 <div class="pn" data-tu-pane="next">
-<h3 class="pnh">次に調律する候補</h3><div class="pnb"><p class="note">安全に交換できる未取得枠を「ダメージ上昇 × 出る確率」の高い順に表示します。条件が足りない候補は保留として分けます。</p>
+<h3 class="pnh">次に調律する候補</h3><div class="pnb"><p class="note">交換前後の対ボス火力差 × 出る確率が大きい順です。数値に幅がある効果は下限で比べます。確率は推定値のため、調律前にゲーム内の表示を確認してください。</p>
 <div data-tu-caution></div><div data-tu-list></div></div></div>
 <div class="tu-gear-pane" data-tu-pane="gear" hidden>
-<p class="note">部位を開くと、現在値と交換候補を確認できます。当たり確率は、今の条件で安全に交換できる未取得目標の合計です。</p>
+<p class="note">当たり確率は、保留を除く未取得目標の確率の合計です。部位を開くと、現在値と「次に調律」の順位を確認できます。</p>
 <div data-tu-gear></div></div>
 <div class="pn" data-tu-pane="tips" hidden>
-<h3 class="pnh">オプション1枠のダメージ上昇例</h3><div class="pnb">
-<p class="note">優先1は約2.5%以上、優先2は約1〜2.5%、優先3は1%未満が目安です。移動速度やダメージ耐性など、使い勝手や生存を重視する枠もあります。</p>
+<h3 class="pnh">調律の順位の決め方</h3><div class="pnb">
+<p class="note">公式データの更新ごとに、今の装備・盤面と推奨スティグマで1枠ずつ交換し、対ボスの火力を比べます。クリティカル率は交換前25%を基準とし、スキルはLv＋1で試算します。命中不足、MP回復や耐久力の変化は火力差に含みません。</p>
+<p class="note">ガイドの火力計算には<a href="https://aion2.app/news/66" target="_blank" rel="noopener noreferrer">12月16日のスキル調整</a>をすべては反映していません。特に強化の恩恵や冬の束縛を外す場合は、実戦での効果も確認してください。</p>
+<p class="note">「1回あたり」は狙った効果が出る場合の寄与です。他の効果が出たときの損得は含みません。手動チェックは取得状況だけを変えるため、調律後は公式データを更新してください。</p>
+<h3>オプション単体の上昇例</h3>
+<p class="note">2026年12月13日の装備とゲーム内ステータスでの参考値です。現在の交換前後の差は「次に調律」で確認できます。</p>
 <div class="tu-examples">{examples}</div>
 <h3>調律のコツ</h3>{tips}
 <h3>試算の前提と出典</h3>
-<p>調律表の作成時にゲーム内で確認したステータスと装備を使った参考値です。クリティカル率25%を仮定した上昇幅で、実戦の命中・クリティカル・強打の状態に応じて候補を保留します。装備の更新で取得状況と交換候補は変わりますが、上昇幅と確率は再計算しません。</p>
+<p>抽選率はGlobal版の部位別の重みと、装備ごとのスキル候補数から推定しています。日本版の実際の確率はゲーム内の表示を優先してください。</p>
 <p>{sources}</p></div></div>
 <script type="application/json" id="tu-data">{data}</script>
 </section>"""
@@ -91,6 +96,9 @@ CSS = """
 .tu-asof{display:inline-block}
 #tuning .tu-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 8%,var(--card)),var(--card) 58%);border-color:color-mix(in srgb,var(--acc) 25%,var(--line))}
 .tu-kicker{display:block;color:var(--acc);font-size:.68rem;font-weight:900;letter-spacing:.16em}
+#tuning .tu-first{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-top:14px;line-height:1.6}
+.tu-first span{font-size:.81rem;font-weight:700;color:var(--acc)}
+.tu-first strong{overflow-wrap:anywhere;text-wrap:pretty}
 #tuning .tu-line,.tu-link{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 #tuning .tu-progress{margin-top:18px;color:var(--add);font-variant-numeric:tabular-nums}
 .tu-progress progress{flex:1;max-width:460px;min-width:120px;accent-color:var(--add);height:10px;border-radius:999px;overflow:hidden}

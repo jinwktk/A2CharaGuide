@@ -6,6 +6,7 @@ from bd import *
 from gdata import *
 from builds import *
 import plans as PL
+import stigsel as SS
 
 E = html.escape
 NUM = '①②③④⑤'
@@ -68,6 +69,10 @@ PL.build_all()
 for C in CHARS:
     k = C['k']
     eq = json.load(open(f'{k}_equip.json', encoding='utf-8'))
+    for s in eq['skill']['skillList']:
+        if s['category'] == 'Dp' and SS.stigma_name(s) != s['name']:
+            s['name'] = SS.stigma_name(s)
+            s['icon'] = s['icon'].replace('ICON_CH_SKILL_016.png', 'ICON_CH_SKILL_026.png')
     info = json.load(open(f'{k}_info.json', encoding='utf-8'))
     B = PL.mkstate(k)
     S0 = {b: opened(B[b]) for b in B}
