@@ -12,7 +12,7 @@ Step = tuple[str, int]
 REF: dict[str, dict] = {
     'CHANTER': dict(
         src='ユスティエル上位チャンター6人の公式データ（2026-12-12取得: 不敗20が6/6、マルクタン20と疾風20が5/6、疾走は3/6、守護の祝福6/6）／inven「스킬 특화 · 스티그마 우선 순위 (모든 클래스)」（2026-12-11更新）／inven 하구「호법성 PVE 종합 가이드」',
-        rule='不敗のマントラ20 → 疾風の権能15 → マルクタンの怒り10 → 疾走のマントラ10 → 疾風の権能20 → マルクタンの怒り20。5枠目はキャラごとに選び、残りの点数を振る',
+        rule='不敗のマントラ20 → 疾風の権能15 → マルクタンの怒り10 → 疾走のマントラ10 → 疾風の権能20 → マルクタンの怒り20。5枠目は集中防御を優先し、未取得の間は滅火を使う',
         steps=[('マルクタンの怒り', 1), ('疾走のマントラ', 1), ('滅火', 1),
                ('不敗のマントラ', 20), ('疾風の権能', 15), ('マルクタンの怒り', 5), ('疾走のマントラ', 5),
                ('マルクタンの怒り', 10), ('疾走のマントラ', 10), ('疾風の権能', 20), ('マルクタンの怒り', 20),
@@ -64,13 +64,13 @@ def allocate(steps: list[Step], budget: int, allowed: set[str], cost: dict[int, 
     return lv
 
 
-def steps_for(cls: str, allowed: list[str], *, key: str = '') -> list[Step]:
-    """PvE の5枠と育成順。にめだけは、取得済みの集中防御でガードを確保する。"""
+def steps_for(cls: str, allowed: list[str]) -> list[Step]:
+    """チャンターは集中防御を取得した時点で、滅火の枠と育成順を引き継ぐ。"""
     steps = REF[cls]['steps']
-    if cls == 'CHANTER' and key == 'nime' and '集中防御' in allowed:
+    if cls == 'CHANTER' and '集中防御' in allowed:
         return [('集中防御' if name == '滅火' else name, target) for name, target in steps]
     return steps
 
 
-def plan(cls: str, budget: int, allowed: list[str], cost: dict[int, int], *, key: str = '') -> dict[str, int]:
-    return allocate(steps_for(cls, allowed, key=key), budget, set(allowed), cost)
+def plan(cls: str, budget: int, allowed: list[str], cost: dict[int, int]) -> dict[str, int]:
+    return allocate(steps_for(cls, allowed), budget, set(allowed), cost)

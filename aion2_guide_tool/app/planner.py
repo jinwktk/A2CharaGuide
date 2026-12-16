@@ -57,7 +57,7 @@ def build_data():
     D['fx'] = {cls: {k_: v for k_, v in X.items() if k_ != 'unmapped'} for cls, X in RP.FX.items()}
     for k, C in D['chars'].items():
         # PvE兼用と育成プランは公式の推奨と同じ5枠・同じ育成順を使う。
-        steps = RP.RB.steps_for(C['cls'], RP.ACQUIRED[k], key=k)
+        steps = RP.RB.steps_for(C['cls'], RP.ACQUIRED[k])
         C['refSteps'] = [(n, lv) for n, lv in steps if n in RP.SEL[k]['stg']]
         Cb = STATE[k]['C']; C['equipCur'] = [n for n in Cb['stig_now'] if Cb['stig_now'][n] > 0]; C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
     D['skillCost'] = [0] + [gdata.SKILL_COST[i] for i in range(1, 11)]

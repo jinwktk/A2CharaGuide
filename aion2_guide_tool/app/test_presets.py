@@ -90,7 +90,7 @@ class PresetTests(unittest.TestCase):
             self.assertTrue(optional.issubset(n for n, _ in layout["off"]))
         self.assertIn("氷結", model.X["rot"]["pvp"])
 
-    def test_chanters_keep_common_keys_and_one_personal_slot(self):
+    def test_chanters_keep_all_twelve_keys_and_manual_guard(self):
         nime = character("nime")
         nimeya = character("nimeya")
         self.assertEqual(nime["equip"]["pvp"], nimeya["equip"]["pvp"])
@@ -99,9 +99,10 @@ class PresetTests(unittest.TestCase):
             a, b = [c["lay"][purpose]["slots"] for c in (nime, nimeya)]
             self.assertEqual(12, len(a))
             self.assertEqual(12, len(b))
-            self.assertEqual(["左2"], [x[0] for x, y in zip(a, b) if x != y])
+            self.assertEqual(a, b)
             self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
-            self.assertEqual(("手動", ["滅火"]), b[1][1:3])
+            self.assertEqual("左2", a[1][0])
+            self.assertNotIn("滅火", nimeya["equip"][purpose])
             for c, slots in ((nime, a), (nimeya, b)):
                 equipped = set(c["equip"][purpose])
                 self.assertNotIn("残りの枠は空き", "".join(c["lay"][purpose]["mac"]))
@@ -111,6 +112,9 @@ class PresetTests(unittest.TestCase):
                 for skill in equipped:
                     self.assertEqual(1, placed.count(skill))
         for row in (nime, nimeya):
+            self.assertEqual(row["stig_now"]["集中防御"], row["stig_plan"]["集中防御"])
+            self.assertIn("滅火", row["equip"]["pvp"])
+            self.assertNotIn("集中防御は未取得", row["notes"]["pvp"])
             battle = next(
                 line for line in row["lay"]["boss"]["mac"] if line.startswith("戦い方:")
             )
@@ -122,7 +126,7 @@ class PresetTests(unittest.TestCase):
         allowed = presets.SS.acquired("nime")
         for budget in (5, 116, 155, 156, 167, 343):
             with self.subTest(budget=budget):
-                plan = presets.RB.plan("CHANTER", budget, allowed, presets.gdata.STIG_COST, key="nime")
+                plan = presets.RB.plan("CHANTER", budget, allowed, presets.gdata.STIG_COST)
                 self.assertIn("集中防御", plan)
                 self.assertNotIn("滅火", plan)
                 self.assertEqual(5, len(plan))
@@ -131,14 +135,33 @@ class PresetTests(unittest.TestCase):
                     self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 11,
                                       "疾走のマントラ": 10, "集中防御": 3}, plan)
         allowed.remove("集中防御")
-        fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST, key="nime")
+        fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST)
         self.assertEqual(3, fallback["滅火"])
         self.assertNotIn("集中防御", fallback)
 
+    def chanter_without_guard(self, key):
+        return {
+            purpose: ["滅火" if n == "集中防御" else n for n in character(key)["equip"][purpose]]
+            for purpose in ("boss", "mob")
+        }
+
+    def test_only_the_untrained_chanter_uses_fire_in_the_guard_slot(self):
+        for guard_key, fire_key in (("nime", "nimeya"), ("nimeya", "nime")):
+            with self.subTest(guard_key=guard_key), patch.dict(
+                character(fire_key)["equip"], self.chanter_without_guard(fire_key)
+            ):
+                for purpose in ("boss", "mob"):
+                    a, b = [
+                        presets.make_lay(character(k), purpose)["slots"] for k in (guard_key, fire_key)
+                    ]
+                    self.assertEqual(["左2"], [x[0] for x, y in zip(a, b) if x != y])
+                    self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
+                    self.assertEqual(("手動", ["滅火"]), b[1][1:3])
+
     def test_chanter_stigma_level_differences_keep_the_shared_hotbar(self):
         # 集中防御を取得しておらず、2人とも滅火を使う場合の互換性。
-        default = character("nimeya")["equip"]
-        with patch.dict(character("nime")["equip"], default):
+        with patch.dict(character("nime")["equip"], self.chanter_without_guard("nime")), \
+             patch.dict(character("nimeya")["equip"], self.chanter_without_guard("nimeya")):
             self.check_shared_hotbar()
 
     def check_shared_hotbar(self):

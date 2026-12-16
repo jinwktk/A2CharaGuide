@@ -51,7 +51,7 @@ KEEP = {
 GUIDES = {"SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
 REASONS = {
     "TEMPLAR": "戦場の旗のLv15特化と挑発を両立。確定ガードが必要な相手には保護のシールドを使う。",
-    "CHANTER": "スティグマは4つを共通にし、5つ目を手動の左2に配置。にめは集中防御、にめーやは滅火を使う。マクロを含む残り11枠は同じ配置。",
+    "CHANTER": "集中防御を取得していれば手動の左2に置き、未取得の場合だけ滅火を使う。2人とも集中防御があれば、スティグマ5枠とクイックスロット12枠、マクロをそろえられる。Lvは所持点に合わせる。",
     "CLERIC": "大地の懲罰の持続延長と保護の光の支援を確保。ソロ火力だけを伸ばす配分は下の比較に掲載。",
     "SORCERER": "今の5枠を維持して炎系を優先。氷結連携のために盤面を付け替える必要はない。詠唱中に倒れる場合は、氷河強打を同じ点数の鋼鉄のバリアに替える。",
 }
@@ -332,8 +332,6 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
     reason = REASONS[job]
-    if job == "CHANTER" and not {"集中防御", "滅火"}.intersection(char["lay"]["boss"]["slots"][1][2]):
-        reason = "2人で同じ5枠と配置を使う。滅火はLv1の間は装着のみ。"
     chips = "".join(
         f'<div>{skill_icon(job, n, "s") if skill_icon else ""}<span>{escape(n)} <b>{levels[n]}</b></span></div>'
         for n in order(levels)

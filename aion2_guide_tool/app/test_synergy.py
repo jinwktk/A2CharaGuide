@@ -54,10 +54,10 @@ class AllocationTest(unittest.TestCase):
 
 class SynergyTest(unittest.TestCase):
     def test_current_chanter_and_sorcerer_reasons_are_explicit(self):
-        self.assertIn("にめは集中防御", synergy.REASONS["CHANTER"])
-        self.assertIn("にめーやは滅火", synergy.REASONS["CHANTER"])
+        self.assertIn("集中防御を取得していれば", synergy.REASONS["CHANTER"])
+        self.assertIn("未取得の場合だけ滅火", synergy.REASONS["CHANTER"])
         self.assertIn("手動の左2", synergy.REASONS["CHANTER"])
-        self.assertIn("残り11枠", synergy.REASONS["CHANTER"])
+        self.assertIn("スティグマ5枠とクイックスロット12枠、マクロ", synergy.REASONS["CHANTER"])
         self.assertIn("炎系を優先", synergy.REASONS["SORCERER"])
 
     def test_tactics_keep_guard_and_skip_the_ice_combo(self):
@@ -83,6 +83,9 @@ class SynergyTest(unittest.TestCase):
         }
         use, _ = synergy.tactics(chanter, picks)
         self.assertIn("左2の集中防御でガード", use)
+        chanter["C"]["lay"]["boss"]["slots"][1] = ("左2", "手動", ["滅火"])
+        use, _ = synergy.tactics(chanter, picks)
+        self.assertIn("左2の滅火はLv1なら装着のみ", use)
         use, _ = synergy.tactics(sorcerer, picks)
         self.assertIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
 

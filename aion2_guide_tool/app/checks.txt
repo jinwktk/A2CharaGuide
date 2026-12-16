@@ -69,8 +69,8 @@ OK azema 盤5 将来案の接続
 OK azema 盤6 将来案の接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
-OK nimeya スティグマ現在 滅火 Lv2
 OK nimeya スティグマ現在 不敗のマントラ Lv20
+OK nimeya スティグマ現在 集中防御 Lv2
 OK nimeya スティグマ現在 疾走のマントラ Lv5
 OK nimeya スティグマ現在 マルクタンの怒り Lv8
 OK nimeya スティグマ現在 疾風の権能 Lv15
@@ -247,7 +247,7 @@ OK nimeya boss 配置表に 不敗のマントラ
 OK nimeya boss 配置表に 疾風の権能
 OK nimeya boss 配置表に マルクタンの怒り
 OK nimeya boss 配置表に 疾走のマントラ
-OK nimeya boss 配置表に 滅火
+OK nimeya boss 配置表に 集中防御
 OK nimeya boss 配置は12枠
 OK nimeya pvp 配置表に 不敗のマントラ
 OK nimeya pvp 配置表に マルクタンの怒り
@@ -312,7 +312,7 @@ OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
 OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-16 12:18 に更新
+OK 公式データの取得日時を 2026-12-16 12:48 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
 OK id重複なし（145件）
