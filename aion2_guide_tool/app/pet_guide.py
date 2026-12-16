@@ -190,8 +190,8 @@ def view(state: dict) -> str:
     return f"""
 <section class="view" id="pets">
 <nav class="crumb"><a href="#top">ホーム</a><i>›</i><a href="#nimeiya">にめいや</a><i>›</i><b>PvEvPペット理解度</b></nav>
-<div class="pn pnb">
-<div class="pet-line"><h2>PvEvPペット理解度 <span class="tg pv">ソーサラー基準</span></h2>
+<div class="pn pnb pet-hero">
+<div class="pet-line"><div><span class="pet-kicker">PET GENUS GUIDE</span><h1>PvEvPペット理解度 <span class="tg pv">ソーサラー基準</span></h1></div>
 <div class="pet-total"><strong></strong><progress aria-label="目標効果の取得状況" max="45" value="0"></progress></div></div>
 <p class="note">にめいやの装着ペット　<b>{equipped(state)}</b></p>
 <div class="pet-modes" role="group" aria-label="戦闘の目的">{buttons}</div>
@@ -202,7 +202,7 @@ def view(state: dict) -> str:
 <noscript>種族別の目標とチェックリストの表示にはJavaScriptが必要です。</noscript>
 <div class="pet-plan">
 <div class="pet-genera" role="group" aria-label="ペットの種族">{genera}</div>
-<div class="pn">
+<div class="pn pet-workspace">
 <div class="pet-line pnh"><h3></h3><div class="pet-settings"><label>種族理解度 <select data-pet-level>
 <option value="">未入力</option>{levels}</select></label><label>ロック数 <select data-pet-locks>
 {"".join(f'<option value="{i}">{i}枠</option>' for i in LOCK_COSTS)}</select></label></div></div>
@@ -216,7 +216,7 @@ def view(state: dict) -> str:
 <div id="pet-rows">{"".join(_row(g, slots) for g, slots in SLOTS.items())}</div>
 <p class="note" data-pet-save role="status"></p>
 </div></div></div>
-<details class="pn pnb"><summary>ペットと種族の育て方・出典</summary>
+<details class="pn pnb pet-help"><summary>ペットと種族の育て方・出典</summary>
 <p><b>ペット理解度</b>は個体ごとのLvです。新しいペットを集め、同じペットの魂でLvを上げると、種族にも経験値が入ります。</p>
 <p><b>種族理解度</b>は5種族ごとに育てます。分析には魂結晶とギーナを使い、Lv9まで1レベルごとに1枠が開きます。Lv7から唯一、Lv9から英雄が出現します。</p>
 <p>Lv8まではロックせず、良い効果は別プリセットに残して育成します。Lv9から4枠目の唯一以上を狙い始め、本格的なロックはLv10から。特殊には共用魂結晶を優先します。</p>
@@ -232,52 +232,69 @@ def view(state: dict) -> str:
 
 
 CSS = """
-#pets h2,#pets h3{border:0;margin:0;padding:0;color:#fff}
-#pets h2{font-size:1.2rem}#pets h3{font-size:1rem}
-#pets .note,.pet-row small,.pet-genera small{color:#afbed1;font-size:.82rem}
+#pets{--pet-soft:color-mix(in srgb,var(--op) 72%,transparent)}
+#pets h1,#pets h3{border:0;margin:0;padding:0;color:var(--fg)}
+#pets h1{font-size:clamp(1.35rem,2.4vw,1.65rem);letter-spacing:.01em}#pets h3{font-size:1.05rem}
+#pets .note,.pet-row small,.pet-genera small{color:var(--mut);font-size:.82rem}
+.pet-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 8%,var(--card)),var(--card) 58%);border-color:color-mix(in srgb,var(--acc) 25%,var(--line))}
+.pet-kicker{display:block;margin-bottom:3px;color:var(--acc);font-size:.68rem;font-weight:900;letter-spacing:.16em}
 .pet-line,.pet-total,.pet-row,.pet-checks,.pet-line label,.pet-checks label,.pet-settings{display:flex;gap:8px;align-items:center}
 .pet-line,.pet-row{justify-content:space-between;flex-wrap:wrap}
 .pet-total{color:var(--add);font-variant-numeric:tabular-nums}
-.pet-total progress{width:128px;height:12px;accent-color:var(--add)}
-.pet-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
-.pet-modes .btn{padding:9px 2px}
-.pet-modes .btn[aria-pressed=true],.pet-genera button[aria-pressed=true]{color:#fcd34d;border-color:var(--amb);background:#2b2318}
-#pets [data-pet-note]{font-size:.88rem;margin:10px 0 0;color:#cbd5e1}
-.pet-plan{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start;gap:12px}
+.pet-total strong{white-space:nowrap}.pet-total progress{min-width:0;width:150px;height:10px;accent-color:var(--add);border-radius:999px;overflow:hidden}
+.pet-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:16px;padding:5px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.pet-modes .btn{min-height:44px;padding:9px 5px;border:0;background:transparent;color:var(--mut)}
+.pet-modes .btn:hover{background:var(--op);color:var(--fg)}
+.pet-modes .btn[aria-pressed=true],.pet-genera button[aria-pressed=true]{color:var(--fg);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 15%,var(--op));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent)}
+#pets [data-pet-note]{font-size:.88rem;margin:12px 0 0;color:var(--mut);line-height:1.75}
+.pet-plan{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:14px;margin-top:14px}
 .pet-plan .pn{margin:0}
 .pet-genera{display:grid;gap:8px}
-.pet-genera button{display:grid;grid-template-columns:1fr auto;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:#fff;cursor:pointer;font:inherit;text-align:left;padding:12px}
-.pet-genera button:hover{border-color:#94a3b8}
+.pet-genera button{display:grid;grid-template-columns:1fr auto;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--fg);cursor:pointer;font:inherit;text-align:left;padding:13px 14px;min-height:67px}
+.pet-genera button:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--card))}
 .pet-genera span{color:var(--add);font-size:.82rem;font-variant-numeric:tabular-nums}
 .pet-genera small{grid-column:1/-1}
-.pet-line label{font-size:.84rem;color:#cbd5e1}
-.pet-line select,.pet-checks label,.pet-value input{font:inherit;color:var(--fg);background:#18253b;border:1px solid #384964;border-radius:6px;padding:6px 9px;cursor:pointer}
-.pet-next{border-left:3px solid var(--amb);background:#201e1b;color:#ffda8d;padding:7px 10px;font-size:.9rem;font-weight:700}
+.pet-workspace>.pnh{padding:14px 16px}
+.pet-settings{flex-wrap:wrap;justify-content:flex-end}
+.pet-line label{font-size:.84rem;color:var(--mut);white-space:nowrap}
+.pet-line select,.pet-checks label,.pet-value input{font:inherit;color:var(--fg);background:var(--op);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer}
+.pet-line select{min-height:38px}
+.pet-next{border:1px solid color-mix(in srgb,var(--amb) 28%,var(--line));border-left:3px solid var(--amb);background:color-mix(in srgb,var(--amb) 7%,var(--card));color:var(--amb);padding:10px 12px;border-radius:8px;font-size:.9rem;font-weight:800;line-height:1.6}
 .pet-next button{margin:6px 4px 2px 0}
-.pet-genera span.pet-review{color:#ffda8d}
-.pet-checks label:has(:indeterminate){border-color:var(--amb);color:#ffda8d}
-.pet-row{border-bottom:1px solid var(--line);padding:12px 0}
+.pet-genera span.pet-review{color:var(--amb)}
+.pet-checks label:has(:indeterminate){border-color:var(--amb);color:var(--amb)}
+.pet-row{border-bottom:1px solid var(--line);padding:15px 0;gap:12px}
 .pet-row>div:first-child{flex:1 1 260px}
 .pet-row small{display:block;margin-top:2px}
-.pet-checks label{font-size:.85rem;gap:6px;min-height:38px}
-.pet-checks input{accent-color:var(--add);margin:0;width:17px;height:17px;cursor:inherit}
-.pet-slot{display:grid;grid-template-columns:auto 68px;gap:3px 5px;align-items:center}.pet-value{font-size:.72rem;color:var(--mut);gap:3px!important}.pet-value input{width:46px;padding:5px 4px}.pet-slot>[data-roll-result]{grid-column:1/-1;text-align:right;min-height:1em}.pet-slot.good>[data-roll-result]{color:#77eec3}.pet-slot.best>[data-roll-result]{color:#fcd34d}
-.pet-checks label:has(:checked){background:#0d302b;border-color:#248a70;color:#77eec3}
+.pet-checks{flex-wrap:wrap;justify-content:flex-end}
+.pet-checks label{font-size:.85rem;gap:6px;min-height:40px}
+.pet-checks input[type=checkbox]{accent-color:var(--add);margin:0;width:17px;height:17px;cursor:inherit}
+.pet-slot{display:grid;grid-template-columns:auto 94px;gap:4px 6px;align-items:center}.pet-value{font-size:.72rem;color:var(--mut);gap:3px!important}.pet-value input{width:54px;min-width:0;flex:1;cursor:text;padding:4px;color:var(--fg);background:var(--hd);border:1px solid #424b65;border-radius:5px}
+.pet-checks .pet-value{padding:5px 7px;display:flex;align-items:center;min-width:0}
+.pet-value input::placeholder{color:var(--mut)}.pet-slot>[data-roll-result]{grid-column:1/-1;text-align:right;min-height:1em}.pet-slot.good>[data-roll-result]{color:var(--add)}.pet-slot.best>[data-roll-result]{color:var(--amb)}
+.pet-checks label:has(:checked){background:color-mix(in srgb,var(--add) 12%,var(--card));border-color:color-mix(in srgb,var(--add) 55%,var(--line));color:var(--add)}
 .pet-checks label:has(:disabled){cursor:default;color:var(--mut);background:transparent;border-style:dashed}
 #pets [data-pet-save]{margin:10px 0 0}
-#pets .pet-cost{margin:9px 0 0;padding:7px 9px;background:#0b1323;border-radius:6px;color:#cbd5e1;font-size:.82rem}
-#pets details{font-size:.88rem;color:#cbd5e1}
+#pets .pet-cost{margin:11px 0 0;padding:10px 12px;background:var(--pet-soft);border:1px solid var(--line);border-radius:10px;color:var(--mut);font-size:.82rem;line-height:1.7}
+#pets details{font-size:.88rem;color:var(--mut)}
+#pets .pet-help{margin-top:14px}.pet-help summary{cursor:pointer;color:var(--fg);font-weight:800;padding:2px 0}.pet-help summary::marker{color:var(--acc)}
 @media(max-width:780px){
   .pet-plan{grid-template-columns:minmax(0,1fr);gap:8px}
   .pet-genera{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-  .pet-genera button{display:block;padding:7px 1px;text-align:center;font-size:.85rem}
+  .pet-genera button{display:block;padding:9px 2px;text-align:center;font-size:.85rem;min-height:48px;border-radius:9px}
   .pet-genera span{display:block;font-size:.76rem}
   .pet-genera small{display:none}
   .pet-total{flex:1 0 100%;font-size:.86rem}.pet-total progress{flex:1}
 }
 @media(max-width:540px){
   .pet-modes .btn{font-size:.78rem}
-  .pet-checks{width:100%}.pet-checks label{justify-content:center;min-width:28%;min-height:40px}
+  .pet-checks{width:100%;justify-content:flex-start}.pet-checks label{justify-content:center;min-width:28%;min-height:42px}
   .pet-line.pnh{padding:10px 12px}
+  .pet-settings{width:100%;justify-content:flex-start}.pet-settings label{flex:1 1 130px;display:grid;gap:4px;white-space:normal}.pet-settings select{width:100%}
+  .pet-total progress{width:auto;flex:1 1 0}
+}
+@media(max-width:360px){
+  .pet-genera button{font-size:.78rem}.pet-modes .btn{font-size:.72rem;padding-inline:2px}
+  .pet-slot{grid-template-columns:auto 94px}
 }
 """

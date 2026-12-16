@@ -8,6 +8,7 @@ from itertools import product
 from pathlib import Path
 
 import gdata
+from guide_art import icon
 
 APP = Path(__file__).resolve().parent
 JS = (APP / "synergy.js").read_text(encoding="utf-8")
@@ -320,11 +321,14 @@ def tactics(st: dict, picks) -> tuple[str, str]:
     )
 
 
-def panel(st: dict, model, selection: dict, picks) -> str:
+def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     char = st["C"]
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
-    chips = "".join(f'<span>{escape(n)} <b>{levels[n]}</b></span>' for n in order(levels))
+    chips = "".join(
+        f'<div>{skill_icon(job, n, "s") if skill_icon else ""}<span>{escape(n)} <b>{levels[n]}</b></span></div>'
+        for n in order(levels)
+    )
     use, link = tactics(st, picks)
     party = party_swap(levels, {s["name"] for s in st["eq"]["skill"]["skillList"] if s.get("acquired")})
     main = key == "nimeiya"
@@ -345,7 +349,7 @@ def panel(st: dict, model, selection: dict, picks) -> str:
     <div class="pnb">
     <div class="mix-heading"><h3>{escape(char["name"])}の組み合わせ</h3>
     <span>PvE兼用　{selection["used"]} / {selection["budget"]} 点</span></div>
-    <div class="mix-stig">{chips}</div>
+    <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>
     <p>{REASONS[job]}</p>
 {party}
 {'<div data-conditions></div>' if main else ''}
@@ -366,24 +370,23 @@ def panel(st: dict, model, selection: dict, picks) -> str:
 
 
 def home(states: dict) -> str:
-    links = "".join(
-        f'<a href="#{k}-combo">{escape(st["C"]["name"])} ›</a>'
-        for k, st in states.items() if k != "nimeiya"
-    )
     rows = "".join(
         f'<tr data-fourth-k="{k}"><th scope="row"><a href="#{k}-combo">{escape(states[k]["C"]["name"])}</a></th>'
         '<td>—</td><td>—</td><td>—</td></tr>'
         for k in sorted(states, key=lambda name: name != "nimeiya")
     )
     return f"""
-    <section class="pn mix-home"><div class="pnb">
-    <div class="mix-heading"><h2>ビルド・装備・ペット</h2>
-    <a class="btn" href="#nimeiya-combo">にめいやの組み合わせ ›</a></div>
-    <div class="mix-first"><a href="#tuning">にめいやの装備調律候補<strong data-tu-next>交換候補を見る</strong></a>
-    <a href="#pets-pve">にめいやの理解度厳選・PvE<strong data-pet-next="pve">種族別の目標を見る</strong></a></div>
-    <nav class="mix-links" aria-label="サブキャラの組み合わせ">{links}</nav>
+    <section class="mix-home" aria-labelledby="tool-title">
+    <h2 id="tool-title">育成ツール</h2>
+    <div class="tools">
+    <a class="tool" href="#tuning"><span class="tool-symbol">{icon("gem")}</span>
+    <span>装備調律<small data-tu-next>にめいやの交換候補を見る</small></span>{icon("next")}</a>
+    <a class="tool" href="#pets-pve"><span class="tool-symbol">{icon("paw")}</span>
+    <span>ペット理解度<small data-pet-next="pve">にめいやのPvE目標を見る</small></span>{icon("next")}</a>
     <details id="pet-fourth" class="mix-compare">
-    <summary>特殊④はどちらを残す？　5キャラの火力を比較</summary>
+    <summary class="tool"><span class="tool-symbol">{icon("chart")}</span>
+    <span>火力比較<small>特殊④の増幅と強打を5人で比較</small></span>{icon("down")}</summary>
+    <div class="lab-body">
     <p>現装備と推奨ビルドに、通常4種の④と特殊④を同時に加えます。初期値は英雄上限の例です。手元の数値に替えて比較できます。</p>
     <div class="mix-lab">
     <label>戦闘の目的<select data-fourth-mode><option value="boss">対ボス</option><option value="pve">雑魚狩り</option></select></label>
@@ -398,5 +401,5 @@ def home(states: dict) -> str:
     <p data-fourth-note role="status"></p>
     <button type="button" class="btn" data-fourth-reset>上限の例に戻す</button>
     <a href="#pets-pve">にめいやの種族別目標へ ›</a>
-    </details>
+    </div></details>
     </div></section>"""

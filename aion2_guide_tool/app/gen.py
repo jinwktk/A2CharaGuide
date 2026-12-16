@@ -193,7 +193,7 @@ def change_table(k, pur):
         rows.append(f'<tr><td>素Lv</td><td>未使用</td><td>{spare}点が余る</td><td></td><td></td><td>次の候補: 百裂撃9→10（4点）。それまで温存</td></tr>')
     for s in st['skills']:
         if s['b1'] != s['b0']:
-            rows.append(f'<tr><td>盤面</td><td>{E(s["name"])}</td><td>盤面+{s["b0"]}→+{s["b1"]}（表示{s["d0"]}→{s["d1"]}）</td><td colspan="2">下の盤面表に含む</td><td>{stage_note(s)}</td></tr>')
+            rows.append(f'<tr><td>盤面</td><td>{E(s["name"])}</td><td>盤面+{s["b0"]}→+{s["b1"]}（表示{s["d0"]}→{s["d1"]}）</td><td colspan="2"><a href="#{k}-board">盤面表に含む</a></td><td>{stage_note(s)}</td></tr>')
     for n in sorted(set(C['stig_now']) | set(C['stig_plan'])):
         a = C['stig_now'].get(n, 0); b = C['stig_plan'].get(n, a)
         if a != b:
@@ -202,7 +202,7 @@ def change_table(k, pur):
             rows.append(f'<tr><td>スティグマ</td><td>{E(n)}</td><td>Lv{a}→{b}</td><td>{"戻る "+str(d) if d>0 else ""}</td><td>{"使う "+str(-d) if d<0 else ""}</td><td>{("特化"+"".join(newsp)+"が開く") if newsp else (("特化"+"".join(NUM[i] for i,t in enumerate((5,10,15,20,25)) if a>=t>b)+"が使えなくなる") if b<a and any(a>=t>b for t in (5,10,15,20,25)) else "")}</td></tr>')
     if st['pnow']:
         p = st['pnow']
-        rows.append(f'<tr><td>通常盤</td><td>付け替え</td><td>{len(p["added"])}マス開ける／{len(p["removed"])}マス外す</td><td>戻る {p["rmcost"]}</td><td>使う {p["addcost"]}</td><td>下の「ディーヴァニオン」参照</td></tr>')
+        rows.append(f'<tr><td>通常盤</td><td>付け替え</td><td>{len(p["added"])}マス開ける／{len(p["removed"])}マス外す</td><td>戻る {p["rmcost"]}</td><td>使う {p["addcost"]}</td><td><a href="#{k}-board">ディーヴァニオンの手順を見る</a></td></tr>')
     eq_now = sorted(C['stig_now']); eq_new = sorted(C['equip'][pur])
     if eq_now != eq_new:
         rows.append(f'<tr><td>装着</td><td>スティグマ</td><td>外す: {E("、".join(sorted(set(eq_now)-set(eq_new))) or "なし")}／付ける: {E("、".join(sorted(set(eq_new)-set(eq_now))) or "なし")}</td><td></td><td></td><td>点数は上の行に含む</td></tr>')

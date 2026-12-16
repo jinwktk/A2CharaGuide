@@ -2,41 +2,46 @@
 # 育成プラン（次にやること）: キャラページの先頭に出す欄。
 # 「更新」で公式データを取り直し、ゲーム内の未割り当てポイント（公式データに出ない）を入力すると、
 # その分で開けるマス・上げるスキル・スティグマの配分を、調整タブと同じ火力計算で出す。
-import html, json, os
+import html
+import json
+from pathlib import Path
 
 FT = '2026-11-28 20:31'   # planner.py が書き出し時に実際の取得日時へ置き換える
 
 
 def panel(k: str, name: str) -> str:
     e = html.escape
-    ft = (json.load(open('fetched.json', encoding='utf-8')) if os.path.exists('fetched.json') else {}).get(k)   # キャラごとの取得日時
-    FT = ft or globals()['FT']
+    fetched = Path('fetched.json')
+    times = json.loads(fetched.read_text(encoding='utf-8')) if fetched.exists() else {}
+    fetched_at = e(times.get(k) or FT)
     return (
-        f'<section class="pn gp" data-k="{e(k)}" data-ft="{FT}"><h3 class="pnh">育成プラン（次にやること）</h3><div class="pnb">'
-        f'<div class="gph"><span>キャラクター情報の読み込み: <b data-gp="ago">—</b> <span class="mut">（{FT} 日本時間）</span></span>'
+        f'<section class="pn gp" id="{e(k)}-grow" data-k="{e(k)}" data-ft="{fetched_at}"><h3 class="pnh">育成プラン</h3><div class="pnb">'
+        f'<div class="gph"><span>データ取得 <b data-gp="ago">—</b> <span class="mut">（{fetched_at} 日本時間）</span></span>'
         f'<button type="button" class="btn" data-gp="upd" aria-label="{e(name)}の公式データを更新">更新</button></div>'
         '<p class="note gpm" data-gp="umsg" role="status" aria-live="polite"></p>'
-        '<p class="note">公式のキャラクター情報には、未割り当てのポイントと選んだ特化が出ません。ゲーム内の余りを下に入力すると、その分でのおすすめが出ます（この端末に記憶）。'
-        '選んだ特化は下の「スキル」欄のチェックで管理します。</p>'
+        '<p class="note">ゲーム内の未割り当てポイントを入力すると、次に上げるスキルや開けるマスが分かります。入力値は次のデータ取得までこの端末に保存します。選んだ特化は「スキル」欄でチェックしてください。</p>'
         '<div class="gpi">'
-        '<label>未割り当てのディーヴァニオン ポイント<span class="mut">通常盤の結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="dv"></label>'
-        '<label>未割り当てのスキル ポイント<span class="mut">スキル結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="sk"></label>'
-        '<label>未割り当てのスティグマ ポイント<span class="mut">スティグマの点</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="st"></label>'
+        '<label>ディーヴァニオン<span class="mut">通常盤の結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="dv"></label>'
+        '<label>スキル<span class="mut">スキル結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="sk"></label>'
+        '<label>スティグマ<span class="mut">スティグマポイント</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="st"></label>'
         '</div><div class="gpo" data-gp="out"><p class="note">計算しています…</p></div></div></section>')
 
 
 CSS = ('<style>.gph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem}'
        '.gpm:empty{display:none}'
        '.gpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}'
-       '.gpi label{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0b1323;font-size:.86rem;font-weight:700;min-width:0}'
+       '.gpi label{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--hd);font-size:.86rem;font-weight:700;min-width:0}'
        '.gpi label .mut{font-size:.72rem;font-weight:400}'
-       '.gpi input{margin-top:4px;width:100%;box-sizing:border-box;background:#060b16;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:1rem}'
-       '.gpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}'
-       '.gpc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0b1323;min-width:0}'
+       '.gpi input{margin-top:6px;width:100%;box-sizing:border-box;background:var(--card);color:inherit;border:1px solid #434c64;border-radius:8px;padding:8px 10px;font-size:1rem}'
+       '.gpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}'
+       '.gpc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--hd);min-width:0}'
        '.gpc h5{margin:0 0 6px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}'
        '.gpc h5 .g{font-size:.76rem;font-weight:800;color:var(--add)}.gpc h5 .z{font-size:.76rem;font-weight:400;color:var(--mut)}'
-       '.gpc ol,.gpc ul{margin:0;padding-left:1.3em;display:grid;gap:3px;font-size:.86rem}.gpc p{margin:6px 0 0;font-size:.8rem;color:var(--mut)}'
-       '.gpc li small{color:var(--mut)}.gpc a{font-weight:700}</style>')
+       '.gpc ol,.gpc ul{margin:0;padding-left:1.3em;display:grid;gap:3px;font-size:.86rem}.gpc p{margin:6px 0 0;font-size:.86rem;color:var(--mut)}'
+       '.gpc li small{color:var(--mut)}.gpc a{font-weight:700}'
+       '@media(max-width:640px){.gph .mut{display:block;font-size:.75rem}'
+       '.gpi{grid-template-columns:1fr}.gpi label{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem;align-items:center;padding:9px 12px}'
+       '.gpi label .mut{grid-row:2}.gpi input{grid-row:1/3;grid-column:2;margin:0}}</style>')
 
 JS = r'''<script>
 (function(){
@@ -52,7 +57,10 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
   // 更新: ホームの「今すぐ更新」と同じ処理を呼び、進行状況をここにも写す
   const ub=document.getElementById('updBtn'),um=document.getElementById('updMsg');
   if(ub&&um){q('upd').addEventListener('click',()=>window.A2Update?window.A2Update(k):ub.click());   // 手元ではこのキャラだけ、公開ページでは全キャラ
-    new MutationObserver(()=>{q('umsg').textContent=um.textContent;q('upd').disabled=ub.disabled}).observe(um,{childList:true,characterData:true,subtree:true})}
+    const sync=()=>{q('umsg').textContent=um.textContent;q('upd').disabled=ub.disabled};
+    const observer=new MutationObserver(sync);
+    observer.observe(um,{childList:true,characterData:true,subtree:true});
+    observer.observe(ub,{attributes:true,attributeFilter:['disabled']});sync()}
   else q('upd').hidden=true;
   if(!api){out.innerHTML='<p class="note">このキャラクターは計算の準備ができていません。</p>';return}
   const a=api(),C=a.C,BD=a.BD,bl=a.gBoards('normal'),KEY='aion2guide:v1:'+k+':grow';
@@ -100,16 +108,16 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     // 特化
     const c=chk();
     if(c)o+=card('特化とスキルLv',c.n?'<span class="g">未チェック '+c.n+' 件</span>':'<span class="z">すべてチェック済み</span>',
-      '<p>今の表示Lvで選べる特化を、スキルごとに出しています。ゲームで選んだものにチェックを入れてください。</p><p><a href="#'+k+'-boss">スキル欄を開く</a></p>');
+      '<p>今の表示Lvで選べる特化を、スキルごとに出しています。ゲームで選んだものにチェックを入れてください。</p><p><a href="#'+k+'-boss-skills">スキル欄を開く</a></p>');
     out.innerHTML=o}
   let t=null,seen=false;const kick=()=>{clearTimeout(t);t=setTimeout(render,120)};
   root.addEventListener('input',e=>{const f=e.target.dataset.gp;if(!(f in V))return;V[f]=Math.max(0,Math.min(999,Math.floor(+e.target.value||0)));
     try{localStorage.setItem(KEY,JSON.stringify(Object.assign({ft:root.dataset.ft},V)))}catch(x){}kick()});
+  root.addEventListener('change',e=>{const f=e.target.dataset.gp;if(f in V)e.target.value=V[f]});
   document.addEventListener('change',e=>{if(seen&&e.target.matches&&e.target.matches('.skills input[data-c]'))kick()});
   document.addEventListener('click',e=>{if(seen&&e.target.closest&&e.target.closest('.skills button[data-x]'))kick()});
-  // 重い計算なので、この欄が画面に出た時に初めて計算する
-  const go=()=>{if(!seen&&root.offsetParent){seen=true;kick()}};go();window.addEventListener('hashchange',()=>setTimeout(go,60));
-  new IntersectionObserver((es,ob)=>{if(es.some(x=>x.isIntersecting)){ob.disconnect();go()}}).observe(root);
+  // 初めて開いたキャラだけ計算し、ページ内リンクの移動前に欄の高さを確定する。
+  root.closest('.char').addEventListener('a2show',()=>{seen=true;render()},{once:true});
 });
 })();
 </script>'''

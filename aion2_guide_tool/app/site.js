@@ -1,0 +1,215 @@
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const views = [...document.querySelectorAll('.view')];
+  const menu = document.querySelector('.switch');
+  const presets = ['boss', 'pvp', 'edit'];
+  const read = key => {
+    try { return JSON.parse(localStorage.getItem('aion2guide:v1:' + key)); }
+    catch { return null; }
+  };
+  const write = (key, value) => {
+    try {
+      localStorage.setItem('aion2guide:v1:' + key, JSON.stringify(value));
+      return true;
+    } catch { return false; }
+  };
+
+  function current(link, selected) {
+    if (link.hasAttribute('aria-current') === selected) return;
+    if (selected) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+
+  function setTab(article, tab) {
+    for (const panel of article.querySelectorAll('.preset')) {
+      panel.classList.toggle('on', panel.dataset.tab === tab);
+    }
+    for (const link of article.querySelectorAll('.ptab')) current(link, link.dataset.tab === tab);
+    write(article.id + ':tab', tab);
+  }
+
+  // 長いキャラクター詳細では、スクロール中も現在位置を示す。
+  let jump, sections = [];
+  function markSection() {
+    if (!jump) return;
+    const edge = jump.getBoundingClientRect().bottom + 42;
+    let active = sections[0];
+    for (const item of sections) {
+      if (item.target.getBoundingClientRect().top <= edge) active = item;
+    }
+    for (const item of sections) current(item.link, item === active);
+  }
+  let frame;
+  function scheduleMark() {
+    if (!jump || frame) return;
+    frame = requestAnimationFrame(() => { frame = null; markSection(); });
+  }
+  window.addEventListener('scroll', scheduleMark, {passive: true});
+  window.addEventListener('resize', scheduleMark);
+
+  function route() {
+    let hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); }
+    catch { /* 読み取れないリンクはホームへ */ }
+    const target = byId(hash);
+    const view = target?.closest('.view') || byId('top');
+    for (const item of views) item.classList.toggle('on', item === view);
+    for (const link of document.querySelectorAll('.gnav a')) current(link, link.dataset.v === view.id);
+    menu.open = false;
+    const who = menu.querySelector('a[aria-current] b')?.textContent || '';
+    const label = menu.querySelector('.switch-now');
+    label.textContent = who;
+    label.dataset.portrait = who ? view.id : '';
+    menu.querySelector('summary').setAttribute('aria-label', who ? 'キャラクターを切り替える（' + who + '）' : 'キャラクター');
+    let destination = target?.closest('.view') ? target : view;
+    if (view.classList.contains('char')) {
+      const tab = target.closest('.preset')?.dataset.tab;
+      const active = view.querySelector('.preset.on')?.dataset.tab;
+      const stored = active || read(view.id + ':tab');
+      setTab(view, presets.includes(tab) ? tab : presets.includes(stored) ? stored : 'boss');
+      view.dispatchEvent(new Event('a2show'));
+      if (target.matches('.preset')) destination = byId(view.id + '-tabs');
+    }
+    if (view.id === 'pets') destination = view;
+    if (destination.tagName === 'DETAILS') destination.open = true;
+    jump = view.querySelector('.jump');
+    sections = jump ? [...jump.querySelectorAll('a:not(.return)')].map(link => {
+      const panel = byId(link.hash.slice(1));
+      link.removeAttribute('aria-current');
+      if (panel.classList.contains('preset') && !panel.classList.contains('on')) return null;
+      return {link, target: panel.classList.contains('preset') ? byId(view.id + '-tabs') : panel};
+    }).filter(Boolean) : [];
+    function position() {
+      if (destination === view) window.scrollTo(0, 0);
+      else destination.scrollIntoView({block: 'start'});
+      markSection();
+    }
+    if (hash && destination !== document.activeElement) {
+      destination.tabIndex = -1;
+      destination.focus({preventScroll: true});
+    }
+    position();
+    // 直接開いたとき、ブラウザ既定の移動の後にもタブなどの見出しを表示する。
+    if (document.readyState === 'loading' && target && destination !== target) {
+      const initial = location.hash;
+      window.addEventListener('load', () => requestAnimationFrame(() => {
+        if (location.hash === initial) position();
+      }), {once: true});
+    }
+  }
+  window.addEventListener('hashchange', route);
+  document.addEventListener('click', event => {
+    if (!menu.contains(event.target)) menu.open = false;
+    const link = event.target.closest('a[href^="#"]');
+    if (link && link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      route();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  menu.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  });
+
+  const roster = document.querySelector('.bcs');
+  const filter = byId('jobFilter');
+  const layouts = document.querySelectorAll('[data-layout]');
+  const narrow = window.matchMedia('(max-width: 760px)');
+  let layout = read('layout');
+  function setLayout() {
+    const choice = ['grid', 'list'].includes(layout) ? layout : narrow.matches ? 'list' : 'grid';
+    roster.classList.toggle('as-list', choice === 'list');
+    for (const button of layouts) button.setAttribute('aria-pressed', String(button.dataset.layout === choice));
+  }
+  for (const button of layouts) {
+    button.addEventListener('click', () => {
+      layout = button.dataset.layout;
+      write('layout', layout);
+      setLayout();
+    });
+  }
+  narrow.addEventListener('change', setLayout);
+  setLayout();
+  function filterCards() {
+    for (const card of roster.children) card.hidden = !!filter.value && filter.value !== card.dataset.cls;
+    byId('shown').textContent = roster.querySelectorAll('.bc:not([hidden])').length;
+  }
+  filter.addEventListener('change', filterCards);
+  window.addEventListener('pageshow', filterCards);
+
+  // チェックはキャラクター・プリセット別に従来のキーで読み書きする。
+  for (const box of document.querySelectorAll('.skills[data-key]')) {
+    const key = box.dataset.key.slice('aion2guide:v1:'.length);
+    const inputs = [...box.querySelectorAll('input[data-c]')];
+    const pending = box.querySelector('.pend');
+    const saved = read(key);
+    const selected = new Set(Array.isArray(saved) ? saved : []);
+    function paint(save) {
+      for (const input of inputs) input.checked = selected.has(input.dataset.c);
+      for (const card of box.querySelectorAll('.sk')) {
+        card.classList.toggle('done', !card.querySelector('input[data-c]:not(:checked)'));
+      }
+      const count = inputs.filter(input => !input.checked).length;
+      pending.textContent = count ? '未適用 ' + count + '件' : '✓ すべて適用済み';
+      pending.classList.toggle('ok', !count);
+      if (save && !write(key, [...selected])) pending.textContent += '（この環境では保存できません）';
+    }
+    box.addEventListener('change', event => {
+      const input = event.target.closest('input[data-c]');
+      if (!input) return;
+      if (input.checked) selected.add(input.dataset.c);
+      else selected.delete(input.dataset.c);
+      paint(true);
+    });
+    box.addEventListener('click', event => {
+      const button = event.target.closest('button[data-x]');
+      if (!button) return;
+      if (button.dataset.x === 'all') inputs.forEach(input => selected.add(input.dataset.c));
+      else selected.clear();
+      paint(true);
+    });
+    paint(false);
+  }
+
+  // 2列目に移る比較パネルが画面の下に隠れないようにする。
+  const comparison = byId('pet-fourth');
+  comparison.addEventListener('toggle', () => {
+    if (comparison.open && comparison.getBoundingClientRect().top > window.innerHeight / 2) {
+      comparison.scrollIntoView({block: 'start'});
+    }
+  });
+
+  // 閲覧用の盤でも、ホバーできない端末から位置・効果を確認できるようにする。
+  for (const board of document.querySelectorAll('.boards svg.board')) {
+    const info = document.createElement('output');
+    board.after(info);
+    board.tabIndex = 0;
+    board.setAttribute('aria-label', board.getAttribute('aria-label') + 'の盤面。左右キーでマスの詳細を確認');
+    let selected;
+    function inspect(cell) {
+      if (!cell) return;
+      selected?.classList.remove('inspected');
+      selected = cell;
+      cell.classList.add('inspected');
+      info.textContent = cell.querySelector('title').textContent;
+      info.scrollIntoView({block: 'nearest'});
+    }
+    board.addEventListener('click', event => inspect(event.target.closest('g')));
+    board.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const cells = [...board.querySelectorAll('g')];
+      const next = event.key === 'ArrowRight';
+      const index = selected ? cells.indexOf(selected) + (next ? 1 : -1) : next ? 0 : cells.length - 1;
+      inspect(cells[index]);
+    });
+  }
+
+  route();
+})();

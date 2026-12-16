@@ -1,13 +1,21 @@
 # -*- coding: utf-8 -*-
 # 調整タブの作り直し: 線でつながった盤面（クリックで開閉・自動で道をつなぐ）＋スティグマのスライダー＋火力計算
-import json, re, sys
+import importlib.util
+import json
+import os
+import re
+import sys
 sys.path.insert(0, '.')
-import research_patch as RP, gdata
-import importlib.util, os
-_spec = importlib.util.spec_from_file_location('guide_site', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site.py'))
-SITE = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SITE)
+import research_patch as RP
+import gdata
 import stats as ST
-from gen import STATE, E, chk, CHECKS, PURP
+from gen import STATE, chk, CHECKS
+
+_spec = importlib.util.spec_from_file_location('guide_site', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site.py'))
+if _spec is None or _spec.loader is None:
+    raise ImportError('ガイドの site.py を読み込めません')
+SITE = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SITE)
 ED = SITE.ED
 
 FORMULA = json.load(open('formula.json', encoding='utf-8')) if os.path.exists('formula.json') else {}
@@ -69,66 +77,59 @@ ED.build_data = build_data
 
 CSS = r'''
 /* ===== 調整タブ（作り直し） ===== */
-.pl{display:grid;gap:12px}
-.pl .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.pl .card>h4{margin:0;padding:10px 14px;background:var(--hd);border-bottom:1px solid var(--line);font-size:.95rem;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.pl .card>div.bd{padding:12px 14px}
-.pl button{font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;border:1px solid #334155;background:#1e293b;color:#e5e7eb;border-radius:6px;padding:6px 10px}
-.pl button:hover:not(:disabled){background:#273449}.pl button:disabled{opacity:.35;cursor:not-allowed}
-.pl .sp{margin-left:auto}.pl .mut{color:var(--mut)}.pl .saved{font-size:.74rem;color:var(--mut);font-weight:400}
+.pl{display:grid;gap:16px;min-width:0;color:var(--fg)}
+.pl .card{min-width:0;background:color-mix(in srgb,var(--card) 96%,#fff 4%);border:1px solid var(--line);border-radius:16px;overflow:clip;box-shadow:0 16px 36px rgba(0,0,0,.15)}
+.pl .card>h4{margin:0;padding:13px 16px;background:var(--hd);border-bottom:1px solid var(--line);font-size:1rem;color:var(--fg);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;line-height:1.45}
+.pl .card>div.bd{min-width:0;padding:16px}
+.pl button{min-height:40px;font:inherit;font-size:.84rem;font-weight:800;line-height:1.2;cursor:pointer;border:1px solid var(--line);background:var(--op);color:var(--fg);border-radius:10px;padding:8px 12px;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.pl button:hover:not(:disabled){background:#30384d;border-color:#59647e}.pl button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.pl button:disabled{opacity:.38;cursor:not-allowed}
+.pl .sp{margin-left:auto}.pl .mut{color:var(--mut)}.pl .saved{font-size:.75rem;color:var(--mut);font-weight:600}
 /* 火力 */
-.dps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.dps .kp{background:#0b1323;border:1px solid var(--line);border-radius:8px;padding:8px 12px}.dps .kp small{display:block;color:var(--mut);font-size:.72rem}
-.dps .kp b{font-size:1.25rem;color:#fff}.dps .kp.main b{font-size:1.6rem}.up{color:var(--add)!important}.dn{color:var(--rm)!important}
-.seg2{display:inline-flex;border:1px solid #334155;border-radius:8px;overflow:hidden}.seg2 button{border:0;border-radius:0;background:#0b1323}.seg2 button.on{background:var(--org);color:#fff}
-.inp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 10px;margin-top:8px}
-.inp label{display:flex;flex-direction:column;font-size:.74rem;color:var(--mut);gap:2px}
-.inp input{font:inherit;font-size:.9rem;background:#060b16;border:1px solid #334155;border-radius:6px;color:#fff;padding:5px 8px;width:100%}
-.inp label.est input{border-color:#a16207}.pl details>summary{cursor:pointer;font-weight:800;margin-top:10px}
-.skt{min-width:0}.sbar{display:inline-block;width:90px;height:8px;border-radius:99px;background:#1e293b;margin-right:8px;vertical-align:middle;overflow:hidden}.sbar i{display:block;height:100%;background:var(--amb)}.brk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;font-size:.82rem;margin-top:8px}.brk span b{color:#fff}
+.pl .dps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.pl .dps .kp{min-width:0;background:var(--hd);border:1px solid var(--line);border-radius:12px;padding:11px 13px}.pl .dps .kp small{display:block;color:var(--mut);font-size:.74rem;line-height:1.45}
+.pl .dps .kp b{font-size:1.3rem;color:var(--fg);font-variant-numeric:tabular-nums}.pl .dps .kp.main{border-color:color-mix(in srgb,var(--acc) 52%,var(--line))}.pl .dps .kp.main b{font-size:1.7rem;color:#d8d3ff}.pl .up{color:var(--add)!important}.pl .dn{color:var(--rm)!important}
+.pl .seg2{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}.pl .seg2 button{min-height:36px;border:0;border-radius:0;background:var(--hd);padding:7px 10px}.pl .seg2 button.on{background:#302d4b;color:#dedaff;box-shadow:inset 0 0 0 1px #696293}
+.pl .inp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px 12px;margin-top:12px}
+.pl .inp label{display:flex;min-width:0;flex-direction:column;font-size:.76rem;color:var(--mut);gap:5px}
+.pl .inp input{box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:.92rem;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:8px 10px}
+.pl .inp input:focus{border-color:var(--acc);outline:1px solid var(--acc)}.pl .inp label.est input{border-color:#9a6a37}.pl details>summary{cursor:pointer;font-weight:800;margin-top:12px;color:var(--fg)}
+.pl .skt{min-width:0}.skt .compact{display:none}.pl .sbar{display:inline-block;width:90px;height:8px;border-radius:99px;background:var(--op);margin-right:8px;vertical-align:middle;overflow:hidden}.pl .sbar i{display:block;height:100%;background:var(--amb)}.pl .brk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 16px;font-size:.84rem;margin-top:10px}.pl .brk span b{color:var(--fg)}
 /* 盤面 */
-.btab{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.btab button{flex:0 0 auto;text-align:left;background:#0b1323;padding:6px 12px;line-height:1.25}.btab button small{display:block;font-weight:700;color:var(--mut);font-size:.7rem}
-.btab button.on{background:#172238;border-color:var(--amb);box-shadow:inset 0 -2px 0 var(--amb)}.btab .gsep{flex:0 0 1px;background:var(--line);margin:0 2px}
-.adv{background:#0b1323;border:1px solid #a16207;border-radius:8px;padding:8px 12px;margin:8px 0}.adv h5{margin:0 0 4px;font-size:.9rem;color:#fff}.adv h5 span{font-weight:700;margin-left:6px}.advl{margin:4px 0;padding-left:1.4em;font-size:.84rem;display:grid;gap:3px}.advl b{color:#fff}.adv .note{margin:4px 0}.adv button{margin-top:4px}.numb input[data-rest]{width:56px}.slb{background:#0b1323;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.slr{display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap}.slr>b{min-width:120px;font-size:.84rem;color:#fff}.slr input[type=range]{flex:1 1 160px;min-width:120px;accent-color:#f59e0b}.slr button{width:34px;height:32px;padding:0;font-size:1.1rem}.slv{min-width:86px;text-align:right;font-size:.86rem}.slv b{color:#fbbf24;font-size:1rem}.slb .note{margin:4px 0 0}@media(max-width:640px){.slr>b{flex:1 1 100%;min-width:0}.slr input[type=range]{flex:1 1 0;min-width:0}.slv{flex:1 1 100%;text-align:left;min-width:0}}.bud{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0;font-size:.86rem}
-.bud .bar{flex:1 1 180px;height:8px;border-radius:99px;background:#1e293b;overflow:hidden;min-width:120px}.bud .bar i{display:block;height:100%;background:var(--amb)}.bud .bar.over i{background:var(--rm)}
-.numb{display:inline-flex;align-items:center;border:1px solid #334155;border-radius:8px;overflow:hidden;background:#0b1323}
-.numb button{border:0;border-radius:0;width:34px;height:32px;padding:0;font-size:1.1rem;background:#0b1323}.numb input{width:64px;text-align:center;border:0;background:transparent;color:#fff;font:inherit;font-weight:800}
-.bgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:12px;align-items:start}
-@media(max-width:820px){.bgrid{grid-template-columns:1fr}}
-.gb{position:relative;width:100%;background:radial-gradient(circle at 50% 50%,#16213a 0,#060b16 70%);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:manipulation}
-.gb svg.ln{position:absolute;inset:0;width:100%;height:100%}
-.gb svg.ln line{stroke:#2a3650;stroke-width:.9}.gb svg.ln line.on{stroke:#f5c56b;stroke-width:2.4;stroke-linecap:round}
-.gb svg.ln line.add{stroke:#60a5fa;stroke-width:2.4;stroke-linecap:round}
-.nd{position:absolute;transform:translate(-50%,-50%);padding:0!important;border:0!important;background:none!important;border-radius:6px;line-height:0;width:var(--s);height:var(--s);--s:5.2%}
-.nd svg{width:100%;height:100%;display:block;border-radius:5px}
-.nd.cl svg,.nd.cl .ico{filter:brightness(.62) saturate(.7)}.nd:hover svg,.nd:hover .ico{filter:brightness(1.25)}
-.nd.sk{--s:7.4%}.nd .ico.img{width:100%;height:100%;border-radius:6px;box-shadow:0 0 0 2px #475569;display:block}
-.nd.sk.gR .ico.img{box-shadow:0 0 0 2px #22c55e}.nd.sk.gL .ico.img{box-shadow:0 0 0 2px #3b82f6}
-.nd.op svg,.nd.op .ico.img{box-shadow:0 0 0 2px var(--amb),0 0 8px rgba(245,165,36,.55)}
-.nd.ad svg,.nd.ad .ico.img{box-shadow:0 0 0 2.5px #60a5fa,0 0 10px rgba(96,165,250,.7)}
-.nd.rm svg,.nd.rm .ico.img{box-shadow:0 0 0 2px var(--rm);filter:brightness(.5)}
-.nd.st{--s:8.5%;pointer-events:none}.nd.hl svg,.nd.hl .ico.img{outline:2px solid #fff;outline-offset:2px}
-.nd.path svg,.nd.path .ico.img{box-shadow:0 0 0 2px #93c5fd}
-.tip{min-height:64px;background:#060b16;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.86rem}
-.tip b{color:#fff}.tip .g{font-weight:800}.tip .gN{color:#f1f5f9}.tip .gR{color:#34d399}.tip .gL{color:#60a5fa}.tip .gU{color:#fb923c}
-.msg{font-size:.82rem;margin:6px 0;min-height:1.2em}.msg.err{color:var(--rm)}.msg.ok{color:var(--add)}
-.sug{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
-.sug li{display:flex;gap:8px;align-items:center;background:#060b16;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.8rem;cursor:pointer}
-.sug li:hover{border-color:var(--amb)}.sug li b{color:var(--add);white-space:nowrap}.sug li span{flex:1}.sug li small{color:var(--mut);white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chp{display:inline-flex;align-items:center;gap:6px;background:#060b16;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 2px;font-size:.78rem}
-.chp .ico.img{width:22px;height:22px;border-radius:50%}.chp.chg{border-color:#60a5fa}.chp b{color:#fff}
-.diff{list-style:none;margin:6px 0 0;padding:0;font-size:.8rem;display:grid;gap:3px;max-height:220px;overflow:auto}
-.diff li{padding:3px 8px;border-radius:6px;background:#060b16;border:1px solid var(--line)}
-.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--mut);margin-top:8px}
+.pl .btab{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;padding:2px 0 7px;scrollbar-width:thin}
+.pl .btab button{flex:0 0 auto;text-align:left;background:var(--hd);padding:8px 13px;line-height:1.25}.pl .btab button small{display:block;font-weight:700;color:var(--mut);font-size:.71rem}
+.pl .btab button.on{background:#302d4b;border-color:#696293;color:#dedaff;box-shadow:inset 0 -2px 0 var(--acc)}.pl .btab .gsep{flex:0 0 1px;background:var(--line);margin:0 2px}
+.pl .adv{background:var(--hd);border:1px solid #785b36;border-radius:12px;padding:11px 13px;margin:10px 0}.pl .adv h5{margin:0 0 5px;font-size:.92rem;color:var(--fg)}.pl .adv h5 span{font-weight:700;margin-left:6px}.pl .advl{margin:5px 0;padding-left:1.4em;font-size:.85rem;display:grid;gap:4px}.pl .advl b{color:var(--fg)}.pl .adv .note{margin:5px 0}.pl .adv button{margin-top:5px}.pl .numb input[data-rest]{width:56px}
+.pl .slb{background:var(--hd);border:1px solid var(--line);border-radius:12px;padding:10px 13px;margin:10px 0}.pl .slr{display:flex;align-items:center;gap:9px;margin:6px 0;flex-wrap:wrap}.pl .slr>b{min-width:125px;font-size:.85rem;color:var(--fg)}.pl .slr input[type=range]{flex:1 1 170px;min-width:120px;accent-color:var(--acc)}.pl .slr button{width:40px;height:40px;padding:0;font-size:1.1rem}.pl .slv{min-width:90px;text-align:right;font-size:.86rem}.pl .slv b{color:var(--amb);font-size:1rem}.pl .slb .note{margin:5px 0 0}
+.pl .bud{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center;margin:12px 0;font-size:.86rem}.pl .bud .bar{flex:1 1 180px;height:8px;border-radius:99px;background:var(--op);overflow:hidden;min-width:120px}.pl .bud .bar i{display:block;height:100%;background:var(--amb)}.pl .bud .bar.over i{background:var(--rm)}
+.pl .numb{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--hd)}.pl .numb button{border:0;border-radius:0;width:40px;height:40px;padding:0;font-size:1.1rem;background:var(--hd)}.pl .numb input{width:64px;text-align:center;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:800}
+.pl .bgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;align-items:start;min-width:0}.pl .bgrid>div{min-width:0}
+.pl .gb{position:relative;width:100%;background:radial-gradient(circle at 50% 50%,#19223a 0,var(--bg) 72%);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:manipulation}
+.pl .gb svg.ln{position:absolute;inset:0;width:100%;height:100%}.pl .gb svg.ln line{stroke:#35405a;stroke-width:.9}.pl .gb svg.ln line.on{stroke:#f5c56b;stroke-width:2.4;stroke-linecap:round}.pl .gb svg.ln line.add{stroke:#60a5fa;stroke-width:2.4;stroke-linecap:round}
+.pl .nd{position:absolute;transform:translate(-50%,-50%);min-height:0;padding:0!important;border:0!important;background:none!important;border-radius:6px;line-height:0;width:var(--s);height:var(--s);--s:5.2%;box-shadow:none}
+.pl .nd svg{width:100%;height:100%;display:block;border-radius:5px}.pl .nd.cl svg,.pl .nd.cl .ico{filter:brightness(.62) saturate(.7)}.pl .nd:hover svg,.pl .nd:hover .ico{filter:brightness(1.25)}
+.pl .nd.sk{--s:7.4%;opacity:1}.pl .nd .ico.img{width:100%;height:100%;border-radius:6px;box-shadow:0 0 0 2px #475569;display:block}.pl .nd.sk.gR .ico.img{box-shadow:0 0 0 2px #22c55e}.pl .nd.sk.gL .ico.img{box-shadow:0 0 0 2px #3b82f6}
+.pl .nd.op svg,.pl .nd.op .ico.img{box-shadow:0 0 0 2px var(--amb),0 0 8px rgba(244,194,124,.46)}.pl .nd.ad svg,.pl .nd.ad .ico.img{box-shadow:0 0 0 2.5px #60a5fa,0 0 10px rgba(96,165,250,.7)}.pl .nd.rm svg,.pl .nd.rm .ico.img{box-shadow:0 0 0 2px var(--rm);filter:brightness(.5)}.pl .nd.st{--s:8.5%;pointer-events:none}.pl .nd.hl svg,.pl .nd.hl .ico.img{outline:2px solid #fff;outline-offset:2px}.pl .nd.path svg,.pl .nd.path .ico.img{box-shadow:0 0 0 2px #93c5fd}
+.pl .tip{min-height:72px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:.86rem}.pl .tip b{color:var(--fg)}.pl .tip .g{font-weight:800}.pl .tip .gN{color:#f1f5f9}.pl .tip .gR{color:#34d399}.pl .tip .gL{color:#60a5fa}.pl .tip .gU{color:#fb923c}
+.pl .msg{font-size:.82rem;margin:7px 0;min-height:1.2em}.pl .msg.err{color:var(--rm)}.pl .msg.ok{color:var(--add)}
+.pl .sug{list-style:none;margin:7px 0 0;padding:0;display:grid;gap:5px}.pl .sug li{display:flex;min-width:0;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.81rem;cursor:pointer}.pl .sug li:hover{border-color:var(--amb)}.pl .sug li b{color:var(--add);white-space:nowrap}.pl .sug li span{flex:1;min-width:0}.pl .sug li small{color:var(--mut);white-space:nowrap}
+.pl .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}.pl .chp{display:inline-flex;max-width:100%;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-size:.79rem}.pl .chp .ico.img{width:24px;height:24px;border-radius:50%;flex:none}.pl .chp.chg{border-color:#60a5fa}.pl .chp b{color:var(--fg)}
+.pl .diff{list-style:none;margin:7px 0 0;padding:0;font-size:.81rem;display:grid;gap:4px;max-height:240px;overflow:auto}.pl .diff li{padding:5px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}.pl .lgd{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:.77rem;color:var(--mut);margin-top:9px}
 /* スティグマ */
-.sgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.sg{border:1px solid var(--line)}.sg.chg{border-color:#a16207}.sg.off .sgh,.sg.off .sgd,.sg.off .sgsp{opacity:.6}
-.sg .row{display:flex;align-items:center;gap:8px;margin-top:10px}.sg input[type=range]{flex:1;accent-color:#f59e0b;min-width:0}
-.sg .row button{width:34px;height:32px;padding:0;font-size:1.1rem}
-.sg .ticks{display:flex;justify-content:space-between;font-size:.66rem;color:var(--mut);margin:0 42px}
-.sg .nx{font-size:.74rem;color:var(--mut);margin-top:4px}
+.pl .sgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:11px;min-width:0}.pl .sg{min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--hd);padding:12px}.pl .sg.chg{border-color:#8c693d}.pl .sg.off .sgh,.pl .sg.off .sgd,.pl .sg.off .sgsp{opacity:.6}
+.pl .sg .row{display:flex;align-items:center;gap:8px;margin-top:11px}.pl .sg input[type=range]{flex:1;accent-color:var(--acc);min-width:0}.pl .sg .row button{width:40px;height:40px;padding:0;font-size:1.1rem}.pl .sg .ticks{display:flex;justify-content:space-between;font-size:.68rem;color:var(--mut);margin:0 46px}.pl .sg .nx{font-size:.75rem;color:var(--mut);margin-top:5px}
+@media(max-width:820px){.pl .bgrid{grid-template-columns:1fr}.pl .card>h4 .seg2{order:3;flex:1 1 100%}}
+@media(max-width:640px){.pl{gap:12px}.pl .card{border-radius:14px}.pl .card>h4{padding:11px 12px}.pl .card>div.bd{padding:12px}.pl .sp{margin-left:0}.pl .seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.pl .seg2 button{white-space:normal}.pl .slr>b{flex:1 1 100%;min-width:0}.pl .slr input[type=range]{flex:1 1 0;min-width:0}.pl .slv{flex:1 1 100%;text-align:left;min-width:0}.pl .sug li{align-items:flex-start;flex-wrap:wrap}.pl .sug li span{flex-basis:calc(100% - 70px)}.pl .sug li small{white-space:normal}.pl .sg .ticks{margin:0 43px}.pl .inp input{font-size:16px}}
+@media(max-width:640px){
+  .pl .skt{table-layout:fixed;font-size:.8rem}
+  .pl .skt :is(td,th){padding:8px 5px;white-space:normal;vertical-align:middle}
+  .pl .skt th{font-size:.77rem}.pl .skt th:first-child{width:37%}.pl .skt th:nth-child(2){width:14%}
+  .pl .skt th:nth-child(3){width:27%}.pl .skt th:nth-child(2){text-align:center}
+  .pl .skt tr>:nth-child(n+3){text-align:right}
+  .pl .skt .long{display:none}.pl .skt .compact{display:inline}
+  .pl .skt .sbar{display:block;width:100%;height:5px;margin:0 0 4px}
+  .pl .skt .mut{display:block}
+}
+@media(max-width:360px){.pl .card>div.bd{padding:10px}.pl .seg2{grid-template-columns:1fr}.pl .numb input{width:54px}.pl .sg{padding:10px}.pl .sg .row{gap:5px}.pl .sg .ticks{margin:0 41px}}
 '''
 
 JS = r'''
@@ -402,7 +403,7 @@ document.querySelectorAll('.ed').forEach(root=>{
   const pct=(a,b)=>{const d=(a/b-1)*100;return `<span class="${d>0.004?'up':d<-0.004?'dn':''}">${d>=0?'+':''}${d.toFixed(2)}%</span>`};
   function dpsHTML(){
     const c0=calc(boardStats(curOf),skillSum(curOf),C.stig_cur,C.equipCur),c1=calcOf(nowOf);
-    const modes=[['hyb','PvE兼用'],['boss','対ボスだけ'],['pve','雑魚狩りだけ'],['pvp','通常PvP（装備反映）']].map(([m,l])=>`<button data-a="mode" data-m="${m}" class="${S.mode===m?'on':''}">${l}</button>`).join('');
+    const modes=[['hyb','PvE兼用'],['boss','対ボスだけ'],['pve','雑魚狩りだけ'],['pvp','通常PvP（装備反映）']].map(([m,l])=>`<button data-a="mode" data-m="${m}" aria-pressed="${S.mode===m}" class="${S.mode===m?'on':''}">${l}</button>`).join('');
     const inputs=KEYS.map(([key,lab])=>`<label class="${C.base[key]==null&&!['seal','coef'].includes(key)?'est':''}">${lab}<input type="number" step="any" data-in="${key}" value="${S.inp[key]}"></label>`).join('')+EKEYS.map(([key,lab])=>`<label>${lab}（${({boss:'対ボス',pve:'雑魚狩り',pvp:'PvP'})[EM()]}）<input type="number" step="any" data-en="${key}" value="${S.inp.enemy[EM()][key]}"></label>`).join('');
     const bs=boardStats(nowOf),bl={addAtk:'追加攻撃力',crit:'クリティカル',amp:'ダメージ増幅%',critAmp:'クリダメ増幅%',speed:'戦闘速度%',cdr:'再使用時間減少%',multi:'多段ヒット%',pveAtk:'PvE攻撃力',bossAtk:'ボス攻撃力',pveAmp:'PvE増幅%',bossAmp:'ボス増幅%',pvpAtk:'PvP攻撃力',pvpAmp:'PvP増幅%',pvpCrit:'PvPクリティカル'};
     const b0=boardStats(curOf),brd=Object.keys(bl).filter(x=>bs[x]||b0[x]).map(x=>`<span>${bl[x]} <b>${+(bs[x]||0).toFixed(1)}</b>${(bs[x]||0)!==(b0[x]||0)?` <span class="${(bs[x]||0)>(b0[x]||0)?'up':'dn'}">(${(bs[x]||0)>(b0[x]||0)?'+':''}${+((bs[x]||0)-(b0[x]||0)).toFixed(1)})</span>`:''}</span>`).join('');
@@ -414,7 +415,7 @@ document.querySelectorAll('.ed').forEach(root=>{
 
       <div class="kp"><small>速さ（戦闘速度・再使用）</small><b>×${c1.rate.toFixed(3)}</b> ${pct(c1.rate,c0.rate)}</div></div>
       ${c1.cr<=0?'<p class="msg err">クリティカル率が0%です（相手のクリティカル抵抗のほうが高い設定）。この状態ではクリティカルのマスは火力に数えません。下の「計算の前提」に、キャラクター画面のクリティカル値を入れてください。</p>':c1.cr>=F.params.critCap?'<p class="msg">クリティカル率が上限の50%に届いています。これ以上のクリティカルは火力に数えません。</p>':''}
-      <div class="tw" style="margin-top:8px"><table class="skt"><thead><tr><th>スキル</th><th>Lv</th><th>1回の期待ダメージ${S.mode==='hyb'?'（対ボス）':''}</th><th>火力に占める割合</th></tr></thead><tbody>${c1.det.slice().sort((x,y)=>y.v-x.v).map(o=>{const o0=c0.det.find(z=>z.n===o.n);return `<tr><td>${esc(o.n)}${o.sp&&o.sp.length?` <span class="mut">${o.sp.map(i=>NUM[i-1]).join('')}</span>`:''}</td><td class="c">${o.L}${o0&&o0.L!==o.L?` <span class="${o.L>o0.L?'up':'dn'}">(${o.L>o0.L?'+':''}${o.L-o0.L})</span>`:''}</td><td>${Math.round(o.h).toLocaleString()}</td><td><span class="sbar"><i style="width:${(o.v/c1.hit*100).toFixed(1)}%"></i></span>${(o.v/c1.hit*100).toFixed(1)}%</td></tr>`}).join('')}</tbody></table></div>
+      <div class="tw" style="margin-top:8px"><table class="skt"><thead><tr><th>スキル</th><th>Lv</th><th><span class="long">1回の期待ダメージ</span><span class="compact">期待値/回</span>${S.mode==='hyb'?'（対ボス）':''}</th><th><span class="long">火力に占める</span>割合</th></tr></thead><tbody>${c1.det.slice().sort((x,y)=>y.v-x.v).map(o=>{const o0=c0.det.find(z=>z.n===o.n);return `<tr><td>${esc(o.n)}${o.sp&&o.sp.length?` <span class="mut">${o.sp.map(i=>NUM[i-1]).join('')}</span>`:''}</td><td class="c">${o.L}${o0&&o0.L!==o.L?` <span class="${o.L>o0.L?'up':'dn'}">(${o.L>o0.L?'+':''}${o.L-o0.L})</span>`:''}</td><td>${Math.round(o.h).toLocaleString()}</td><td><span class="sbar"><i style="width:${(o.v/c1.hit*100).toFixed(1)}%"></i></span>${(o.v/c1.hit*100).toFixed(1)}%</td></tr>`}).join('')}</tbody></table></div>
       <div class="brk">${brd||'<span class="mut">盤面のステータスなし</span>'}</div>
       <details><summary>計算の前提（キャラクター画面の数値に直せます）</summary>
       <p class="note">初期値は公式データの装備・魔石・称号・基本/神ステータスから集計した値です。コレクション・ペット・翼・衣装などは公式データに無いので含みません（黄色の枠＝集計に無い項目）。ゲーム内の数値を入れるとより正確になります。盤面ぶんは自動で足します。</p>
@@ -450,7 +451,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(n[4]===2){cl='st';sym='nd-'+C.cls}else if(O.has(i))cl=cur.has(i)?'op':'ad';else{cl=cur.has(i)?'rm':'cl';sym+='d'}
       const inner=n[6]?`<span class="ico img ${n[6]}"></span>`:`<svg viewBox="0 0 10 10"><use href="#${sym}" width="10" height="10"/></svg>`;
       return `<button class="nd ${cl}${n[6]?' sk':''} g${n[2]}${hl.has(i)?' path':''}" data-i="${i}" style="left:${X(n[1])}%;top:${Y(n[0])}%" aria-label="${n[0]}行${n[1]}列 ${esc(n[5]||'開始')}">${inner}</button>`}).join('');
-    const tabs=GROUPS.map(([gg,lab,bs],gi)=>(gi?'<span class="gsep"></span>':'')+bs.map(x=>`<button data-a="tab" data-b="${x}" class="${x===b?'on':''}">${D.bn[x]}<small>${usedB(x)} 結晶</small></button>`).join('')).join('');
+    const tabs=GROUPS.map(([gg,lab,bs],gi)=>(gi?'<span class="gsep"></span>':'')+bs.map(x=>`<button data-a="tab" data-b="${x}" aria-pressed="${x===b}" class="${x===b?'on':''}">${D.bn[x]}<small>${usedB(x)} 結晶</small></button>`).join('')).join('');
     const gl=GROUPS.find(x=>x[0]===g)[1]+(g==='normal'?'（ネザカン〜トリニエル共通）':'');
     const sug=suggestions(b),s0=skillSum(curOf),s1=skillSum(nowOf);
     const sk=[...new Set([...Object.keys(s0),...Object.keys(s1)])].sort((a,b2)=>(s1[b2]||0)-(s1[a]||0)).map(x=>{const ic=(BD[b].concat(...Object.values(BD)).find(n=>n[6]&&n[5].startsWith(x+' +'))||[])[6]||'';
@@ -459,7 +460,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     const pl=g==='normal'?`${C.plans.now?'<button data-a="bd-now">現予算案</button>':''}<button data-a="bd-fut">将来案</button>`:'';
     return `<div class="card"><h4>ディーヴァニオン<span class="saved sp">${S.saved[g]?'✓ '+GROUPS.find(x=>x[0]===g)[1]+'を記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
       <div class="btab">${tabs}</div>
-      <div class="bud"><b>${gl}</b><span>所持 <span class="numb"><button data-a="bb" data-d="-1">−</button><input type="number" data-bud="${g}" value="${bud}"><button data-a="bb" data-d="1">＋</button></span></span>
+      <div class="bud"><b>${gl}</b><span>所持 <span class="numb"><button data-a="bb" data-d="-1" aria-label="所持結晶を減らす">−</button><input type="number" data-bud="${g}" value="${bud}" aria-label="所持結晶"><button data-a="bb" data-d="1" aria-label="所持結晶を増やす">＋</button></span></span>
         <span><b class="${left<0?'dn':''}">使用 ${u}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,bud?u/bud*100:0)}%"></i></span>
         <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="${g}" value="${Math.max(0,bud-curUsed(gBoards(g)))}" aria-label="結晶の余り"></span> 個 <span class="mut">（今使っている ${curUsed(gBoards(g))} ＋ 余り ＝ 所持）</span></span>
         <button data-a="undo" ${S.undo.length?'':'disabled'}>↩ 1つ戻す</button><button data-a="bd-cur">公式の現在に戻す</button>${pl}</div>
@@ -499,11 +500,11 @@ document.querySelectorAll('.ed').forEach(root=>{
       const pill=lv!==cur?`<span class="lvp chg">${cur} → ${lv}</span>`:`<span class="lvp ${lv===0?'zero':''}">Lv ${lv}</span>`;
       return `<div class="sg sgc ${lv!==cur?'chg':''} ${lv===0?'off':''}"><div class="sgh">${s.ic?`<span class="ico img ${s.ic}"></span>`:'<span class="ico s fb">'+esc(s.n[0])+'</span>'}<div class="sgt"><b>${esc(s.n)}</b>${pill}${s.a?'':'<span class="tg">未取得</span>'}</div></div>
         <p class="sgd">${esc(sdesc(s.n,lv))}</p><ul class="sgsp">${sp}</ul>
-        <div class="row"><button data-a="st" data-ix="${ix}" data-d="-1" ${lv<=0?'disabled':''}>−</button><input type="range" min="0" max="20" step="1" value="${lv}" data-st="${ix}" aria-label="${esc(s.n)}のLv"><button data-a="st" data-ix="${ix}" data-d="1" ${lv>=20?'disabled':''}>＋</button></div>
+        <div class="row"><button data-a="st" data-ix="${ix}" data-d="-1" aria-label="${esc(s.n)}のLvを下げる" ${lv<=0?'disabled':''}>−</button><input type="range" min="0" max="20" step="1" value="${lv}" data-st="${ix}" aria-label="${esc(s.n)}のLv"><button data-a="st" data-ix="${ix}" data-d="1" aria-label="${esc(s.n)}のLvを上げる" ${lv>=20?'disabled':''}>＋</button></div>
         <div class="ticks"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span></div>
         <div class="nx">${D.stigCost[lv]}点${lv!==cur?`（公式の現在 Lv${cur}・${D.stigCost[lv]-D.stigCost[cur]>=0?'+':''}${D.stigCost[lv]-D.stigCost[cur]}点）`:''}${next?`　次：Lv${next}の特化まで あと${D.stigCost[next]-D.stigCost[lv]}点`:''}</div></div>`}).join('');
     return `<div class="card"><h4>スティグマ<span class="saved sp">${S.stigSaved?'✓ 記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
-      <div class="bud"><span>所持 <span class="numb"><button data-a="stb" data-d="-1">−</button><input type="number" data-bud="stig" value="${S.stigBudget}"><button data-a="stb" data-d="1">＋</button></span></span>
+      <div class="bud"><span>所持 <span class="numb"><button data-a="stb" data-d="-1" aria-label="所持スティグマポイントを減らす">−</button><input type="number" data-bud="stig" value="${S.stigBudget}" aria-label="所持スティグマポイント"><button data-a="stb" data-d="1" aria-label="所持スティグマポイントを増やす">＋</button></span></span>
       <span><b class="${left<0?'dn':''}">使用 ${tot}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,S.stigBudget?tot/S.stigBudget*100:0)}%"></i></span>
       <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="stig" value="${Math.max(0,S.stigBudget-stigUsed0())}" aria-label="スティグマの余りポイント"></span> 点 <span class="mut">（今使っている ${stigUsed0()} ＋ 余り ＝ 所持）</span></span>
       <button data-a="st-cur">公式の現在に戻す</button><button data-a="st-plan">推奨にする</button></div>
@@ -624,9 +625,7 @@ def main(path):
     if _ft:
         out = out.replace('2026-11-28 20:31', _ft); chk('2026-11-28 20:31' not in out, f'公式データの取得日時を {_ft} に更新')
     out = out.replace('ビルドガイド（2026-11-28）</title>', f'ビルドガイド（{(_ft or "2026-11-29")[:10]}更新）</title>')
-    import updater as UPD, growplan as GP
-    chk('<section class="pn hint">' in out and '</body>' in out, '更新ボタンの差し込み位置がある')
-    out = out.replace('<section class="pn hint">', UPD.HTML + SITE.synergy.home(STATE) + SITE.pending_home() + '<section class="pn hint">', 1).replace('</head>', UPD.CSS + SITE.PEND_CSS + GP.CSS + '</head>', 1).replace('</body>', UPD.JS + GP.JS + '</body>', 1)
+    chk(out.count('id="updBtn"') == 1 and 'id="updCfg"' in out, '更新ボタンと設定を表示')
     chk(out.count('class="pn gp"') == len(STATE), '育成プランの欄が全キャラにある')
     # JS内の動的なリンク文字列と、配信する静的なHTMLのリンクを区別する。
     markup = re.sub(r'<script\b[^>]*>.*?</script>', '', out, flags=re.S)
@@ -640,7 +639,6 @@ def main(path):
         chk(f'id="{k}-combo"' in out and f'href="#{k}-combo"' in out, f'{k} 組み合わせ欄へのリンク')
         sel = RP.SEL[k]
         chk(len(sel['stg']) == 5 and sel['used'] <= sel['budget'], f'{k} 所持点内で5枠を装着')
-    if _ft: out = out.replace('2026-11-28 20:31', _ft)   # 後から差し込んだ欄の日時も置き換える
     open(path, 'w', encoding='utf-8').write(out)
     chk('未取得のスティグマ（下表の※）' not in out, '書き出し後に古い文言が残っていない')
     open('checks.txt', 'w', encoding='utf-8').write('\n'.join(CHECKS))
