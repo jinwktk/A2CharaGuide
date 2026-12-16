@@ -51,9 +51,9 @@ KEEP = {
 GUIDES = {"SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
 REASONS = {
     "TEMPLAR": "戦場の旗のLv15特化と挑発を両立。確定ガードが必要な相手には保護のシールドを使う。",
-    "CHANTER": "2人で同じ5枠を使い、不敗と疾風を維持。滅火はLv1の間は装着のみ。守護の祝福を2人とも取得したら再検討。",
+    "CHANTER": "スティグマは4つを共通にし、5つ目を手動の左2に配置。にめは集中防御、にめーやは滅火を使う。マクロを含む残り11枠は同じ配置。",
     "CLERIC": "大地の懲罰の持続延長と保護の光の支援を確保。ソロ火力だけを伸ばす配分は下の比較に掲載。",
-    "SORCERER": "攻めは氷河強打。詠唱中に倒れる戦闘では、同じ点数で鋼鉄のバリアに替えてHPと耐性を生かす。",
+    "SORCERER": "今の5枠を維持して炎系を優先。氷結連携のために盤面を付け替える必要はない。詠唱中に倒れる場合は、氷河強打を同じ点数の鋼鉄のバリアに替える。",
 }
 
 
@@ -291,7 +291,7 @@ def tactics(st: dict, picks) -> tuple[str, str]:
         return (
             f'{skill("炎の槍")} ／ {skill("冬の束縛")}。元素強化・集中の祈願を先に使い、'
             '冬の束縛 → 遅延爆発 → 地獄の火炎。冬の5秒と遅延の4秒を重ね、炎の槍で再使用を短縮。'
-            '雑魚は冷気暴風・火の障壁でまとめて削る。',
+            '雑魚は火の障壁でまとめて削る。氷鎖・氷結・氷結爆発は通常のPvE回しに入れない。',
             f'炎のローブ Lv{levels["炎のローブ"]} と強化の恩恵 Lv{levels["強化の恩恵"]} は元素強化中に強まる。'
             '大地のローブのクリティカルにはMP50%以上、強化の恩恵の増幅にはMP25%以上が必要。'
             '炎の槍⑤の加算量は命中した槍の本数に依存するため、火力指数には未算入。',
@@ -307,9 +307,15 @@ def tactics(st: dict, picks) -> tuple[str, str]:
                 if levels["岩撃砕"] < 16 else "⑤を外すと再使用待ちが戻るため、Lv16を割る調律を避ける。")
         ring_goal = ("連打を優先するなら岩撃砕Lv16。個人火力の試算とは別に操作感で判断。" if levels["岩撃砕"] < 16 else
                      "指輪で百裂撃を先にLv16へ。" if levels["百裂撃"] < 16 else "百裂撃・岩撃砕のLv16以上を保つ。")
+        left2 = st["C"]["lay"]["boss"]["slots"][1][2]
+        guard = ""
+        if "集中防御" in left2:
+            guard = "大技に合わせて左2の集中防御でガード。"
+        elif "滅火" in left2:
+            guard = "左2の滅火はLv1なら装着のみ。Lv2以上は手動で使う。"
         return (
             f'{skill("岩撃砕")}。打撃砕・回転撃の後は2秒、マルクタンの怒りの後は3秒以内に岩撃砕。'
-            'ボスは疾風の権能を味方の攻めに合わせ、狩りは密集したところで回転撃。' + step,
+            'ボスは疾風の権能を味方の攻めに合わせ、狩りは密集したところで回転撃。' + guard + step,
             ring_goal + '攻撃準備・風の約束を残す。不敗のマントラは保護の光と重複しない。'
             'あーぜまと組むときは高いLvが有効で、同Lvでは不敗を優先。',
         )
@@ -325,6 +331,9 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     char = st["C"]
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
+    reason = REASONS[job]
+    if job == "CHANTER" and not {"集中防御", "滅火"}.intersection(char["lay"]["boss"]["slots"][1][2]):
+        reason = "2人で同じ5枠と配置を使う。滅火はLv1の間は装着のみ。"
     chips = "".join(
         f'<div>{skill_icon(job, n, "s") if skill_icon else ""}<span>{escape(n)} <b>{levels[n]}</b></span></div>'
         for n in order(levels)
@@ -350,7 +359,7 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     <div class="mix-heading"><h3>{escape(char["name"])}の組み合わせ</h3>
     <span>PvE兼用　{selection["used"]} / {selection["budget"]} 点</span></div>
     <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>
-    <p>{REASONS[job]}</p>
+    <p>{reason}</p>
 {party}
 {'<div data-conditions></div>' if main else ''}
     <div class="mix-grid">

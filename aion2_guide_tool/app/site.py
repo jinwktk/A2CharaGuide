@@ -70,6 +70,12 @@ def skill_cards(k, pur):
                 f'次の段階 Lv{nxt}: あと+{nxt - s["d1"]}（素Lv・盤面で{min(room, nxt - s["d1"])}' + (f'、装備で+{gneed}' if gneed else '') + '）' if nxt else 'Lv20到達済み')
         sp = ''.join(f'<li>{ck(f"a:{s["name"]}:{p}", chip(specs, s["name"], p))}</li>' for p in now) or '<li class="mut">表示Lv8未満のため特化なし</li>'
         stages = ''.join(f'<div><span class="stg">Lv{t}</span>{"".join(chip(specs, s["name"], p) for p in picks(pref, t)) or "—"}</div>' for t in (8, 12, 16, 20))
+        if pur != 'pvp' and s['name'] in C.get('optional_pve', ()):
+            # 使わない連携の特化を、育成プランの未チェック件数に含めない。
+            out.append(f'<div class="sk dim"><div class="skh">{ico(cls, s["name"])}<b>{E(s["name"])}</b>'
+                       f'<span class="tg">PvEでは任意</span><span class="lvr">{lvt}</span></div>'
+                       f'<details class="stgs"><summary>使う場合の特化</summary>{stages}</details></div>')
+            continue
         out.append(f'<div class="sk{" dim" if unused or off else ""}"><div class="skh">{ico(cls, s["name"])}<b>{E(s["name"])}</b>'
                    f'{"<span class=tg>今回は未使用</span>" if unused else ""}{"<span class=tg>ホットバーに入れない</span>" if off else ""}<span class="lvr">{lvt}</span></div>'
                    f'{ck(f"a:{s["name"]}:lv", "適用済み（Lvと特化）", "main")}<ul class="sps">{sp}</ul>'

@@ -31,7 +31,7 @@ def build_data():
         dp = [s for s in st['eq']['skill']['skillList'] if s['category'] == 'Dp']
         stigs = [dict(n=s['name'], a=1 if s.get('acquired') else 0, sp=STIG.get(cls, {}).get(s['name'], [])) for s in dp]
         chars[k] = dict(name=C['name'], cls=cls, plans=plans,
-                        budget=dict(normal=C['declared']['normal'], asfel=C['declared']['asfel'], ariel=0, stig=st['st0']),
+                        budget=dict(normal=C['declared']['normal'], asfel=C['declared']['asfel'], ariel=st['ariel'], stig=st['st0']),
                         stigs=stigs, stig_cur={s['name']: s['skillLevel'] for s in dp},
                         stig_plan={s['name']: C['stig_plan'].get(s['name'], s['skillLevel']) for s in dp})
     return dict(boards=boards, chars=chars, bn=BN, stigCost=[STIG_COST[i] for i in range(21)])
@@ -176,7 +176,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       <div class="bar"><b>${gl}</b><span>所持 ${pm('bb',S.budget[g],S.budget[g]<=0,false)}</span>
       <span class="meter ${left<0?'over':left>0?'left':''}">使用 ${u} ／ 残り ${left}${left<0?'（超過）':''}</span>
       <button data-a="bd-cur">公式の現在に戻す</button>${pl}<span class="saved">${S.saved[g]?'✓ 記憶中':'未保存（公式の現在値）'}</span></div>
-      ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルの所持数は不明のため0から。−＋で手持ちに合わせてください。</p>':''}
+      ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルは公式の使用点を初期値にしています。余りがあれば入力してください。</p>':''}
       <div class="bwrap" style="margin-top:8px"><div>${svg(b)}</div><div>${infoHTML(b)}<h5 style="margin-top:12px">${gl}：公式の現在との差</h5>${diffHTML(g)}</div></div>
       <p class="legend"><span class="lg st">★</span>中央<span class="lg op">N</span>取得中<span class="lg ad">N</span>公式から追加<span class="lg rm">×</span>公式から外した<span class="lg cl">N</span>未取得</p></div>`;
   }

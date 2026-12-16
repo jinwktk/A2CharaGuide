@@ -1,11 +1,11 @@
 OK nyr スキル結晶 現在使用383 = 申告383
 OK nyr スキル結晶 推奨後383 ≤ 383
-OK nyr スティグマ現在 神の懲罰 Lv7
-OK nyr スティグマ現在 保護のシールド Lv15
-OK nyr スティグマ現在 破滅のシールド Lv15
+OK nyr スティグマ現在 神の懲罰 Lv15
+OK nyr スティグマ現在 挑発 Lv8
+OK nyr スティグマ現在 破滅のシールド Lv17
 OK nyr スティグマ現在 高潔の甲冑 Lv15
 OK nyr スティグマ現在 戦場の旗 Lv15
-OK nyr スティグマ 推奨149 ≤ 所持149
+OK nyr スティグマ 推奨167 ≤ 所持167
 OK nyr 通常結晶 現在366 = 申告366
 OK nyr 通常結晶 現予算案366 = 現在366
 OK nyr アスフェル 36 = 36
@@ -24,10 +24,10 @@ OK nyr 盤6 将来案の接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
 OK nime スティグマ現在 不敗のマントラ Lv20
-OK nime スティグマ現在 集中防御 Lv10
-OK nime スティグマ現在 疾走のマントラ Lv15
-OK nime スティグマ現在 マルクタンの怒り Lv10
-OK nime スティグマ現在 疾風の権能 Lv10
+OK nime スティグマ現在 集中防御 Lv3
+OK nime スティグマ現在 疾走のマントラ Lv10
+OK nime スティグマ現在 マルクタンの怒り Lv11
+OK nime スティグマ現在 疾風の権能 Lv16
 OK nime スティグマ 推奨155 ≤ 所持155
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
@@ -46,10 +46,10 @@ OK nime 盤5 将来案の接続
 OK nime 盤6 将来案の接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
-OK azema スティグマ現在 増幅の祈り Lv10
-OK azema スティグマ現在 大地の懲罰 Lv15
-OK azema スティグマ現在 保護の光 Lv20
-OK azema スティグマ現在 破滅の声 Lv6
+OK azema スティグマ現在 増幅の祈り Lv11
+OK azema スティグマ現在 大地の懲罰 Lv20
+OK azema スティグマ現在 保護の光 Lv15
+OK azema スティグマ現在 ユスティエルの権能 Lv3
 OK azema スティグマ現在 高潔な気 Lv5
 OK azema スティグマ 推奨137 ≤ 所持137
 OK azema 通常結晶 現在366 = 申告366
@@ -69,12 +69,12 @@ OK azema 盤5 将来案の接続
 OK azema 盤6 将来案の接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
-OK nimeya スティグマ現在 滅火 Lv1
+OK nimeya スティグマ現在 滅火 Lv2
 OK nimeya スティグマ現在 不敗のマントラ Lv20
-OK nimeya スティグマ現在 疾走のマントラ Lv1
-OK nimeya スティグマ現在 マルクタンの怒り Lv4
+OK nimeya スティグマ現在 疾走のマントラ Lv5
+OK nimeya スティグマ現在 マルクタンの怒り Lv8
 OK nimeya スティグマ現在 疾風の権能 Lv15
-OK nimeya スティグマ 推奨116 ≤ 所持116
+OK nimeya スティグマ 推奨128 ≤ 所持128
 OK nimeya 通常結晶 現在366 = 申告366
 OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
@@ -100,7 +100,7 @@ OK nimeiya スティグマ現在 氷河強打 Lv16
 OK nimeiya スティグマ 推奨343 ≤ 所持343
 OK nimeiya 通常結晶 現在416 = 申告416
 OK nimeiya 通常結晶 現予算案416 = 現在416
-OK nimeiya アスフェル 134 = 36
+OK nimeiya アスフェル 141 = 141
 OK nimeiya 盤1 現予算案の接続
 OK nimeiya 盤2 現予算案の接続
 OK nimeiya 盤3 現予算案の接続
@@ -161,28 +161,6 @@ OK nimeya 追加13 盤3 r6c7 隣接
 OK nimeya 追加14 盤3 r10c4 隣接
 OK nimeya 追加15 盤3 r13c12 隣接
 OK nimeya 追加16 盤4 r2c4 隣接
-OK nimeiya 追加1 盤4 r3c12 隣接
-OK nimeiya 追加2 盤4 r3c11 隣接
-OK nimeiya 追加3 盤1 r11c5 隣接
-OK nimeiya 追加4 盤2 r11c7 隣接
-OK nimeiya 追加5 盤3 r11c12 隣接
-OK nimeiya 追加6 盤4 r5c10 隣接
-OK nimeiya 盤1 r4c6を外した後の接続
-OK nimeiya 盤1 r4c9を外した後の接続
-OK nimeiya 盤1 r4c13を外した後の接続
-OK nimeiya 盤1 r11c4を外した後の接続
-OK nimeiya 盤1 r11c7を外した後の接続
-OK nimeiya 盤1 r11c11を外した後の接続
-OK nimeiya 盤2 r3c5を外した後の接続
-OK nimeiya 盤2 r5c8を外した後の接続
-OK nimeiya 盤2 r12c6を外した後の接続
-OK nimeiya 盤2 r12c9を外した後の接続
-OK nimeiya 盤1 r4c10を外した後の接続
-OK nimeiya 盤1 r9c8を外した後の接続
-OK nimeiya 盤2 r13c6を外した後の接続
-OK nimeiya 盤3 r7c10を外した後の接続
-OK nimeiya 盤3 r12c11を外した後の接続
-OK nimeiya 盤3 r3c7を外した後の接続
 OK nimeiya 追加1 盤2 r7c10 隣接
 OK nimeiya 追加2 盤2 r11c4 隣接
 OK nimeiya 追加3 盤4 r7c12 隣接
@@ -245,7 +223,7 @@ OK nime boss 配置表に 不敗のマントラ
 OK nime boss 配置表に 疾風の権能
 OK nime boss 配置表に マルクタンの怒り
 OK nime boss 配置表に 疾走のマントラ
-OK nime boss 配置表に 滅火
+OK nime boss 配置表に 集中防御
 OK nime boss 配置は12枠
 OK nime pvp 配置表に 不敗のマントラ
 OK nime pvp 配置表に マルクタンの怒り
@@ -327,7 +305,6 @@ OK 共通の資料の更新: Nyrneia（申告86点）とあーぜ…
 OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: にめ95点・にめーや75点は表示Lv…
 OK 共通の資料の更新: 多段ヒットの入り方、完璧の追加分は未…
-OK 共通の資料の更新: <b>滅火は上位では使われていない<…
 OK 共通の資料の更新: あーぜまの推奨5枠はこれと同じ組み合…
 OK 共通の資料の更新: このページの特化とマクロは、現行の日…
 OK 共通の資料の更新: 回転撃・疾風の権能・滅火を早く再使用…
@@ -335,7 +312,7 @@ OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
 OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-14 11:26 に更新
+OK 公式データの取得日時を 2026-12-16 12:18 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
 OK id重複なし（145件）

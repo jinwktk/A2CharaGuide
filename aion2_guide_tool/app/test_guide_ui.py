@@ -6,6 +6,38 @@ from planner import SITE, STATE
 
 
 class GuideUiTest(unittest.TestCase):
+    def test_optional_ice_skills_only_leave_the_pve_checklist(self):
+        pve = SITE.skill_cards("nimeiya", "boss")
+        pvp = SITE.skill_cards("nimeiya", "pvp")
+        for name in ("氷鎖", "氷結", "氷結爆発"):
+            self.assertIn(f'<b>{name}</b>', pve)
+            self.assertNotIn(f'data-c="a:{name}:', pve)
+            self.assertIn(f'data-c="a:{name}:lv"', pvp)
+        self.assertIn('data-c="a:地獄の火炎:lv"', pve)
+
+    def test_personal_preferences_do_not_silence_real_changes(self):
+        guard = STATE["nime"]["C"]
+        # 取得結果から推奨を作る際、外れる技の推奨値は明示的に0になる。
+        with patch.dict(guard["stig_now"], {"集中防御": 0, "滅火": 3}), \
+             patch.dict(guard["stig_plan"], {"集中防御": 3, "滅火": 0}):
+            items = SITE.pending_items("nime")
+            self.assertIn(("スティグマ", "集中防御", "Lv0→3（新しく装着）"), items)
+            self.assertIn(("スティグマ", "滅火", "Lv3→0（外す）"), items)
+        swap = {"added": [(1, 1, (1, 1))], "removed": [(2, (3, 3))]}
+        with patch.dict(STATE["nimeiya"], {"pnow": swap}):
+            self.assertIn(("通常盤", "付け替え", "1マス開ける／1マス外す"), SITE.pending_items("nimeiya"))
+
+    def test_board_note_and_editor_use_the_opened_special_boards(self):
+        data = SITE.ED.build_data()["chars"]
+        for key, state in STATE.items():
+            with self.subTest(character=key):
+                page = SITE.G.board_section(key)
+                for board, group in [(5, "ariel"), (6, "asfel")]:
+                    used = SITE.G.spent(state["S0"], state["B"], (board,))
+                    self.assertEqual(used, data[key]["budget"][group])
+                    self.assertIn(f"{used}点", page)
+                self.assertEqual((8, 15) in state["S0"][6], "開放済みです" in page)
+
     def test_home_lists_each_character_and_each_class_once(self):
         home = SITE.home()
         self.assertEqual(home.count('class="open-build"'), len(STATE))

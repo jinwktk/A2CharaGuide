@@ -53,6 +53,39 @@ class AllocationTest(unittest.TestCase):
 
 
 class SynergyTest(unittest.TestCase):
+    def test_current_chanter_and_sorcerer_reasons_are_explicit(self):
+        self.assertIn("にめは集中防御", synergy.REASONS["CHANTER"])
+        self.assertIn("にめーやは滅火", synergy.REASONS["CHANTER"])
+        self.assertIn("手動の左2", synergy.REASONS["CHANTER"])
+        self.assertIn("残り11枠", synergy.REASONS["CHANTER"])
+        self.assertIn("炎系を優先", synergy.REASONS["SORCERER"])
+
+    def test_tactics_keep_guard_and_skip_the_ice_combo(self):
+        def picks(priority, level):
+            return []
+
+        chanter = {
+            "C": {"cls": "CHANTER", "k": "nime",
+                  "lay": {"boss": {"slots": [(), ("左2", "手動", ["集中防御"])]}}},
+            "skills": [
+                {"name": "岩撃砕", "d1": 16},
+                {"name": "百裂撃", "d1": 16},
+            ],
+        }
+        sorcerer = {
+            "C": {"cls": "SORCERER", "k": "nimeiya"},
+            "skills": [
+                {"name": "炎の槍", "d1": 20},
+                {"name": "冬の束縛", "d1": 20},
+                {"name": "炎のローブ", "d1": 20},
+                {"name": "強化の恩恵", "d1": 20},
+            ],
+        }
+        use, _ = synergy.tactics(chanter, picks)
+        self.assertIn("左2の集中防御でガード", use)
+        use, _ = synergy.tactics(sorcerer, picks)
+        self.assertIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
+
     def test_cleric_party_swaps_only_use_known_alternatives(self):
         current = {"保護の光": 15, "大地の懲罰": 20}
         text = synergy.party_swap(current, {"免罪", "救援"})

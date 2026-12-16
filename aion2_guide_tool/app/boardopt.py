@@ -2,10 +2,15 @@
 # 盤面の推奨を火力計算で求める（対ボス・期待値）。現予算案＝火力に効かないマスを外して効くマスへ付け替え、将来案＝追加結晶で伸びの大きい順
 import json, re, sys
 sys.path.insert(0, ".")
-from bd import *
+from bd import COST, connected, dist_from, eff, opened, path
 import stats as ST
 F = json.load(open('formula.json', encoding='utf-8'))
-REMOVABLE = {'TEMPLAR': ['MP +50'], 'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'], 'SORCERER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5']}
+REMOVABLE: dict[str, list[str]] = {
+    'TEMPLAR': ['MP +50'],
+    'CHANTER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
+    'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
+    'SORCERER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
+}
 FUTURE_EXTRA = 20; CRIT_BASE = 0.25  # 計画時の前提: クリティカル率は25%付近（0%にも上限50%にも張り付いていない）
 BOARDS = (1, 2, 3, 4)
 def nstat(n):
@@ -20,7 +25,7 @@ import functools
 def _skl(t):
     x = re.match(r'^(.+) \+(\d+)$', t)
     return (x.group(1), int(x.group(2))) if x else None
-_SBC = {}   # 盤ごとの集計を覚えておく（最適化は1つの盤を少しずつ変えるので、ほかの盤は同じ結果を使い回せる）
+_SBC: dict[tuple[int, frozenset], dict[str, int]] = {}  # 盤ごとの集計を記憶し、変更のない盤は再利用する
 def _sb1(Bb, Sb):
     key = (id(Bb), frozenset(Sb)); m = _SBC.get(key)
     if m is None:
@@ -69,13 +74,26 @@ class Model:
             self.equip = sorted([n for n, v in self.stig_cur.items() if v > 0], key=lambda n: -self.stig_cur[n])[:5]
             self._b0 = {m: self.ev(S0, mode=m, stg=self.stig_cur) for m in ('boss', 'pve')}; self.equip = keep
         return sum(self.ev(S, mode=m) / self._b0[m] for m in ('boss', 'pve')) / 2 * 100
+
+    def auto_path(self, board, prev, source, target):
+        """通常回しから外した技を開ける道は採らず、結晶のかかる迂回もしない。"""
+        steps = path(prev, source, target)
+        optional = self.X.get('optional_pve', ())
+        if optional:
+            for pos in steps:
+                node = self.B[board][pos]
+                if node['type'] == 'SkillLevel' and eff(node).split(' +')[0] in optional:
+                    return []
+        return steps
+
 def best_add(M, B, S, maxcost):
     base = M.dps(S); best = None
     for b in BOARDS:
         N = B[b]; D, prev = dist_from(N, S[b])
         for p, n in N.items():
             if p in S[b] or n['type'] == 'Start' or p not in D: continue
-            pth = path(prev, S[b], p); c = sum(COST[N[q]['grade']] for q in pth)
+            pth = M.auto_path(b, prev, S[b], p)
+            c = sum(COST[N[q]['grade']] for q in pth)
             if c > maxcost or c == 0: continue
             S2 = dict(S); S2[b] = S[b] | set(pth); gain = M.dps(S2) / base - 1
             if gain <= 1e-7: continue
@@ -124,7 +142,8 @@ def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_c
                 N = B[b]; D, prev = dist_from(N, S[b])
                 for p, n in N.items():
                     if p in S[b] or p not in D or not eff(n).startswith(pre): continue
-                    pth = path(prev, S[b], p); c = sum(COST[N[q]['grade']] for q in pth)
+                    pth = M.auto_path(b, prev, S[b], p)
+                    c = sum(COST[N[q]['grade']] for q in pth)
                     if 0 < c <= left and (best is None or (c, b, p) < best[0]): best = ((c, b, p), b, pth, c)
             if best is None: break
             _, b, pth, c = best

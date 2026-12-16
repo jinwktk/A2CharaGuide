@@ -1,6 +1,32 @@
 # -*- coding: utf-8 -*-
 # 各キャラのビルド定義（全プリセット共通の素Lv・スティグマLv・盤面＋用途別の装着・配置）
-CHARS = [
+from typing import Optional, TypedDict
+
+
+class Character(TypedDict, total=False):
+    """キャラ定義と、公式データの取得後に追加する推奨・配置。"""
+    k: str
+    name: str
+    cls: str
+    clsj: str
+    role: str
+    url: str
+    declared: dict[str, int]
+    base_change: dict[str, tuple[int, int]]
+    stig_now: dict[str, int]
+    stig_plan: dict[str, int]
+    equip: dict[str, list[str]]
+    board_now: Optional[str]
+    board_future: list[tuple]
+    board_rule: str
+    future_note: str
+    now_gain: float
+    optional_pve: list[str]
+    notes: dict[str, str]
+    lay: dict[str, dict]
+
+
+CHARS: list[Character] = [
  dict(k='nyr', name='Nyrneia', cls='TEMPLAR', clsj='テンプラー', role='PTの盾（タンク）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDv7fhQFxeLo4uKiADBjv2n1o%3D?region=as',
       declared=dict(skill=383, stig=86, normal=366, asfel=36),

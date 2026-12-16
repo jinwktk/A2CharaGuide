@@ -72,28 +72,84 @@ class PresetTests(unittest.TestCase):
         )
         self.assertNotIn("戦い方: 元素強化 → 遅延爆発", "\n".join(generated["mac"]))
 
-    def test_chanters_share_five_slots_layout_and_macros(self):
+    def test_sorcerer_keeps_current_board_and_fire_rotation(self):
+        row = character("nimeiya")
+        optional = {"氷鎖", "氷結", "氷結爆発"}
+        now, future, model = presets._opt("nimeiya")
+        self.assertTrue(now is None, "氷系の経路のために通常盤を付け替えない")
+        self.assertEqual(row["stig_now"], presets.SEL["nimeiya"]["stg"])
+        for _, board, pos in future["added"]:
+            effect = presets.BO.eff(model.B[board][pos])
+            self.assertNotIn(effect.split(" +")[0], optional)
+        for mode, purpose in (("boss", "boss"), ("pve", "mob")):
+            layout = row["lay"][purpose]
+            self.assertFalse(optional.intersection(model.X["rot"][mode]))
+            self.assertIn("地獄の火炎", model.X["rot"][mode])
+            self.assertEqual(["衝撃解除"], layout["slots"][11][2])
+            self.assertFalse(optional.intersection(n for s in layout["slots"] for n in s[2]))
+            self.assertTrue(optional.issubset(n for n, _ in layout["off"]))
+        self.assertIn("氷結", model.X["rot"]["pvp"])
+
+    def test_chanters_keep_common_keys_and_one_personal_slot(self):
         nime = character("nime")
         nimeya = character("nimeya")
-        for purpose in ("boss", "mob", "pvp"):
-            self.assertEqual(nime["equip"][purpose], nimeya["equip"][purpose])
-            self.assertEqual(nime["lay"][purpose]["slots"], nimeya["lay"][purpose]["slots"])
-
+        self.assertEqual(nime["equip"]["pvp"], nimeya["equip"]["pvp"])
+        self.assertEqual(nime["lay"]["pvp"]["slots"], nimeya["lay"]["pvp"]["slots"])
+        for purpose in ("boss", "mob"):
+            a, b = [c["lay"][purpose]["slots"] for c in (nime, nimeya)]
+            self.assertEqual(12, len(a))
+            self.assertEqual(12, len(b))
+            self.assertEqual(["左2"], [x[0] for x, y in zip(a, b) if x != y])
+            self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
+            self.assertEqual(("手動", ["滅火"]), b[1][1:3])
+            for c, slots in ((nime, a), (nimeya, b)):
+                equipped = set(c["equip"][purpose])
+                self.assertNotIn("残りの枠は空き", "".join(c["lay"][purpose]["mac"]))
+                self.assertEqual(5, len(equipped))
+                self.assertLessEqual(equipped, set(presets.SS.acquired(c["k"])))
+                placed = [n for slot in slots for n in slot[2]]
+                for skill in equipped:
+                    self.assertEqual(1, placed.count(skill))
         for row in (nime, nimeya):
             battle = next(
                 line for line in row["lay"]["boss"]["mac"] if line.startswith("戦い方:")
             )
             self.assertNotIn("滅火", battle)
+            self.assertNotIn("集中防御", battle)
             self.assertIn("疾風の権能 → 連打マクロ", battle)
 
+    def test_guard_stays_in_the_five_acquired_skills_as_points_change(self):
+        allowed = presets.SS.acquired("nime")
+        for budget in (5, 116, 155, 156, 167, 343):
+            with self.subTest(budget=budget):
+                plan = presets.RB.plan("CHANTER", budget, allowed, presets.gdata.STIG_COST, key="nime")
+                self.assertIn("集中防御", plan)
+                self.assertNotIn("滅火", plan)
+                self.assertEqual(5, len(plan))
+                self.assertLessEqual(sum(presets.gdata.STIG_COST[x] for x in plan.values()), budget)
+                if budget == 155:
+                    self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 11,
+                                      "疾走のマントラ": 10, "集中防御": 3}, plan)
+        allowed.remove("集中防御")
+        fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST, key="nime")
+        self.assertEqual(3, fallback["滅火"])
+        self.assertNotIn("集中防御", fallback)
+
     def test_chanter_stigma_level_differences_keep_the_shared_hotbar(self):
+        # 集中防御を取得しておらず、2人とも滅火を使う場合の互換性。
+        default = character("nimeya")["equip"]
+        with patch.dict(character("nime")["equip"], default):
+            self.check_shared_hotbar()
+
+    def check_shared_hotbar(self):
         for first, second in ((3, 1), (1, 3), (1, 1), (3, 3)):
             with self.subTest(first=first, second=second):
                 selections = {}
                 for key, level in (("nime", first), ("nimeya", second)):
                     current = presets.SEL[key]
+                    shared_levels = {n: v for n, v in current["stg"].items() if n != "集中防御"}
                     selections[key] = dict(
-                        current, stg={**current["stg"], "滅火": level},
+                        current, stg={**shared_levels, "滅火": level},
                         idle=["滅火"] if level == 1 else [],
                     )
                 with patch.dict(presets.SEL, selections):

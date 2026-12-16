@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # 2026-11-29 再リサーチの反映（aion2-guides.info 各職ページ 2026-11-27更新 / gaming.tools）。gen を読み込む前に import する
 import gdata, builds
+import stigsel as SS
 P, STIG, SP = gdata.P, gdata.STIG, gdata.SP
 # ---------- 取得した公式データから「現在の値」を読み直す（更新ツールで取り直しても検算が合うように） ----------
 import json as _j, os as _os, re as _re, collections as _co
@@ -19,14 +20,17 @@ for _C in builds.CHARS:
     _used = sum(gdata.STIG_COST[min(20, v)] for v in _C['stig_now'].values())
     _B = {b: _ld(_k, b) for b in range(1, 7)}; _S = {b: _op(_B[b]) for b in _B}
     _sp = lambda bs: sum(_COST[_B[b][q]['grade']] for b in bs for q in _S[b] if _B[b][q]['type'] != 'Start')
-    _bb = _co.Counter()
+    _bb: _co.Counter[str] = _co.Counter()
     for b in range(1, 5):
         for q in _S[b]:
             if _B[b][q]['type'] == 'SkillLevel':
                 for e in _B[b][q]['effectList']:
-                    m = _re.match(r'(.+) \+(\d+)$', e['desc']); _bb[m.group(1)] += int(m.group(2))
+                    _match = _re.match(r'(.+) \+(\d+)$', e['desc'])
+                    if not _match:
+                        raise ValueError(f'{_k} 盤{b} {q} のスキルLvを確認できません')
+                    _bb[_match.group(1)] += int(_match.group(2))
     _g = _gear(_k); _base = {x['name']: x['skillLevel'] - _bb.get(x['name'], 0) - _g.get(x['name'], 0) for x in _eq if x['category'] != 'Dp'}
-    _sc = gdata.SKILL_COST; _sk = sum((_sc.get(v, 0) if isinstance(_sc, dict) else _sc[max(0, min(len(_sc) - 1, v))]) for v in _base.values())
+    _sk = sum(gdata.SKILL_COST.get(v, 0) for v in _base.values())
     _C['declared'] = dict(skill=_sk, stig=max(STIG_OWNED.get(_k, 0), _used), normal=_sp((1, 2, 3, 4)), asfel=_sp((6,)))
     _bc = _C.get('base_change') or {}
     if any(_base.get(n) != a for n, (a, b_) in _bc.items()): _C['base_change'] = {}   # 素Lvの付け替え案は、前提が変わっていたら取り下げる
@@ -70,7 +74,7 @@ STIG['CHANTER']['粉砕撃'] = ['CD-15s', '5s間「隙」付与', '確定クリ�
 STIG['CLERIC']['免罪'] = ['CD-30s', 'デバフ全除去', 'HP5%追加回復', '持続回復', '（Lv25の特化は未確認）']
 SP['免罪'] = [3, 2, 1, 4, 5]
 SRC = 'aion2-guides.info（2026-11-27更新）'
-N = {
+N: dict[str, dict] = {
  'nyr': dict(
    stig_plan={'神の懲罰': 0, '挑発': 15, '破滅のシールド': 10, '高潔の甲冑': 15, '戦場の旗': 10, '保護のシールド': 3},
    equip=dict(boss=['挑発', '高潔の甲冑', '戦場の旗', '保護のシールド', '破滅のシールド'],
@@ -111,7 +115,7 @@ N = {
    equip=dict(pvp=['元素強化', '遅延爆発', '火の障壁', '冷気暴風', '鋼鉄のバリア']),
    notes=dict(
      boss='上位ソーサラー7人と同じ形（元素強化・遅延爆発・火の障壁・冷気暴風をLv20、5枠目を16）。343点はすでに上限まで使っている。',
-     mob='雑魚狩りも同じ5つ。氷結が入った相手に氷結爆発、火の障壁・冷気暴風は4体まとめてから。',
+     mob='雑魚狩りも同じ5つ。炎系を軸にし、氷結連携は必要な場面だけ使う。',
      pvp='表層はLvが正規化。上位の対人寄りの人は5枠目に鋼鉄のバリア。')),
 }
 for C in builds.CHARS:
@@ -125,11 +129,8 @@ def rep(cls, purs, a, b):
     for pu in purs:
         gdata.LAYOUT[cls][pu] = [tuple(x.replace(a, b) if isinstance(x, str) else x for x in row) for row in gdata.LAYOUT[cls][pu]]
         gdata.MACROS[cls][pu] = [m.replace(a, b) for m in gdata.MACROS[cls][pu]]
-L = gdata if hasattr(gdata, 'LAYOUT') else builds
-gdata.LAYOUT, gdata.MACROS = L.LAYOUT, L.MACROS
 rep('TEMPLAR', ('boss', 'mob'), '神の懲罰', '保護のシールド')
 rep('CLERIC', ('boss', 'mob'), '破滅の声', '免罪')
-L.LAYOUT, L.MACROS = gdata.LAYOUT, gdata.MACROS
 def fix(cls, pu, name, row):
     gdata.LAYOUT[cls][pu] = [((r[0],) + row) if r[1] == name else r for r in gdata.LAYOUT[cls][pu]]
 fix('TEMPLAR', 'boss', '保護のシールド', ('保護のシールド', 'C バフ', 5, '大技の前にPTへ（手動でもよい）'))
@@ -177,6 +178,7 @@ RESEARCH_HTML = TOP_HTML + '''<section class="pn" id="research"><h3 class="pnh">
 <li>仮定で置いた数値。岩撃砕の貫通砕は元スキルの1.5倍（プレイヤー記述）、そのほかの特化で追加される連続スキル（暴風砕・威嚇の猛打・激動砕）は元スキルの50%、「追加ダメージ」は+20%、再使用なしの技は1.5秒に1回（審判は3秒に1回）。</li>
 <li>弱化の烙印②の防御低下は80%維持と仮定。苦痛の連鎖の耐性低下は10秒間・再使用20秒のうち80%を活用する前提で、戦闘全体の40%に適用。基本のPvE5%・PvP2.5%に④でPvE10%・PvP5%を追加し、②は持続ダメージだけを延長する扱いです。</li>
 <li>まだ入っていないもの: 懲罰の特化「持続ダメージ」（量が不明）、衝撃系の相手への追加ダメージ（ボスには入らない前提）、放電の発動率、通常スキルの詠唱・モーション時間（どのデータベースにも無い）、回復・補助の効果。</li></li></ul></li>
+<li><b>12月16日のPvE方針</b>　にめいやは炎系を軸にし、氷鎖・氷結・氷結爆発は通常の回しと盤面の追加候補から外します。チャンターの5枠目は、にめがガード用の集中防御、にめーやが滅火です。どちらも実戦での使い方を優先しました。<a href="https://aion2.gaming.tools/ja/skills/18140000" target="_blank" rel="noopener noreferrer">集中防御の特化と必要Lv（AION 2 Global Database）</a></li>
 <li><b>盤面の推奨:</b> 現予算案は火力計算（対ボスと雑魚狩りの平均・期待値）で求めます。スキルLvの効果も計算に入れています。12月12日以降の将来案は、上位が共通で取る耐久・役割マスを先に開け、残りを火力計算で選びます。</li>
 <li><b>出典で食い違う点:</b> テンプラーの破滅のシールドは、タンク向け（5のまま）とソロ・PvX向け（15で撃破時リセット）で評価が割れます。12月14日の判断では破滅のシールドをLv15以上で維持し、挑発・戦場の旗・高潔の甲冑・神の懲罰と組み合わせます。</li>
 </ul></div></section>'''
@@ -187,6 +189,11 @@ from bd import load
 _OPT = {}
 import fx as FXM, json as _json
 FX = FXM.build(gdata)
+# 氷結連携は必要な時だけ使う。通常の試算と追加マスの探索で同じ方針を使う。
+FX['SORCERER']['optional_pve'] = ['氷鎖', '氷結', '氷結爆発']
+for _mode in ('boss', 'pve'):
+    _sorc = FX['SORCERER']
+    _sorc['rot'][_mode] = [n for n in _sorc['rot'][_mode] if n not in _sorc['optional_pve']]
 ROT = {c: FX[c]['rot'] for c in FX}
 _nn = {C['k']: C['declared']['normal'] for C in builds.CHARS}
 EXTRA = {'nimeya': max(20, _nn['nime'] - _nn['nimeya'])}  # にめーやは にめ と同じ結晶数にそろえた時の案
@@ -205,7 +212,9 @@ PL.build_all = _build_all
 PL.future = lambda k, base_plan, adds: _opt(k)[1]
 # ---------- 対ボスと雑魚狩りを1つにまとめる（PvE兼用）: スキルごとに、対ボス向け・雑魚狩り向けの特化の並びのうち平均の火力が高い方を採る ----------
 from bd import opened as _opened
-HYB = {}; UNUSED = {}; KEEPROT = {'打撃砕'}   # 打撃砕は岩撃砕を使えるようにする役目があるので外さない
+HYB: dict[str, dict[str, str]] = {}
+UNUSED: dict[str, dict[str, float]] = {}
+KEEPROT = {'打撃砕'}   # 打撃砕は岩撃砕を使えるようにする役目があるので外さない
 for _cls in FX:
     _C0 = next(C for C in builds.CHARS if C['cls'] == _cls); _M = _opt(_C0['k'])[2]; _S0 = {b: _opened(_M.B[b]) for b in _M.B}
     _X = FX[_cls]; _keep = _M.equip; _M.equip = [n for n in _C0['stig_now'] if _C0['stig_now'][n] > 0]
@@ -240,17 +249,21 @@ for _cls in FX:
 _OPT.clear()
 
 # ---------- 装着するスティグマとLvを火力計算で選び直す ----------
-import stigsel as SS, refbuild as RB
 SEL = {}
-# 同じジョブのキャラは同じ装着にする: 候補を「そのジョブの全員が取得済みのスティグマ」に限る（Lvは所持点が違うのでキャラごと）
-SAME = {}
+# 同職で共通の取得済み候補を使い、にめのガード枠だけは本人の取得状況で選ぶ。
+SAME: dict[str, list[builds.Character]] = {}
 for C in builds.CHARS: SAME.setdefault(C['cls'], []).append(C)
-SHARED = {c: [n for n in SS.acquired(v[0]['k']) if all(n in SS.acquired(x['k']) for x in v)] for c, v in SAME.items() if len(v) > 1}
+ACQUIRED = {C['k']: SS.acquired(C['k']) for C in builds.CHARS}
+SHARED = {c: [n for n in ACQUIRED[v[0]['k']] if all(n in ACQUIRED[x['k']] for x in v)] for c, v in SAME.items() if len(v) > 1}
 for C in builds.CHARS:
-    _acq = SHARED.get(C['cls']) or SS.acquired(C['k'])
+    _acq = ACQUIRED[C['k']]
     _bud = max(C['declared']['stig'], sum(gdata.STIG_COST[min(20, v)] for v in C['stig_now'].values()))
-    r = SS.choose(C, _opt(C['k'])[2], only=SHARED.get(C['cls']), fixed=RB.plan(C['cls'], _bud, _acq, gdata.STIG_COST)); SEL[C['k']] = r   # 参考ビルド（他プレイヤーのビルド）に合わせる
-    _mates = [x['name'] for x in SAME[C['cls']] if x is not C]
+    _plan = RB.plan(C['cls'], _bud, _acq, gdata.STIG_COST, key=C['k'])
+    _allowed = SHARED.get(C['cls'])
+    if '集中防御' in _plan and _allowed is not None:
+        _allowed = [n for n in _acq if n in _plan]
+    r = SS.choose(C, _opt(C['k'])[2], only=_allowed, fixed=_plan)
+    SEL[C['k']] = r
     # 装着のみのLv1が「他の技を使えるようにする」スティグマ（マルクタンの怒り→岩撃砕）なら、毎回使った場合との差を出しておく
     _gt = ''
     _M2 = _opt(C['k'])[2]; _X2 = _M2.X
@@ -266,17 +279,25 @@ for C in builds.CHARS:
     lv = '・'.join(f'{n}{r["stg"][n]}' for n in order)
     drop = '、'.join(r['dropped']) or 'なし'
     _rf = RB.REF[C['cls']]; _o = r['opt']; _olv = '・'.join(f'{n}{_o["stg"][n]}' for n in sorted(_o['stg'], key=lambda n: -_o['stg'][n]))
-    txt = (f'スティグマの装着とLvは、他プレイヤーのビルドに合わせています（取得済みの中から・所持{r["budget"]}点）: {lv}（{r["used"]}点使用）。'
+    _personal = ''
+    if '集中防御' in order:
+        _personal = 'ガードを確保するため、5枠目は集中防御を残します。敵の攻撃に合わせて手動で使います。'
+    elif C['cls'] == 'CHANTER':
+        _personal = '5枠目は滅火を使います。'
+    elif C['cls'] == 'SORCERER':
+        _personal = '炎系を優先し、氷鎖・氷結・氷結爆発は通常の回しに含めません。装着するスティグマ5枠は維持します。'
+    txt = (_personal + f'上位プレイヤーのビルドを参考に、取得済みの中から所持{r["budget"]}点で配分しました。{lv}（{r["used"]}点使用）。'
            f'方針: {_rf["rule"]}。出典: {_rf["src"]}。外れるもの: {drop}。'
            f'このガイドの火力計算では、今の装着とLvから火力指数 {r["gain"]:+.2f}%（計算上の最良案は {_olv} で {_o["gain"]:+.2f}%）。'
            '火力計算に出ない効果（敵対値・被ダメージ・行動力回復・PTへの効果）は数字に入っていません。'
            + (f'{"・".join(r["fillers"])} は火力に出ない効果のスティグマです。' if r['fillers'] else '')
            + (f'{"・".join(r["idle"])} はLv1の枠埋め。Lv1の攻撃スティグマはダメージが低いので回しに入れず、必要な場面だけ手動で使います。' if r['idle'] else '') + _gt
-           + (f'同じジョブの{"・".join(_mates)}と装着する5つをそろえています。Lvは所持点が違うぶんだけ変わります。' if _mates else '')
            + 'PvE兼用ではこの5枠を使います。表層PvPではLv20に正規化されるため、表層用の5枠へ装着を切り替えます。特化はスキルカードのとおり。')
     C['notes'] = {**C.get('notes', {}), 'boss': txt, 'mob': txt}
 for _c, _v in SAME.items():
-    assert len({tuple(sorted(SEL[x['k']]['stg'])) for x in _v}) == 1, ('同じジョブで装着が違う', _c, [SEL[x['k']]['stg'] for x in _v])
+    _shared_slots = [set(SEL[x['k']]['stg']) for x in _v]
+    _required = 4 if _c == 'CHANTER' and '集中防御' in SEL['nime']['stg'] else 5
+    assert len(set.intersection(*_shared_slots)) >= _required, ('同職の共通枠が不足', _c, _shared_slots)
 _OPT.clear()
 BOARD_RULE = ('盤面の推奨は火力計算（対ボスと雑魚狩りの平均・期待値）で求めています。現予算案は「火力に効かない末端のマス（' + '{rm}' + '）を外し、その結晶で伸びが一番大きいマスへ付け替える」、'
               '将来案は「結晶が+{ex}増えたら、まず上位プレイヤーが共通で取っているマス（{top}）を近い順に開け、残りを道のりの結晶も含めて1結晶あたりの伸びが大きい順に開ける」です。'
@@ -284,6 +305,9 @@ BOARD_RULE = ('盤面の推奨は火力計算（対ボスと雑魚狩りの平�
 for C in builds.CHARS:
     now, fut, _m = _opt(C['k']); C['board_now'] = C['k'] + '_now'
     C['board_rule'] = BOARD_RULE.format(top='・'.join(x.rstrip(' +') for x in RB.TOP_NODES[C['cls']]), ex=EXTRA.get(C['k'], BO.FUTURE_EXTRA), rm='・'.join(x.split(' ')[0] for x in BO.REMOVABLE[C['cls']]))
+    C['optional_pve'] = _m.X.get('optional_pve', [])
+    if C['optional_pve']:
+        C['board_rule'] = '炎系を優先します。氷鎖・氷結・氷結爆発を新たに開ける経路と、そのための迂回は提案しません。' + C['board_rule']
     C['now_gain'] = now['gain'] if now else 0
     C['future_note'] = (f'上位プレイヤーと同じマス: {"・".join(n + (f"×{v}" if v > 1 else "") for n, v in _co.Counter(BO.eff(_m.B[b][p]) for b, p in fut["top"]).items())}。' if fut['top'] else '') + f'火力指数 {fut["gain"]:+.2f}%（PvE兼用）。' + ('' if fut['addcost'] == EXTRA.get(C['k'], BO.FUTURE_EXTRA) else f'{fut["addcost"]}結晶で、残りは次の候補に届かないため温存。')
 
@@ -298,6 +322,7 @@ SLIB = {
  '保護のシールド': ('C バフ', '大技の前に', '被ダメージが重い時', 'man'), 'ネザカンのシールド': ('C 支援', '味方が集中攻撃を受けた時', '被ダメージが重い時', 'man'),
  '疾風の権能': ('C バフ', '開幕と、バーストに合わせる', '群れに入る直前', 'buff'), 'マルクタンの怒り': ('B 火力', 'CD30s。直後3sは岩撃砕', 'CD毎', 'atk'),
  '滅火': ('B 火力', 'CD毎。範囲3ヒット＋転倒。グロッキー量50', '4体以上まとめた時', 'atk'), '粉砕撃': ('B 火力', 'CD毎。突進。当てると5s防御−30%', '強い個体に。突進で距離も詰める', 'atk'),
+ '集中防御': ('D 手動', '大きな攻撃を受ける直前にガード', '敵の攻撃が重なる時にガード', 'man'),
  '不敗のマントラ': ('C トグル', '常時ON（入れっぱなし）', '常時ON', 'tog'), '疾走のマントラ': ('C トグル', '常時ON', '常時ON（移動速度）', 'tog'),
  '大地の懲罰': ('C 維持', '切らさない。持続ダメージ付き', '強い個体に', 'atk'), '増幅の祈り': ('C バフ', 'CD毎・バースト時', 'CD毎', 'buff'),
  '高潔な気': ('C バフ', '戦闘前に召喚', '狩り開始前', 'buff'), '権能爆発': ('B 火力', 'CD60s。グロッキー量50', '強い個体に', 'atk'),
@@ -319,7 +344,7 @@ SLIB.update({
  '鋼鉄のバリア': ('D 手動', '大技を受ける前に', '囲まれた時', 'man'), '氷雪の甲冑': ('D 手動', '被ダメージが重い時', '囲まれた時', 'man'), '冬眠': ('D 手動', '危ない時の緊急回避', '危ない時', 'man'),
 })
 _TAIL[('SORCERER', 'boss')] = ['ボスの開幕（手動）: 元素強化 → 集中の祈願 → 冬の束縛 → 遅延爆発 → 地獄の火炎（3段溜め）。冬の束縛③の増幅5秒と遅延爆発の4秒に、地獄の火炎を重ねます。火の障壁・冷気暴風はボスが範囲内に留まる時だけ置きます。']
-_TAIL[('SORCERER', 'mob')] = ['群れ: 氷結が入った相手に氷結爆発。NPCにも状態異常抵抗があるため、氷結を確認してから押します。火の障壁・冷気暴風・地獄の火炎は4体まとめてから。']
+_TAIL[('SORCERER', 'mob')] = ['敵をまとめて火の障壁と地獄の火炎を当てます。氷結連携は通常の回しから外し、足止めが必要な時だけ使います。']
 SLIB['ユスティエルの権能'] = ('D 手動', '大技の前に。PTへバリア', '被ダメージが重い時', 'man')
 MOVE = {'破滅のシールド', '粉砕撃'}   # 突進するスティグマは手動
 PLAN = {
@@ -336,7 +361,7 @@ PLAN = {
    role={'審判の雷': '雑魚4体以上をまとめた時の範囲用。使うなら連打マクロの最後の技と入れ替える'}),
  'SORCERER': dict(m1=['炎爆発', '極寒の風', '炎の槍', '炎の矢'], d='0.1s', n1='押しっぱなし。再使用が明けたものから出て、空きは炎の矢（→炸裂→烈火）で埋まる',
    m2=[], L=[('元素強化', '地獄の火炎の前に手動で使う'), ('集中の祈願', '元素強化の直後。攻撃力・戦闘速度を上げる'), ('冬の束縛', '③の増幅5秒を地獄の火炎に重ねる'), ('遅延爆発', '4秒後の爆発までに地獄の火炎を当てる')],
-   R=[('地獄の火炎', '3段まで溜めて放つ（単独のキーに置く）'), ('氷結', '雑魚狩り用。氷結が入ったことを確認する'), ('氷結爆発', '氷結中、または行動不可免疫の相手に活性化した時だけ'), ('衝撃解除', '気絶・転倒・氷結を受けた瞬間')],
+   R=[('地獄の火炎', '3段まで溜めて放つ（単独のキーに置く）'), ('', ''), ('', ''), ('衝撃解除', '気絶・転倒・氷結を受けた瞬間')],
    role={'火炎乱射': 'グロッキー中の相手にだけ使える。ボスがグロッキーになった時だけ空きに置く', '氷結爆発': '氷結中の相手にだけ使える（ボスは氷結しない）',
          '氷結': '氷結が入った時だけ氷結爆発へつなぐ。状態異常抵抗や免疫を確認', '氷鎖': '4体に鈍化。雑魚狩り用'}),
 }
@@ -355,17 +380,20 @@ def _slots(L, macs, R):
     for i in range(4):
         if i < len(macs): t, names, d, how = macs[i]; out.append((f'中{i + 1}', 'マクロ', names, f'{t}: ' + _seq(names, d), how))
         else: out.append((f'中{i + 1}', 'マクロ', [], '（空き）', ''))
-    for i in range(4): out.append((f'右{i + 1}', '手動', [R[i][0]] if i < len(R) else [], R[i][0] if i < len(R) else '（空き）', R[i][1] if i < len(R) else ''))
+    for i in range(4):
+        name, how = R[i] if i < len(R) else ('', '')
+        out.append((f'右{i + 1}', '手動', [name] if name else [], name or '（空き）', how))
     return out
 def make_lay(C, pu):
     cls = C['cls']; eq = C['equip'][pu]; r = SEL[C['k']]; i = 1 if pu == 'boss' else 2; pl = PLAN[cls]; un = UNUSED[cls]
     L_ = lambda n: SLIB.get(n, ('C スティグマ', '再使用ごとに', '再使用ごとに', 'atk'))
     kind = lambda n: L_(n)[3]
     manual = {n for n, _ in pl['L'] + pl['R']}
-    # 装着は同職で共通。片方でLv1の攻撃技は両方とも手動にし、開幕と共通マクロから外す。
+    # 同職では共通の4枠を同じ順にし、キャラ固有の1枠は左2で手動使用する。
     group = SAME[cls]
-    if len(group) > 1:
-        eq = group[0]['equip'][pu]  # 同じ5枠の並びを個々のLv順に依存させない
+    common = set.intersection(*(set(mate['equip'][pu]) for mate in group))
+    personal = [n for n in eq if n not in common]
+    eq = [n for n in group[0]['equip'][pu] if n in common]
     idle_count = _co.Counter(n for mate in group for n in SEL[mate['k']]['idle'])
     direct = [n for n in eq if idle_count[n] and n not in MOVE and n not in manual]
     buffs = [n for n in eq if kind(n) == 'buff' and n not in manual]
@@ -378,10 +406,14 @@ def make_lay(C, pu):
         L.append((n, note))
     if len(buffs) >= 2: macs.append(('バフマクロ', buffs, '0.1s', '開幕と、再使用が明けるたびに。' + '／'.join(f'{n}: {L_(n)[i]}' for n in buffs)))
     else: L += [(n, L_(n)[i]) for n in buffs]
+    for n in personal:
+        how = 'Lv1は装着のみ。通常の回しでは使いません' if n in r['idle'] else L_(n)[i]
+        L.insert(1, (n, how))
     R = list(pl['R']) + [(n, L_(n)[i]) for n in eq if kind(n) in ('man', 'tog')]
     slots = _slots(L, macs, R)
     placed = {n for s_ in slots for n in s_[2]}
-    for n in eq: assert n in placed, (C['k'], pu, n)
+    for n in C['equip'][pu]:
+        assert n in placed, (C['k'], pu, n)
     off = [(n, f'外した方が火力指数 +{un[n]:.1f}%。' + pl['role'].get(n, '')) for n in sorted(un, key=lambda n: -un[n])]
     mac = ['並べ方: 左の4つと右の4つは手動、真ん中の4つがマクロです。攻めに使う手動技を左、守り・回復・常時ONを右に寄せています。']
     # ソーサラーは5手の手動順を _TAIL に一本化する。装着のみのLv1スティグマも開幕順には出さない。
@@ -393,9 +425,12 @@ def make_lay(C, pu):
         if n not in r['idle']:
             mac.append(f'{C["name"]}の{n}はLv{r["stg"][n]}。同職で配置をそろえるため、共通マクロの合間に手動で使います。')
     if off: mac.append('ホットバーに入れない技（火力計算で、使わない方が強いもの）: ' + '、'.join(n for n, _ in off) + '。理由は下の表。')
+    for n in FX[cls].get('optional_pve', ()):
+        off.append((n, '炎系を優先するため、通常のPvEでは使いません。'))
+    if personal:
+        mac.append(f'左2は{C["name"]}専用の手動枠です。{personal[0]}を置き、ほかの11枠とマクロは2人でそろえます。')
     mac.append('スティグマはクイックスロットに登録して初めて有効になります。マクロに入れたスティグマが有効にならない場合は、そのスティグマだけ左右の空きへ直接置いてください（マクロ内での扱いは未確認）。')
     if r['dropped']: mac.append('今回の選び直しで外したスティグマ: ' + '、'.join(r['dropped']) + '。')
-    if len(eq) < 5: mac.append(f'装着は{len(eq)}つ。残りの枠は空き（入れて得になる取得済みのスティグマが無いため）。')
     return dict(slots=slots, off=off, mac=mac + _TAIL[(cls, pu)])
 for C in builds.CHARS:
     _lb = make_lay(C, 'boss')
@@ -411,7 +446,7 @@ for C in builds.CHARS:
 
 # ---------- 表層PvPの装着: 出典のPvP構成をLv20で比較し、取得済みの5枠だけを使う ----------
 _MC = {c: gdata.MACROS[c]['pvp'][0] for c in ('TEMPLAR', 'CHANTER', 'CLERIC', 'SORCERER')}
-PVP = {
+PVP: dict[str, dict] = {
  'nyr': dict(equip=['破滅のシールド', '処刑の剣', '神の懲罰', 'ネザカンのシールド', '高潔の甲冑'],
    m=[('拘束マクロC', ['シールド強打', '殲滅', '審判'], '0.1s', '気絶が入ったら転倒へつなぐ'), ('仕掛けマクロ', ['破滅のシールド', '処刑の剣'], '0.1s', '突進で転倒 → 防御−30%。続けて拘束マクロC'), ('連打マクロ', ['衰弱の猛打', '連続乱打'], '0.01s', '押しっぱなし')],
    L=[('神の懲罰', '範囲気絶。固まった相手に'), ('捕獲', '後衛を引き寄せ'), ('庇護の一撃', '耐性バフ')], R=[('衝撃解除', '拘束を受けた瞬間。①生け捕りで反撃'), ('ネザカンのシールド', '味方が集中攻撃を受けた時'), ('高潔の甲冑', '戦闘前')],

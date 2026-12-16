@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json, re, sys, collections, html
+import bd
 sys.path.insert(0, '.')
 from bd import *
 from gdata import *
@@ -94,12 +95,13 @@ for C in CHARS:
     n0 = spent(S0, B, (1, 2, 3, 4)); n1 = spent(S1, B, (1, 2, 3, 4)); a0 = spent(S0, B, (6,))
     chk(n0 == C['declared']['normal'], f"{k} 通常結晶 現在{n0} = 申告{C['declared']['normal']}")
     chk(n1 == n0, f'{k} 通常結晶 現予算案{n1} = 現在{n0}')
-    chk(a0 == C['declared']['asfel'], f'{k} アスフェル {a0} = 36')
+    chk(a0 == C['declared']['asfel'], f'{k} アスフェル {a0} = {C["declared"]["asfel"]}')
     for b in B: chk(connected(B[b], S1[b]), f'{k} 盤{b} 現予算案の接続')
     fut = PL.future(k, pnow, C['board_future'])
     for b in B: chk(connected(B[b], fut['S'][b]), f'{k} 盤{b} 将来案の接続')
     STATE[k] = dict(C=C, eq=eq, info=info, B=B, S0=S0, S1=S1, pnow=pnow, fut=fut, skills=skills,
-                    sk0=sk0, sk1=sk1, st0=st0, st1=st1, n0=n0, n1=n1, stig_cur=stig_cur)
+                    sk0=sk0, sk1=sk1, st0=st0, st1=st1, n0=n0, n1=n1, stig_cur=stig_cur,
+                    ariel=spent(S0, B, (5,)))
 
 # 経路検算: 追加マスは追加順に、既存または前の追加マスと隣接していること
 def verify_order(k, plan, S_before):
@@ -250,7 +252,11 @@ def stig_table(k, pur):
         rows.append(f'<tr><td>{E(n)} <span class="mut">{mark}</span></td><td>{"Lv20（表層）" if pur=="pvp" else lv}</td><td class="sm">{sp}</td></tr>')
     allpts = st['st1']
     foot = (f'装着5枠の点数 {tot}点（未装着のLv分を含む総使用 {allpts}点）' if pur != 'pvp' else '表層では装着した5枠がLv20に正規化')
-    extra = ('<p class="note">上位チャンター6人は全員「守護の祝福」を装着し、滅火は使っていない。守護の祝福は未取得のため、入手したら滅火と入れ替え、滅火の点数をそのまま守護の祝福に回す。</p>' if cls == 'CHANTER' and pur != 'pvp' else '')
+    if cls == 'CHANTER' and pur != 'pvp':
+        fifth = 'ガード用に集中防御を使います。' if '集中防御' in C['equip'][pur] else '滅火はLv1なら装着のみ、Lv2から使います。'
+        extra = f'<p class="note">{fifth}</p>'
+    else:
+        extra = ''
     return extra + ('<div class="tw"><table><thead><tr><th>装着スティグマ（5枠）</th><th>Lv</th><th>特化（解放済みの優先順・上から最大3つ）</th></tr></thead><tbody>'
             + ''.join(rows) + f'</tbody><tfoot><tr><td colspan="3">{foot}</td></tr></tfoot></table></div>')
 
@@ -269,13 +275,30 @@ def board_section(k):
         out.append(plan_table(k, st['pnow'], st['S0']))
         out.append(boards_html(k, st['pnow'], st['S0'], '現予算'))
     else:
-        out.append(f'<h5>現予算案</h5><p><b>変更なし。</b>{C["declared"]["normal"]}点はすべて使用済みで、外して得になる末端マスがないため現状維持。</p>')
+        reason = ('炎系を軸にするため、氷鎖や氷結爆発への付け替えは不要です。'
+                  if C.get('optional_pve') else '今のマスを外して火力が上がる付け替えはありません。')
+        out.append(f'<h5>現予算案</h5><p><b>変更なし。</b>通常盤は現在の{st["n0"]}点を維持します。{reason}</p>')
     f = st['fut']
+    if any(bd.eff(st['B'][b][p]).startswith('冷気のローブ +') for _, b, p in f['added']):
+        out.append('<p class="note">将来案の「冷気のローブ」は防御用のパッシブです。氷系の攻撃を使わなくても効果があります。</p>')
     out.append(f'<h5>将来案（結晶が増えたら +{f["addcost"]}点）</h5><p class="note">{E(C["future_note"])} 現予算案の盤から続けて開ける順。</p>')
     out.append(plan_table(k, f, st['S1']))
     out.append(boards_html(k, f, st['S1'], '将来'))
     out.append(LEGEND)
-    out.append('<p class="note">アスフェル（36点）は4人とも同じ取得状態で、今回は変更なし。次に増えたら「8行15列 PvPダメージ増幅+1.5%（2マス・5結晶）」が最短。アリエルは手持ち不明のため、開始点から近い「PvEダメージ増幅」「ボスダメージ増幅」へ向かうルートを優先。</p>')
+    board, current, target = st['B'][6], st['S0'][6], (8, 15)
+    note = f'アスフェルは{C["declared"]["asfel"]}点、アリエルは{st["ariel"]}点を使用中です。'
+    if target in board:
+        effect = E(bd.eff(board[target]))
+        if target in current:
+            note += f'アスフェルの8行15列（{effect}）は開放済みです。'
+        else:
+            costs, prev = bd.dist_from(board, current)
+            if target in costs:
+                steps = len(bd.path(prev, current, target))
+                note += f'アスフェルの8行15列（{effect}）へはあと{steps}マス・{costs[target]}結晶です。'
+    if not st['ariel']:
+        note += 'アリエルは開始点に近いPvEダメージ増幅・ボスダメージ増幅を優先します。'
+    out.append(f'<p class="note">{note}</p>')
     return ''.join(out)
 
 # ---------- ページ ----------
@@ -359,7 +382,7 @@ def ranking_section():
 <p class="note">DPS上位は記録を上げた人だけの順位で、戦闘力9万〜20万台。サーバー全体の順位ではない。</p>
 <h4>上位者に実際に共通している育成</h4>
 <ul><li><b>テンプラー（5人）:</b> 表示Lvは審判が全員20〜21、懲罰・連続乱打が約19。閃光乱舞は1〜3。スティグマは破滅のシールド・高潔の甲冑が4/5、ネザカンのシールド・保護のシールドが3/5（ほぼLv20）。パッシブは激昂が最も高い。</li>
-<li><b>チャンター（6人）:</b> 岩撃砕20.7・百裂撃19.0・回転撃と撃破砕18.3。疾風乱舞は低Lvか未装着。スティグマは不敗のマントラ6/6（Lv20）・守護の祝福6/6、マルクタン・疾走・疾風の権能が5/6。<b>滅火は上位では使われていない</b>ため、にめ・にめーやは守護の祝福を入手したら滅火と入れ替える（点数は滅火の分をそのまま回す）。</li>
+<li><b>チャンター（6人）:</b> 岩撃砕20.7・百裂撃19.0・回転撃と撃破砕18.3。疾風乱舞は低Lvか未装着。スティグマは不敗のマントラ6/6（Lv20）・守護の祝福6/6、マルクタン・疾走・疾風の権能が5/6。上位の傾向は参考に留め、現在は主力4枠・共通マクロ・残り11枠を2人でそろえ、左2だけにめはガード用の集中防御、にめーやは滅火を残す。</li>
 <li><b>クレリック（6人）:</b> 断罪20.3が最高。スティグマは大地の懲罰6/6・増幅の祈り5/6・保護の光5/6・高潔な気4/6・破滅の声3/6。あーぜまの推奨5枠はこれと同じ組み合わせ。</li>
 <li>3職とも衝撃解除はアクティブ枠に装着していなかった。盤の開放率は通常4盤が約65〜71%、アリエル約71〜74%、アスフェル約39〜47%（アスフェルは後回し）。</li>
 <li>特化番号・マクロは公開されていない。このページの特化とマクロは、現行の日本版スキル効果と用途からの提案。</li></ul></section>'''

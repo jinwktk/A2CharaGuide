@@ -57,7 +57,8 @@ def build_data():
     D['fx'] = {cls: {k_: v for k_, v in X.items() if k_ != 'unmapped'} for cls, X in RP.FX.items()}
     for k, C in D['chars'].items():
         # PvE兼用と育成プランは公式の推奨と同じ5枠・同じ育成順を使う。
-        C['refSteps'] = [(n, lv) for n, lv in RP.RB.REF[C['cls']]['steps'] if n in RP.SEL[k]['stg']]
+        steps = RP.RB.steps_for(C['cls'], RP.ACQUIRED[k], key=k)
+        C['refSteps'] = [(n, lv) for n, lv in steps if n in RP.SEL[k]['stg']]
         Cb = STATE[k]['C']; C['equipCur'] = [n for n in Cb['stig_now'] if Cb['stig_now'][n] > 0]; C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
     D['skillCost'] = [0] + [gdata.SKILL_COST[i] for i in range(1, 11)]
     D['sdesc'] = {}
@@ -153,6 +154,8 @@ document.querySelectorAll('.ed').forEach(root=>{
   const grpOf=b=>b<=4?'normal':b===5?'ariel':'asfel',gBoards=g=>GROUPS.find(x=>x[0]===g)[2];
   // ---------- 保存（スティグマ／通常／アリエル／アスフェル／計算の前提 を別々に） ----------
   function loadGroup(g){
+    // 「初期化」「公式の現在に戻す」でも直前の用途・配分の候補を使い回さない。
+    if(g==='calc'||g==='stig')S.seq={};
     const sv=store(KEY(g));
     const budget=Number.isSafeInteger(sv?.budget)&&sv.budget>=0?sv.budget:C.budget[g];
     if(g==='stig'){
@@ -203,7 +206,16 @@ document.querySelectorAll('.ed').forEach(root=>{
     const dist={},prev={},done=new Set(),q=[];O.forEach(i=>{dist[i]=0;q.push(i)});
     while(q.length){let bi=0;for(let j=1;j<q.length;j++)if(dist[q[j]]<dist[q[bi]])bi=j;const u=q.splice(bi,1)[0];if(done.has(u))continue;done.add(u);
       for(const v of nbs(b,u)){if(O.has(v))continue;const nd=dist[u]+cost(b,v);if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u;q.push(v)}}}
-    return t=>{if(dist[t]===undefined)return null;const p=[];let x=t;while(x!==undefined&&!O.has(x)){p.push(x);x=prev[x]}return p.reverse()}}
+    return t=>{
+      if(dist[t]===undefined)return null;
+      const p=[];
+      for(let x=t;x!==undefined&&!O.has(x);x=prev[x]){
+        if(skipAutoNode(b,x))return null;
+        p.push(x);
+      }
+      return p.reverse();
+    }
+  }
   function cascade(b,i){ // i を外すと中央から切れるマスも一緒に外す
     const O=new Set(S.open[b]);O.delete(i);const st=[...O].find(x=>BD[b][x][4]===2);if(st===undefined)return[i];
     const seen=new Set([st]),s=[st];while(s.length){const u=s.pop();for(const v of nbs(b,u))if(O.has(v)&&!seen.has(v)){seen.add(v);s.push(v)}}
@@ -214,6 +226,13 @@ document.querySelectorAll('.ed').forEach(root=>{
   const curOf=b=>new Set(C.plans.cur[b]),nowOf=b=>S.open[b];
   // ---------- 火力計算 ----------
   const X=D.fx[C.cls],TH4=[5,10,15,20];
+  // PvEの自動配分だけで除外する。手動の盤面編集やPvPの試算は制限しない。
+  const optionalPve=new Set(X.optional_pve||[]);
+  function skipAutoNode(b,i){
+    const node=BD[b][i];
+    return S.mode!=='pvp' && optionalPve.size>0 && node[4]===1 &&
+      optionalPve.has(node[5].split(' +')[0]);
+  }
   function picks(pref,lv){if(lv<8)return[];const slots=lv<12?1:lv<20?2:3;return pref.filter(x=>x<=3||(x===4&&lv>=12)||(x===5&&lv>=16)).slice(0,slots)}
   const EM=()=>S.mode==='hyb'?'boss':S.mode;
   function calc(bs0,sb,stg,eqp){ // 兼用＝対ボスと雑魚狩りを、それぞれ公式の現在を100として平均
@@ -467,7 +486,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="おすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="おすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
       ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤でおすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤でおすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
       <p class="note">スライダーか −／＋ で結晶の数を増減すると（動かしている間も盤面に反映されます）、公式の現在を起点に、火力計算のおすすめ順でマスが開いたり外れたりします（外すのは損が小さい末端から、開けるのは1結晶あたりの伸びが大きい順）。所持数は使った数に合わせて変わります。マスを直接クリックして手で変えることもできます。</p></div>
-      ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルの所持数は不明なので0から。手持ちの数を入れてください。</p>':''}
+      ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルは公式の使用点を初期値にしています。余りがあれば入力してください。</p>':''}
       ${boardAdvice(g)}
       <div class="msg ${S.mcls}">${esc(S.msg)}</div>
       <div class="bgrid"><div><div class="gb" style="aspect-ratio:${W}/${H}"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg>${nodes}</div>
@@ -610,7 +629,6 @@ def main(path):
      ('Nyrneia・あーぜまのスティグマ点数の申告値と表示Lvの差の理由。', '未使用のスティグマ点は公式プロフィールでは分からないため、育成プランで入力する。'),
      ('にめ95点・にめーや75点は表示Lvからの計算と一致。', f'計画に使う点数は設定値と公式の使用点の大きい方（{budgets}）。'),
      ('多段ヒットの入り方、完璧の追加分は未確定。スティグマの効果は火力指数に入れていません。', '多段ヒットの入り方、完璧の追加分は未確定。'),
-     ('<b>滅火は上位では使われていない</b>ため、にめ・にめーやは守護の祝福を入手したら滅火と入れ替える（点数は滅火の分をそのまま回す）。', 'チャンター2人のPvEでは滅火を5枠目に装着。守護の祝福を2人とも取得したら入れ替えを検討する。'),
      ('あーぜまの推奨5枠はこれと同じ組み合わせ。', 'あーぜまの支援兼用の推奨は' + '・'.join(STATE['azema']['C']['equip']['boss']) + '。'),
      ('このページの特化とマクロは、現行の日本版スキル効果と用途からの提案。', 'このページの特化とマクロは、現行の日本版スキル効果と用途、各職ガイド（再リサーチ）からの提案。'),
      ('回転撃・疾風の権能・滅火を早く再使用できる', '回転撃・疾風の権能を早く再使用できる'),
