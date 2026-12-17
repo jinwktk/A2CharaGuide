@@ -12,6 +12,11 @@ class GuideUiTest(unittest.TestCase):
                 with self.subTest(character=key, mode=mode):
                     cards = SITE.stig_cards(key, mode)
                     self.assertEqual(5, cards.count('class="sk st sgc"'))
+                    if mode == "boss":
+                        self.assertIn('data-c="s:滅火:lv"', cards)
+                        self.assertIn('data-c="s:集中防御:lv"', cards)
+                        self.assertNotIn('data-c="s:暴風の呪文:lv"', cards)
+                        continue
                     self.assertIn('ic-ICONCHSKILL026', cards)
                     self.assertIn('治癒増幅が0%', cards)
                     self.assertIn('data-c="s:暴風の呪文:lv"', cards)

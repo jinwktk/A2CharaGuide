@@ -2,7 +2,7 @@
 # 盤面の推奨を火力計算で求める（対ボス・期待値）。現予算案＝火力に効かないマスを外して効くマスへ付け替え、将来案＝追加結晶で伸びの大きい順
 import json, re, sys
 sys.path.insert(0, ".")
-from bd import COST, connected, dist_from, eff, opened, path
+from bd import COST, connected, dist_from, eff, nb, opened, path
 import stats as ST
 F = json.load(open('formula.json', encoding='utf-8'))
 REMOVABLE: dict[str, list[str]] = {
@@ -50,7 +50,10 @@ class Model:
         S0 = {b: opened(B[b]) for b in B}; b0 = skill_bonus(B, S0)
         eq = json.load(open(f'{k}_equip.json', encoding='utf-8'))
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
-        self.crit0 = self.ev(S0, stg=stig_cur, shift=None, detail=True)['critval']   # 公式の現在のクリティカル値（=25%の基準）
+        # 付け替え前の基準値は、推奨に含まれない現在装着中の効果も反映する。
+        self.equip = [name for name, level in stig_cur.items() if level > 0]
+        self.crit0 = self.ev(S0, stg=stig_cur, shift=None, detail=True)['critval']
+        self.equip = equip
     def bstats(self, S):
         m = {}
         for b in self.B:
@@ -86,19 +89,37 @@ class Model:
                     return []
         return steps
 
-def best_add(M, B, S, maxcost):
-    base = M.dps(S); best = None
-    for b in BOARDS:
+def minimum_paths(nodes, distances, target):
+    """マルクタン盤は同コストでも途中の効果が異なる。距離が下がる枝だけをたどる。"""
+    if distances[target] == 0:
+        yield []
+        return
+    before = distances[target] - COST[nodes[target]['grade']]
+    for neighbor in nb(target, nodes):
+        if before < distances[target] and distances.get(neighbor) == before:
+            for prefix in minimum_paths(nodes, distances, neighbor):
+                yield prefix + [target]
+
+
+def best_add(M, B, S, maxcost, boards=BOARDS):
+    base = M.dps(S)
+    best = None
+    for b in boards:
         N = B[b]; D, prev = dist_from(N, S[b])
         for p, n in N.items():
             if p in S[b] or n['type'] == 'Start' or p not in D: continue
-            pth = M.auto_path(b, prev, S[b], p)
-            c = sum(COST[N[q]['grade']] for q in pth)
-            if c > maxcost or c == 0: continue
-            S2 = dict(S); S2[b] = S[b] | set(pth); gain = M.dps(S2) / base - 1
-            if gain <= 1e-7: continue
-            key = (gain / c, -c, -b, -p[0], -p[1])
-            if best is None or key > best[0]: best = (key, b, pth, c, gain)
+            paths = minimum_paths(N, D, p) if b == 7 else (M.auto_path(b, prev, S[b], p),)
+            for pth in paths:
+                c = D[p]
+                if not pth or c > maxcost or c == 0:
+                    continue
+                trial = {**S, b: S[b] | set(pth)}
+                gain = M.dps(trial) / base - 1
+                if gain <= 1e-7:
+                    continue
+                key = (round(gain / c, 12), -c, -b, -p[0], -p[1])
+                if best is None or key > best[0]:
+                    best = (key, b, pth, c, gain)
     return best
 def removable(cls, B, S, protect):
     out = []

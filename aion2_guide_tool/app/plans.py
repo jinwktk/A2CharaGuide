@@ -4,7 +4,7 @@ sys.path.insert(0, '.')
 from bd import *
 
 def mkstate(k):
-    return {b: load(k, b) for b in range(1, 7)}
+    return {b: load(k, b) for b in range(1, 8)}
 
 def plan(k, adds, budget=0, remove_pref=('MP +50', 'クリティカル抵抗 +5', '追加防御力 +30'), boards_rm=(1, 2, 3, 4)):
     """adds: list of ('pos',b,r,c) or ('eff',b_or_None,effect,count)

@@ -44,8 +44,8 @@ class AllocationTest(unittest.TestCase):
 
     def test_templar_retains_damage_and_party_buff(self):
         names = ["破滅のシールド", "神の懲罰", "高潔の甲冑", "挑発", "戦場の旗", "保護のシールド"]
-        plan = refbuild.plan("TEMPLAR", 149, names, gdata.STIG_COST)
-        self.assertEqual(plan, dict(zip(names[:5], (15, 15, 15, 7, 15))))
+        plan = refbuild.plan("TEMPLAR", 167, names, gdata.STIG_COST)
+        self.assertEqual(plan, dict(zip(names[:5], (15, 15, 15, 15, 13))))
 
     def test_unlearned_skills_are_never_allocated(self):
         plan = refbuild.plan("SORCERER", 343, ["元素強化"], gdata.STIG_COST)
@@ -54,9 +54,9 @@ class AllocationTest(unittest.TestCase):
 
 class SynergyTest(unittest.TestCase):
     def test_current_chanter_and_sorcerer_reasons_are_explicit(self):
-        self.assertIn("集中防御を取得していれば", synergy.REASONS["CHANTER"])
-        self.assertIn("未取得の場合だけ滅火", synergy.REASONS["CHANTER"])
-        self.assertIn("手動の左2", synergy.REASONS["CHANTER"])
+        self.assertIn("左2の集中防御", synergy.REASONS["CHANTER"])
+        self.assertIn("右4の滅火", synergy.REASONS["CHANTER"])
+        self.assertIn("Lv5で連続発動", synergy.REASONS["CHANTER"])
         self.assertIn("スティグマ5枠とクイックスロット12枠、マクロ", synergy.REASONS["CHANTER"])
         self.assertIn("炎系を優先", synergy.REASONS["SORCERER"])
 
@@ -83,9 +83,9 @@ class SynergyTest(unittest.TestCase):
         }
         use, _ = synergy.tactics(chanter, picks)
         self.assertIn("左2の集中防御でガード", use)
-        chanter["C"]["lay"]["boss"]["slots"][1] = ("左2", "手動", ["滅火"])
+        chanter["C"]["lay"]["boss"]["slots"][1] = ("左2", "手動", ["暴風の呪文"])
         use, _ = synergy.tactics(chanter, picks)
-        self.assertIn("左2の滅火はLv1なら装着のみ", use)
+        self.assertIn("左2の暴風の呪文", use)
         use, _ = synergy.tactics(sorcerer, picks)
         self.assertIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
 
@@ -144,19 +144,19 @@ class SynergyTest(unittest.TestCase):
         self.assertEqual(model.base, {"amp": 9})
 
     def test_guard_loadout_keeps_level(self):
-        plan = {"高潔の甲冑": 15, "挑発": 7}
+        plan = {"神の懲罰": 15, "挑発": 7}
         self.assertIsNone(synergy.defensive(plan, {"挑発"}))
         self.assertEqual(synergy.defensive(plan, {"保護のシールド"}),
                          {"保護のシールド": 15, "挑発": 7})
-        self.assertEqual(plan, {"高潔の甲冑": 15, "挑発": 7})
+        self.assertEqual(plan, {"神の懲罰": 15, "挑発": 7})
 
     def test_mode_specific_effects(self):
         def effect(job, skill, index):
             return fx.spec_effect(skill, gdata.SPEC[job][skill][index - 1])["st"]
 
         winter = effect("SORCERER", "冬の束縛", 3)
-        self.assertAlmostEqual(winter["pveAmp"], 20 * 5 / 45)
-        self.assertAlmostEqual(winter["pvpAmp"], 10 * 5 / 45)
+        self.assertAlmostEqual(winter["pveAmp"], 7 * 10 / 45)
+        self.assertAlmostEqual(winter["pvpAmp"], 3.5 * 10 / 45)
         chain = effect("CLERIC", "苦痛の連鎖", 4)
         self.assertAlmostEqual(chain["pveAmp"], 4)
         self.assertAlmostEqual(chain["pvpAmp"], 2)

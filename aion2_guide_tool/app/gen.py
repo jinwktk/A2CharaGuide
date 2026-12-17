@@ -97,16 +97,22 @@ for C in CHARS:
     for nme, lv in C['stig_now'].items(): chk(stig_cur.get(nme) == lv, f'{k} スティグマ現在 {nme} Lv{lv}')
     st0 = sum(STIG_COST[v] for v in C['stig_now'].values()); st1 = sum(STIG_COST[v] for v in C['stig_plan'].values())
     chk(st1 <= max(st0, C['declared']['stig']), f"{k} スティグマ 推奨{st1} ≤ 所持{max(st0, C['declared']['stig'])}")
-    n0 = spent(S0, B, (1, 2, 3, 4)); n1 = spent(S1, B, (1, 2, 3, 4)); a0 = spent(S0, B, (6,))
+    n0 = spent(S0, B, (1, 2, 3, 4))
+    n1 = spent(S1, B, (1, 2, 3, 4))
+    ar0 = spent(S0, B, (5,))
+    a0 = spent(S0, B, (6,))
+    m0 = spent(S0, B, (7,))
     chk(n0 == C['declared']['normal'], f"{k} 通常結晶 現在{n0} = 申告{C['declared']['normal']}")
     chk(n1 == n0, f'{k} 通常結晶 現予算案{n1} = 現在{n0}')
     chk(a0 == C['declared']['asfel'], f'{k} アスフェル {a0} = {C["declared"]["asfel"]}')
+    chk(ar0 == C['declared']['ariel'], f'{k} アリエル {ar0} = {C["declared"]["ariel"]}')
+    chk(m0 == C['declared']['marchutan'], f'{k} マルクタン {m0} = {C["declared"]["marchutan"]}')
     for b in B: chk(connected(B[b], S1[b]), f'{k} 盤{b} 現予算案の接続')
     fut = PL.future(k, pnow, C['board_future'])
     for b in B: chk(connected(B[b], fut['S'][b]), f'{k} 盤{b} 将来案の接続')
     STATE[k] = dict(C=C, eq=eq, info=info, B=B, S0=S0, S1=S1, pnow=pnow, fut=fut, skills=skills,
                     sk0=sk0, sk1=sk1, st0=st0, st1=st1, n0=n0, n1=n1, stig_cur=stig_cur,
-                    ariel=spent(S0, B, (5,)))
+                    ariel=ar0, marchutan=m0)
 
 # 経路検算: 追加マスは追加順に、既存または前の追加マスと隣接していること
 def verify_order(k, plan, S_before):
@@ -304,6 +310,8 @@ def board_section(k):
                 note += f'アスフェルの8行15列（{effect}）へはあと{steps}マス・{costs[target]}結晶です。'
     if not st['ariel']:
         note += 'アリエルは開始点に近いPvEダメージ増幅・ボスダメージ増幅を優先します。'
+    note += (f'マルクタンは独立した結晶で、現在{st["marchutan"]}点を使用中です。'
+             '調整タブでは現在の開放分を火力指数へ含め、所持数に合わせた次の候補を1結晶あたりの伸び順で表示します。')
     out.append(f'<p class="note">{note}</p>')
     return ''.join(out)
 

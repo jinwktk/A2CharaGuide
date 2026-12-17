@@ -137,7 +137,8 @@ JS = r'''
 (function(){
 const D=JSON.parse(document.getElementById('aion-data').textContent);
 const NUM='①②③④⑤',TH=[5,10,15,20,25],F=D.formula||{};
-const GROUPS=[['normal','通常',[1,2,3,4]],['ariel','アリエル',[5]],['asfel','アスフェル',[6]]];
+const GROUPS=[['normal','通常',[1,2,3,4]],['ariel','アリエル',[5]],['asfel','アスフェル',[6]],['marchutan','マルクタン',[7]]];
+const STIG_MAX=5*D.stigCost[20];
 const GN={N:'白',R:'緑',L:'青',U:'橙'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(key,val){try{if(val===undefined){const v=localStorage.getItem(key);return v?JSON.parse(v):null}localStorage.setItem(key,JSON.stringify(val));return true}catch(e){return false}}
@@ -150,9 +151,9 @@ const EKEYS=[['def','相手の防御力'],['res','相手のダメージ耐性 %'
 document.querySelectorAll('.ed').forEach(root=>{
   const k=root.dataset.k,C=D.chars[k],BD=D.boards[C.cls];
   const KEY=g=>'aion2guide:v1:'+k+':'+g;
-  const S={b:1,hover:null,msg:'',mcls:'',undo:[],mode:'boss',hl:null};
-  const grpOf=b=>b<=4?'normal':b===5?'ariel':'asfel',gBoards=g=>GROUPS.find(x=>x[0]===g)[2];
-  // ---------- 保存（スティグマ／通常／アリエル／アスフェル／計算の前提 を別々に） ----------
+  const S={b:1,hover:null,msg:'',mcls:'',undo:{},mode:'boss',hl:null};
+  const grpOf=b=>b<=4?'normal':b===5?'ariel':b===6?'asfel':'marchutan',gBoards=g=>GROUPS.find(x=>x[0]===g)[2];
+  // ---------- 保存（スティグマ／通常／アリエル／アスフェル／マルクタン／計算の前提 を別々に） ----------
   function loadGroup(g){
     // 「初期化」「公式の現在に戻す」でも直前の用途・配分の候補を使い回さない。
     if(g==='calc'||g==='stig')S.seq={};
@@ -195,22 +196,35 @@ document.querySelectorAll('.ed').forEach(root=>{
   const nbs=(b,i)=>{const n=BD[b][i];return[[n[0]-1,n[1]],[n[0]+1,n[1]],[n[0],n[1]-1],[n[0],n[1]+1]].map(q=>idxMap[b][q[0]+','+q[1]]).filter(x=>x!==undefined)};
   const cost=(b,i)=>BD[b][i][4]===2?0:BD[b][i][3];
   const usedB=b=>[...S.open[b]].reduce((t,i)=>t+cost(b,i),0),used=g=>gBoards(g).reduce((s,b)=>s+usedB(b),0);
-  function pathTo(b,t,O){ // 開いているマスから t までの一番安い道（開けるマスの一覧）
-    O=O||S.open[b];if(O.has(t))return[];const dist={},prev={},done=new Set(),q=[];
-    O.forEach(i=>{dist[i]=0;q.push(i)});
-    while(q.length){let bi=0;for(let j=1;j<q.length;j++)if(dist[q[j]]<dist[q[bi]])bi=j;const u=q.splice(bi,1)[0];if(done.has(u))continue;done.add(u);if(u===t)break;
-      for(const v of nbs(b,u)){if(O.has(v))continue;const nd=dist[u]+cost(b,v);if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u;q.push(v)}}}
-    if(dist[t]===undefined)return null;const p=[];let x=t;while(x!==undefined&&!O.has(x)){p.push(x);x=prev[x]}return p.reverse();
-  }
-  function pathsAll(b,O){ // 開いているマスから全マスへの一番安い道（まとめて計算）
+  function pathTo(b,t){return pathsAll(b,S.open[b],null,true)(t)}
+  function pathsAll(b,O,score,manual=false){ // 手動では任意スキルも開けられる
     const dist={},prev={},done=new Set(),q=[];O.forEach(i=>{dist[i]=0;q.push(i)});
     while(q.length){let bi=0;for(let j=1;j<q.length;j++)if(dist[q[j]]<dist[q[bi]])bi=j;const u=q.splice(bi,1)[0];if(done.has(u))continue;done.add(u);
       for(const v of nbs(b,u)){if(O.has(v))continue;const nd=dist[u]+cost(b,v);if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u;q.push(v)}}}
+    // マルクタンは最少結晶の経路をすべて比べる。行き先が同じでも途中で付く効果が違う。
+    function* minimumPaths(t){
+      if(O.has(t)){yield [];return}
+      const before=dist[t]-cost(b,t);
+      for(const i of nbs(b,t))if(before<dist[t]&&dist[i]===before){
+        for(const prefix of minimumPaths(i))yield [...prefix,t]
+      }
+    }
     return t=>{
       if(dist[t]===undefined)return null;
+      if(+b===7){
+        const paths=[...minimumPaths(t)];
+        if(paths.length<2)return paths[0]||null;
+        const value=score||(path=>{
+          const trial=new Set([...O,...path]);
+          return calcOf(bb=>+bb===+b?trial:S.open[bb]).dps
+        });
+        let best=null,top=-Infinity;
+        for(const path of paths){const d=value(path);if(d>top+1e-12){top=d;best=path}}
+        return best
+      }
       const p=[];
       for(let x=t;x!==undefined&&!O.has(x);x=prev[x]){
-        if(skipAutoNode(b,x))return null;
+        if(!manual&&skipAutoNode(b,x))return null;
         p.push(x);
       }
       return p.reverse();
@@ -243,7 +257,8 @@ document.querySelectorAll('.ed').forEach(root=>{
   function calc1(bs0,sb,stg,eqp,I=S.inp,m=S.mode){ // スキルLv＋特化＋スティグマ込みの期待火力（fx.py の evaluate と同じ手順）
     const P=F.params,En=I.enemy[m],G=Object.assign({},bs0),add=(k,v)=>{G[k]=(G[k]||0)+v};
     const lv=n=>Math.max(0,Math.min(26,(C.skBase[n]||0)+(sb[n]||0))),ok=e=>!e.m||e.m.includes(m);
-    const pmul={},critup={},rst=[],sdm=[],suse={},GT=X.gate||{},gsrc=new Set();let pet=null;if(X.gate_lv1)for(const tg in GT)if(X.rot[m].includes(tg))for(const s_ in GT[tg])gsrc.add(s_);
+    const side=m==='pvp'?'pvp':'pve';
+    const pmul={},rst=[],sdm=[],suse={},GT=X.gate||{},gsrc=new Set();let pet=null;if(X.gate_lv1)for(const tg in GT)if(X.rot[m].includes(tg))for(const s_ in GT[tg])gsrc.add(s_);
     for(const n of (eqp||C.equipM[m])){let L=Math.floor(+stg[n]||0);const s=X.stig[n];if(!s||L<=0)continue;L=Math.min(L,25);
       const sp=s.spec.filter((e,i)=>L>=TH4[i]),cd=Math.max(1,s.cd+sp.reduce((t,e)=>t+(e.cda||0),0));
       const up=s.tog?1:s.dur?Math.min(1,s.dur[L-1]/cd):0;
@@ -251,18 +266,24 @@ document.querySelectorAll('.ed').forEach(root=>{
       const upadd=sp.reduce((t,e)=>t+(e.upadd||0),0);
       for(const e of sp){const u=e.up!=null?Math.min(1,(e.up+upadd)/cd):up;
         for(const k in (e.st||{}))add(k,e.st[k]*u);for(const k in (e.pmul||{}))pmul[k]=(pmul[k]||1)*(1+(e.pmul[k]-1)*u);
-        if(e.critup)critup[e.critup[0]]=Math.min(1,(e.critup[1]+upadd)/cd);if(e.rst)rst.push([e.rst,1/cd])}
+        if(e.rst)rst.push([e.rst,1/cd])}
       for(const k in s.stc)add(k,s.stc[k]*Math.min(1,s.up/cd));
       if(s.defatk){let dm=1;for(const e of sp)dm*=e.defmul||1;add('addAtk',((+I.defense||0)+(+I.addDef||0)+(G.addDef||0))*s.defatk*dm*up)}
-      let mul=1;for(const e of sp)if(e.mul&&ok(e))mul*=e.mul;
+      let mul=1;for(const e of sp)if(e.mul&&ok(e))mul*=e.mul+(side==='pve'?(e.pveExtra||0):0);
       let dotm=1;for(const e of sp)dotm*=e.dotm||1;mul*=1+(s.dot||0)*dotm;
       if(s.dmg&&(L>=2||gsrc.has(n))){suse[n]=1/cd;sdm.push({n,L,r:1/cd,F:s.F[L-1],c:s.c[L-1],mul,crit:sp.some(e=>e.crit)})}
       if(s.pet)pet={n,L,r:1/Math.max(1,s.pet+sp.reduce((t,e)=>t+(e.petcd||0),0)),F:s.F[L-1],c:s.c[L-1],mul}}
     for(const n in X.pas){const L=lv(n);if(L)for(const k in X.pas[n])add(k,X.pas[n][k][L-1]*(pmul[n]||1))}
-    const names=X.rot[m].filter(n=>lv(n)>0),eff={};
+    const names=X.rot[m].filter(n=>lv(n)>0),eff={},bursts={};
     for(const n of names){const a=X.act[n],es=picks(X.pref[m][n],lv(n)).map(i=>a.sp[i-1]);eff[n]=es;
+      if(a.burst)bursts[n]=Object.keys(GT[n]).reduce((total,src)=>
+        total+(names.includes(src)?1/X.act[src].cd:(suse[src]||0)),0);
       if(a.st)for(const k in a.st)add(k,a.st[k]);
       for(const e of es){
+        if(e.power){
+          const uptime=Math.min(1,bursts[n]*e.power)*e.uptime;
+          add('atkPct',20*uptime);add('dirAmp',10*uptime);
+        }
         const scale=e.buff_cd?e.buff_cd/Math.max(1,e.buff_cd+es.reduce((t,x)=>t+(x.cda||0),0)):1;
         for(const k in (e.st||{}))add(k,e.st[k]*scale)
       }}
@@ -272,9 +293,13 @@ document.querySelectorAll('.ed').forEach(root=>{
     const A=w=>((w+eq)*wa*se+g('addAtk'))*ap+sit+(+I.sealAdd||0);
     const defv=Math.max(0,(+En.def||0)*(1-Math.min(60,g('defDown'))/100)-g('pierce'))*P.defK[m];
     const amp=g('amp')+(m==='pvp'?g('pvpAmp'):g('pveAmp')+(m==='boss'?g('bossAmp'):0));
-    const M=Math.max(0.05,1+(amp-(+En.res||0))/100)*(1+g('dirAmp')/100);
+    const general=Math.max(0.05,1+(amp-(+En.res||0))/100);
+    const M=general*(1+g('dirAmp')/100);
+    const water=Math.max(0.05,1+(amp+g('waterAmp')-(+En.res||0))/100)/general;
+    const factor=skill=>(skill[side]??1)*(skill.water?water:1);
     const critVal=(g('crit')+(m==='pvp'?(G.pvpCrit||0):0))*(1+g('critPct')/100);
-    const cr=Math.max(0,Math.min(P.critCap,(critVal-(+En.critRes||0))/P.critDiv)),cm=P.critBase[m]+g('critAmp')/100;
+    const rawCrit=(critVal-(+En.critRes||0))/P.critDiv;
+    const cr=Math.max(0,Math.min(P.critCap,rawCrit)),cm=P.critBase[m]+g('critAmp')/100;
     const pd=Math.min(1,Math.max(0,g('hard')/100)),pp=Math.min(1,Math.max(0,g('perfect')/100)),mh=g('multi')/100,catk=+I.critAtk||0;
     const hit=(Fl,c,crp,mpa)=>{c=c/100;const q=crp==null?cr:crp;const body=w=>(1-q)*Math.max(1,A(w)*c+Fl-defv)+q*Math.max(1,A(w)*c+Fl+catk-defv)*cm;
       const p1=Math.min(1,0.2+mh+(mpa||0)),p2=Math.min(1,0.5+mh),N=p1*(1+p2+p2*p2+p2*p2*p2);
@@ -283,25 +308,38 @@ document.querySelectorAll('.ed').forEach(root=>{
     for(const n of names){const a=X.act[n],L=lv(n),es=eff[n];let mul=1,ex=0,mpa=0,tm=1,ta=0,cd=a.cd,dotm=1,tc=a.tc||1,chx=0;
       for(const e of es){if(e.mul&&ok(e))mul*=e.mul;ex+=e.ex||0;mpa+=e.mp||0;tm*=e.tm||1;ta+=e.ta||0;cd+=e.cda||0;dotm*=e.dotm||1;tc*=e.tcm||1;chx+=e.chx||0}
       ex+=(a.dot||0)*dotm;TC[n]=tc;
-      const crp=es.some(e=>e.crit)?1:(critup[n]!=null?cr+(1-cr)*critup[n]:null);
-      const hs=[hit(a.F[L-1],a.c[L-1],crp,mpa)].concat(a.ch.map(c_=>hit(c_.F[L-1],c_.c[L-1],crp,mpa)));
+      const bonus=es.reduce((t,e)=>t+(e.skillCrit||0)/P.critDiv+(e.skillCritPct||0)/100,0);
+      const crp=es.some(e=>e.crit)?1:Math.max(0,Math.min(P.critCap,rawCrit+bonus));
+      const hs=[hit(a.F[L-1],a.c[L-1],crp,mpa)].concat(a.ch.map(c_=>hit(c_.F[L-1],c_.c[L-1],crp,mpa)*factor(c_)));
       const nact=hs.length;if(chx&&a.ch.length)for(let q=0;q<chx;q++)hs.push(hs[nact-1]);
-      H[n]=hs.reduce((t,x)=>t+x,0)/nact*mul*(1+ex)*(a.t*tm+ta);
-      if(a.cd){cd=Math.max(1,cd);for(const e of es)if(e.cdnone)cd=e.cdnone;if(es.some(e=>e.reset))cd=Math.max(1,cd*(1-(crp!=null?crp:cr)));CDE[n]=cd}}
+      if(a.burst)ex+=es.reduce((t,e)=>t+(e.chainExtra||0),0)*(a.burst-1)/a.burst;
+      H[n]=hs.reduce((t,x)=>t+x,0)/nact*mul*(1+ex)*(a.t*tm+ta)*factor(a);
+      if(a.cd){cd=Math.max(1,cd);for(const e of es)if(e.cdnone)cd=e.cdnone;CDE[n]=cd}}
     const rt={};for(const n in CDE)rt[n]=1/CDE[n];const fl=names.filter(n=>!(n in CDE));
     const sS=sdm.reduce((t,s)=>t+s.r,0);let busy=sS;for(const n in CDE)busy+=rt[n]*TC[n];const rest0=Math.max(0.25,1-busy);fl.forEach(n=>rt[n]=rest0/fl.length);
     for(const n of names)for(const e of eff[n])if(e.cdo&&(e.cdo[0] in CDE))rt[e.cdo[0]]=rt[e.cdo[0]]*(1+e.cdo[1]*e.cdo[2]*rt[n]);
     for(const [tgt,r] of rst)if(tgt in CDE)rt[tgt]+=r;
     for(const n in CDE)rt[n]=Math.min(rt[n],1/1.5);
-    for(const tg in GT)if(tg in CDE){let cap=0;for(const s_ in GT[tg]){const r=(s_ in CDE)?rt[s_]:suse[s_];if(r)cap+=r*Math.max(1,GT[tg][s_]/CDE[tg])}rt[tg]=Math.min(rt[tg],cap)}   // 使える時間が決まっている技（岩撃砕）
+    for(const tg in GT)if(tg in CDE){
+      if(tg in bursts){rt[tg]=Math.min(1/1.5,bursts[tg]*X.act[tg].burst);continue}
+      let cap=0;
+      for(const src in GT[tg]){
+        const r=src in CDE?rt[src]:suse[src];
+        if(r)cap+=r*Math.max(1,GT[tg][src]/CDE[tg]);
+      }
+      rt[tg]=Math.min(rt[tg],cap);
+    }
     let bc=0;for(const n in CDE)bc+=rt[n]*TC[n];
     const rest=Math.max(0.25,1-bc-sS);fl.forEach(n=>rt[n]=rest/fl.length);
     let tot=0;const det=[];
-    for(const n of names){const v=rt[n]*H[n];tot+=v;det.push({n,L:lv(n),h:H[n],v,sp:picks(X.pref[m][n],lv(n))})}
-    for(const s of sdm){const h=hit(s.F,s.c,s.crit?1:null,0)*s.mul,v=s.r*h;tot+=v;det.push({n:s.n+'（スティグマ）',L:s.L,h,v})}
-    if(pet){const h=hit(pet.F,pet.c,null,0)*pet.mul,v=pet.r*h;tot+=v;det.push({n:pet.n+'（スティグマ）',L:pet.L,h,v})}
-    for(const n in X.proc){const L=lv(n);if(!L)continue;const pr=X.proc[n],r=pr.rate==='crit'?cr*0.5*0.8:pr.rate,h=hit(pr.F[L-1],pr.c[L-1],null,0),v=r*h;tot+=v;det.push({n:n+'（追加）',L,h,v})}
-    const rate=(1+g('speed')/100)/(1-Math.min(60,g('cdr'))/100*P.cdrShare);
+    const rate=Math.max(0.01,(1+g('speed')/100)/(1-Math.min(60,g('cdr'))/100*P.cdrShare));
+    for(const n of names){const v=rt[n]*H[n]/(X.act[n].fixed?rate:1);tot+=v;det.push({n,L:lv(n),h:H[n],v,sp:picks(X.pref[m][n],lv(n))})}
+    for(const s of sdm){
+      const skill=X.stig[s.n],h=hit(s.F,s.c,s.crit?1:null,0)*s.mul*factor(skill),v=s.r*h/(skill.fixed?rate:1);
+      tot+=v;det.push({n:s.n+'（スティグマ）',L:s.L,h,v});
+    }
+    if(pet){const h=hit(pet.F,pet.c,null,0)*pet.mul*factor(X.stig[pet.n]),v=pet.r*h;tot+=v;det.push({n:pet.n+'（スティグマ）',L:pet.L,h,v})}
+    for(const n in X.proc){const L=lv(n);if(!L)continue;const pr=X.proc[n],r=pr.rate==='crit'?cr*0.5*0.8:pr.rate,h=hit(pr.F[L-1],pr.c[L-1],null,0)*factor(pr),v=r*h;tot+=v;det.push({n:n+'（追加）',L,h,v})}
     return {atk:A(wAvg),cr,cm,hit:tot,rate,dps:tot*rate,det,bs:G};
   }
   const eqOf=stg=>C.stigs.filter(x=>(+stg[x.n]||0)>0).sort((a,b)=>stg[b.n]-stg[a.n]).slice(0,5).map(x=>x.n);
@@ -310,7 +348,10 @@ document.querySelectorAll('.ed').forEach(root=>{
   S.seq={};
   const nodeAdd=(bs,sb,b,i,sg)=>{const n=BD[b][i];if(n[7])for(const a in n[7])bs[a]=(bs[a]||0)+sg*n[7][a];if(n[4]===1&&n[5]&&!/%/.test(n[5])){const x=n[5].match(/^(.+) \+(\d+)$/);if(x)sb[x[1]]=(sb[x[1]]||0)+sg*(+x[2])}};
   function route(bl){ // bl = 盤の番号の配列
-    const key=bl.join(',');if(S.seq[key])return S.seq[key];
+    const key=bl.join(',');
+    // 同じ盤のスライダー操作中は経路を再利用し、他の盤が変わった時だけ計算し直す。
+    const otherBoards=Object.keys(BD).filter(b=>!bl.includes(+b)).map(b=>[...S.open[b]].join(',')).join('|');
+    if(S.seq[key]?.otherBoards===otherBoards)return S.seq[key];
     const eq=eqOf(S.stig),mk=()=>{const O={};bl.forEach(b=>O[b]=new Set(C.plans.cur[b]));return O};
     const others=b=>bl.includes(+b)?null:S.open[b];
     const tot=O=>{const bs={},sb={};for(const b in BD){const X_=others(b)||O[b];X_.forEach(i=>nodeAdd(bs,sb,b,i,1))}return [bs,sb]};
@@ -325,11 +366,15 @@ document.querySelectorAll('.ed').forEach(root=>{
     // 開ける順: 道のりの結晶も含めて、1結晶あたりの伸びが一番大きいマスから（伸びが無くなったら安い順）
     O=mk();[bs,sb]=tot(O);cur=dpsOf(bs,sb);const up=[];
     for(let g=0;g<600;g++){let best=null;
-      for(const b of bl){const PA=pathsAll(b,O[b]);BD[b].forEach((n,i)=>{if(O[b].has(i)||n[4]===2)return;const p=PA(i);if(!p)return;const c=p.reduce((t,x)=>t+cost(b,x),0);
+      for(const b of bl){const PA=pathsAll(b,O[b],path=>{
+        const nextStats={...bs},nextSkills={...sb};
+        for(const x of path)nodeAdd(nextStats,nextSkills,b,x,1);
+        return dpsOf(nextStats,nextSkills)
+      });BD[b].forEach((n,i)=>{if(O[b].has(i)||n[4]===2)return;const p=PA(i);if(!p)return;const c=p.reduce((t,x)=>t+cost(b,x),0);
         const b2=Object.assign({},bs),s2=Object.assign({},sb);p.forEach(x=>nodeAdd(b2,s2,b,x,1));const d=dpsOf(b2,s2),k=(d-cur)/c;
         if(!best||k>best.k+1e-12||(Math.abs(k-best.k)<=1e-12&&c<best.c))best={k,b,p,c,d,b2,s2}})}
       if(!best)break;best.p.forEach(x=>O[best.b].add(x));bs=best.b2;sb=best.s2;cur=best.d;up.push([best.b,best.p,best.c])}
-    return S.seq[key]={down,up};
+    return S.seq[key]={down,up,otherBoards};
   }
   const curUsed=bl=>bl.reduce((t,b)=>t+C.plans.cur[b].reduce((u,i)=>u+cost(b,i),0),0);
   const maxUsed=bl=>bl.reduce((t,b)=>t+BD[b].reduce((u,n,i)=>u+cost(b,i),0),0);
@@ -384,7 +429,7 @@ document.querySelectorAll('.ed').forEach(root=>{
         for(const t of ts){const c=D.stigCost[t]-D.stigCost[lv];if(u+c>v)continue;const s2=Object.assign({},stg);s2[n]=t;const d=val(s2),k=(d-cur)/c;if(!best||k>best.k)best={k,n,t,c,d}}}
       if(!best||best.k<=1e-9)break;stg[best.n]=best.t;u+=best.c;cur=best.d}
     return stg}
-  ['stig','normal','ariel','asfel','calc'].forEach(loadGroup);
+  ['stig','normal','ariel','asfel','marchutan','calc'].forEach(loadGroup);
   // 育成プラン（growplan.py）から同じ計算を使うための窓口。official(fn) の間だけ、調整タブの編集を外して公式の現在＋推奨スティグマで計算する
   // 比較画面の入力は調整タブや育成プランに書き込まない。
   function fourth(mode,normal,amp,hard){
@@ -396,10 +441,22 @@ document.querySelectorAll('.ed').forEach(root=>{
     return [score({...shared,amp:base.amp+amp})*100/initial,score({...shared,hard:base.hard+hard})*100/initial]
   }
   (window.A2GP=window.A2GP||{})[k]=()=>{let Q={};return{C,BD,cost,gBoards,curUsed,stigUsed0,recOpen,stigRoute,calc,boardStats,skillSum,eqOf,fourth,
-    official(fn){const o=S.open,s=S.stig,m=S.mode,q=S.seq,b0=S.b0;S.open={};for(const b in BD)S.open[b]=new Set(C.plans.cur[b]);S.stig=Object.assign({},C.stig_plan);S.mode='hyb';S.seq=Q;S.b0=null;
-      try{return fn()}finally{Q=S.seq;S.open=o;S.stig=s;S.mode=m;S.seq=q;S.b0=b0}}}};
+    official(fn){const o=S.open,s=S.stig,m=S.mode,q=S.seq,b0=S.b0,inp=S.inp;S.inp=defaults();S.open={};for(const b in BD)S.open[b]=new Set(C.plans.cur[b]);S.stig=Object.assign({},C.stig_plan);S.mode='hyb';S.seq=Q;S.b0=null;
+      try{return fn()}finally{Q=S.seq;S.open=o;S.stig=s;S.mode=m;S.seq=q;S.b0=b0;S.inp=inp}}}};
   // ---------- 操作 ----------
-  function pushUndo(){const o={};for(const b in BD)o[b]=[...S.open[b]];S.undo.push(o);if(S.undo.length>30)S.undo.shift()}
+  function pushUndo(){
+    const g=grpOf(S.b),stack=S.undo[g]??=[],open={};
+    for(const b of gBoards(g))open[b]=[...S.open[b]];
+    stack.push({open,budget:S.budget[g],saved:S.saved[g]});
+    if(stack.length>30)stack.shift()
+  }
+  function undoBoard(g){
+    const last=S.undo[g]?.pop();if(!last)return;
+    for(const b of gBoards(g))S.open[b]=new Set(last.open[b]);
+    S.budget[g]=last.budget;S.hl=null;S.msg='1つ戻しました';S.mcls='ok';
+    if(last.saved)save(g);
+    else{del(KEY(g));S.saved[g]=false}
+  }
   function clickNode(b,i){
     const g=grpOf(b),n=BD[b][i];if(n[4]===2)return;
     if(S.open[b].has(i)){const rm=cascade(b,i);pushUndo();rm.forEach(x=>S.open[b].delete(x));const back=rm.reduce((t,x)=>t+cost(b,x),0);
@@ -424,7 +481,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     const c0=calc(boardStats(curOf),skillSum(curOf),C.stig_cur,C.equipCur),c1=calcOf(nowOf);
     const modes=[['hyb','PvE兼用'],['boss','対ボスだけ'],['pve','雑魚狩りだけ'],['pvp','通常PvP（装備反映）']].map(([m,l])=>`<button data-a="mode" data-m="${m}" aria-pressed="${S.mode===m}" class="${S.mode===m?'on':''}">${l}</button>`).join('');
     const inputs=KEYS.map(([key,lab])=>`<label class="${C.base[key]==null&&!['seal','coef'].includes(key)?'est':''}">${lab}<input type="number" step="any" data-in="${key}" value="${S.inp[key]}"></label>`).join('')+EKEYS.map(([key,lab])=>`<label>${lab}（${({boss:'対ボス',pve:'雑魚狩り',pvp:'PvP'})[EM()]}）<input type="number" step="any" data-en="${key}" value="${S.inp.enemy[EM()][key]}"></label>`).join('');
-    const bs=boardStats(nowOf),bl={addAtk:'追加攻撃力',crit:'クリティカル',amp:'ダメージ増幅%',critAmp:'クリダメ増幅%',speed:'戦闘速度%',cdr:'再使用時間減少%',multi:'多段ヒット%',pveAtk:'PvE攻撃力',bossAtk:'ボス攻撃力',pveAmp:'PvE増幅%',bossAmp:'ボス増幅%',pvpAtk:'PvP攻撃力',pvpAmp:'PvP増幅%',pvpCrit:'PvPクリティカル'};
+    const bs=boardStats(nowOf),bl={addAtk:'追加攻撃力',addDef:'追加防御力',wAmp:'武器ダメージ増幅%',crit:'クリティカル',amp:'ダメージ増幅%',critAmp:'クリダメ増幅%',speed:'戦闘速度%',cdr:'再使用時間減少%',multi:'多段ヒット%',pveAtk:'PvE攻撃力',bossAtk:'ボス攻撃力',pveAmp:'PvE増幅%',bossAmp:'ボス増幅%',pvpAtk:'PvP攻撃力',pvpAmp:'PvP増幅%',pvpCrit:'PvPクリティカル'};
     const b0=boardStats(curOf),brd=Object.keys(bl).filter(x=>bs[x]||b0[x]).map(x=>`<span>${bl[x]} <b>${+(bs[x]||0).toFixed(1)}</b>${(bs[x]||0)!==(b0[x]||0)?` <span class="${(bs[x]||0)>(b0[x]||0)?'up':'dn'}">(${(bs[x]||0)>(b0[x]||0)?'+':''}${+((bs[x]||0)-(b0[x]||0)).toFixed(1)})</span>`:''}</span>`).join('');
     return `<div class="card"><h4>火力計算 <span class="seg2">${modes}</span><span class="saved sp">${S.calcSaved?'✓ 前提を記憶中':''}</span></h4><div class="bd">
       ${S.legacyCalc?'<p class="msg">補正前に保存した前提を使用中です。最新の装備・魔石の増幅値を使うには「計算の前提」で「前提を初期値に戻す」を選びます。手入力した数値も初期化されます。</p>':''}
@@ -452,7 +509,7 @@ document.querySelectorAll('.ed').forEach(root=>{
   }
   function boardAdvice(g){ // 所持の結晶数に合わせた「こう変えるとよい」
     const bl=gBoards(g),key=bl.join(',');if(!S.seq[key])return '<div class="adv"><h5>所持数でのおすすめ</h5><p class="note">計算中です…（数秒で表示されます）</p></div>';
-    const v=S.budget[g],R=recOpen(bl,v),base=calcOf(curOf).dps,d=calc(boardStats(b=>R.O[b]||S.open[b]),skillSum(b=>R.O[b]||S.open[b]),S.stig,eqOf(S.stig)).dps,gn=(d/base-1)*100;
+    const v=S.budget[g],R=recOpen(bl,v),base=calcOf(b=>bl.includes(+b)?curOf(b):S.open[b]).dps,d=calc(boardStats(b=>R.O[b]||S.open[b]),skillSum(b=>R.O[b]||S.open[b]),S.stig,eqOf(S.stig)).dps,gn=(d/base-1)*100;
     const li=([b,i],k,t)=>{const n=BD[b][i];return `<li><span class="${t>0?'up':'dn'}">${t>0?'開ける':'外す'}</span> ${D.bn[b]} ${n[0]}行${n[1]}列 <b>${esc(n[5])}</b>（${t>0?'−':'+'}${n[3]}）</li>`};
     const list=(R.rm.length?R.rm.map((x,k)=>li(x,k,-1)):R.add.map((x,k)=>li(x,k,1)));
     const same=bl.every(b=>S.open[b].size===R.O[b].size&&[...S.open[b]].every(i=>R.O[b].has(i)));
@@ -482,7 +539,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       <div class="bud"><b>${gl}</b><span>所持 <span class="numb"><button data-a="bb" data-d="-1" aria-label="所持結晶を減らす">−</button><input type="number" data-bud="${g}" value="${bud}" aria-label="所持結晶"><button data-a="bb" data-d="1" aria-label="所持結晶を増やす">＋</button></span></span>
         <span><b class="${left<0?'dn':''}">使用 ${u}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,bud?u/bud*100:0)}%"></i></span>
         <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="${g}" value="${Math.max(0,bud-curUsed(gBoards(g)))}" aria-label="結晶の余り"></span> 個 <span class="mut">（今使っている ${curUsed(gBoards(g))} ＋ 余り ＝ 所持）</span></span>
-        <button data-a="undo" ${S.undo.length?'':'disabled'}>↩ 1つ戻す</button><button data-a="bd-cur">公式の現在に戻す</button>${pl}</div>
+        <button data-a="undo" ${S.undo[g]?.length?'':'disabled'}>↩ 1つ戻す</button><button data-a="bd-cur">公式の現在に戻す</button>${pl}</div>
       <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="おすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="おすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
       ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤でおすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤でおすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
       <p class="note">スライダーか −／＋ で結晶の数を増減すると（動かしている間も盤面に反映されます）、公式の現在を起点に、火力計算のおすすめ順でマスが開いたり外れたりします（外すのは損が小さい末端から、開けるのは1結晶あたりの伸びが大きい順）。所持数は使った数に合わせて変わります。マスを直接クリックして手で変えることもできます。</p></div>
@@ -528,14 +585,14 @@ document.querySelectorAll('.ed').forEach(root=>{
       <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="stig" value="${Math.max(0,S.stigBudget-stigUsed0())}" aria-label="スティグマの余りポイント"></span> 点 <span class="mut">（今使っている ${stigUsed0()} ＋ 余り ＝ 所持）</span></span>
       <button data-a="st-cur">公式の現在に戻す</button><button data-a="st-plan">推奨にする</button></div>
       ${stigAdvice()}
-      <div class="slb"><div class="slr"><b>スティグマの点数</b><button data-a="ssl" data-d="-1" aria-label="点数を1減らしておすすめ配分">−</button><input type="range" min="0" max="250" value="${Math.min(250,S.stigBudget)}" data-sl="s" aria-label="スティグマの点数"><button data-a="ssl" data-d="1" aria-label="点数を1増やしておすすめ配分">＋</button><span class="slv"><b data-slv="s">${S.stigBudget}</b> 点</span></div>
-      <p class="note">スライダーか −／＋ で点数を増減すると、その点数でのおすすめ配分に変わります（推奨の配分を起点に、上げるのは1点あたりの伸びが大きい順、下げるのは損が小さい順。取得済みのスティグマだけ、装着は5つまで）。上の「所持」は数だけを変えます。</p></div>
+      <div class="slb"><div class="slr"><b>スティグマの点数</b><button data-a="ssl" data-d="-1" aria-label="点数を1減らしておすすめ配分">−</button><input type="range" min="0" max="${STIG_MAX}" value="${Math.min(STIG_MAX,S.stigBudget)}" data-sl="s" aria-label="スティグマの点数"><button data-a="ssl" data-d="1" aria-label="点数を1増やしておすすめ配分" ${S.stigBudget>=STIG_MAX?'disabled':''}>＋</button><span class="slv"><b data-slv="s">${S.stigBudget}</b> 点</span></div>
+      <p class="note">スライダーか −／＋ で配分を変更できます。PvE兼用ではキャラごとの育成順で5枠に配分し、他の用途では火力指数の伸びを優先します。「所持」は点数だけを変えます。</p></div>
       <p class="note">スライダーか −／＋ でLvを変えます。Lv5・10・15・20で特化が1つずつ開きます（番号の付いた行が明るくなります）（点数：Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点）。Lv1以上のスティグマ（6つ以上ならLvの高い5つ）を装着しているものとして、火力指数に反映します。指数100の基準は「今Lvが入っているスティグマを装着した状態」です。</p>
       <div class="sgs">${cards}</div></div></div>`;
   }
   function render(keep){
     const y=window.scrollY,ae=document.activeElement,fk=ae&&root.contains(ae)?(ae.dataset.in?'[data-in="'+ae.dataset.in+'"]':ae.dataset.en?'[data-en="'+ae.dataset.en+'"]':ae.dataset.st?'[data-st="'+ae.dataset.st+'"]':ae.dataset.bud?'[data-bud="'+ae.dataset.bud+'"]':null):null;
-    root.innerHTML=`<div class="pl">${dpsHTML()}${boardHTML()}${stigHTML()}<p class="note">調整はこの端末のブラウザに保存します（スティグマ／通常盤／アリエル／アスフェル／計算の前提を別々に記憶）。おすすめのページは変わりません。</p></div>`;
+    root.innerHTML=`<div class="pl">${dpsHTML()}${boardHTML()}${stigHTML()}<p class="note">調整はこの端末のブラウザに保存します（スティグマ／通常盤／アリエル／アスフェル／マルクタン／計算の前提を別々に記憶）。おすすめのページは変わりません。</p></div>`;
     const det=root.querySelector('details');if(det&&S.detOpen)det.open=true;if(det)det.addEventListener('toggle',()=>S.detOpen=det.open);
     kick();
     window.scrollTo(0,y);if(fk){const el=root.querySelector(fk);if(el){el.focus();if(el.type==='number'){try{el.select()}catch(e){}}}}
@@ -554,6 +611,10 @@ document.querySelectorAll('.ed').forEach(root=>{
   function kick(){ // 調整タブが見えている時に、おすすめ順を裏で計算して提案を表示する
     if(S.pre)return;S.pre=1;setTimeout(()=>{S.pre=0;if(root.offsetParent&&!S.drag){const g=grpOf(S.b),k=gBoards(g).join(',');if(!S.seq[k]){route(gBoards(g));if(!root.contains(document.activeElement)||document.activeElement.tagName!=='INPUT')render()}}},400)}
   window.addEventListener('hashchange',()=>setTimeout(kick,200));
+  const jumpBoard=document.getElementById(k+'-combo')?.querySelector('[data-show-board]');
+  jumpBoard?.addEventListener('click',()=>{
+    S.b=Number(jumpBoard.dataset.showBoard);S.hover=null;S.hl=null;S.msg='';render()
+  });
   root.addEventListener('click',e=>{
     const nd=e.target.closest('.nd');if(nd&&root.contains(nd)){S.hover=+nd.dataset.i;clickNode(S.b,+nd.dataset.i);render();return}
     const sg=e.target.closest('[data-sug]');if(sg){S.hover=+sg.dataset.sug;clickNode(S.b,+sg.dataset.sug);render();return}
@@ -561,12 +622,12 @@ document.querySelectorAll('.ed').forEach(root=>{
     if(a==='tab'){S.b=+bt.dataset.b;S.hover=null;S.hl=null;S.msg=''}
     else if(a==='mode'){S.mode=bt.dataset.m;save('calc')}
     else if(a==='calc-reset'){del(KEY('calc'));loadGroup('calc')}
-    else if(a==='bb'){S.budget[g]=Math.max(0,S.budget[g]+d);save(g)}
+    else if(a==='bb'){pushUndo();S.budget[g]=Math.max(0,S.budget[g]+d);save(g)}
     else if(a==='sl'){pushUndo();const bl=bt.dataset.t==='g'?gBoards(g):[S.b];stepUsed(bl,d);S.budget[g]=bt.dataset.t==='g'?used(g):Math.max(S.budget[g],used(g));save(g);S.msg='おすすめ順に'+(d>0?'1つ開けました':'1つ外しました')+'（使用 '+used(g)+'）';S.mcls='ok'}
     else if(a==='st-rec'){S.stig=stigRoute(S.stigBudget);save('stig')}
     else if(a==='bd-rec'){pushUndo();const R=recOpen(gBoards(g),S.budget[g]);gBoards(g).forEach(b=>S.open[b]=R.O[b]);save(g);S.msg='所持 '+S.budget[g]+' 個でのおすすめにしました';S.mcls='ok'}
     else if(a==='ssl'){S.stigBudget=Math.max(0,S.stigBudget+d);S.stig=stigRoute(S.stigBudget);save('stig')}
-    else if(a==='undo'){const o=S.undo.pop();if(o){for(const b in o)S.open[b]=new Set(o[b]);['normal','ariel','asfel'].forEach(save);S.msg='1つ戻しました';S.mcls='ok'}}
+    else if(a==='undo'){undoBoard(g)}
     else if(a==='bd-cur'){pushUndo();del(KEY(g));loadGroup(g);S.msg='公式の現在に戻しました';S.mcls='ok'}
     else if(a==='bd-now'||a==='bd-fut'){pushUndo();const p=C.plans[a==='bd-now'?'now':'fut'];gBoards(g).forEach(x=>S.open[x]=new Set(p[x]));const need=used(g);if(need>S.budget[g])S.budget[g]=need;save(g);S.msg=(a==='bd-now'?'現予算案':'将来案')+'を読み込みました';S.mcls='ok'}
     else if(a==='st'){const n=C.stigs[+bt.dataset.ix].n;S.stig[n]=Math.max(0,Math.min(20,S.stig[n]+d));save('stig')}
@@ -585,12 +646,12 @@ document.querySelectorAll('.ed').forEach(root=>{
   });
   root.addEventListener('change',e=>{const t=e.target;
     if(t.dataset.st!=null){render();return}
-    if(t.dataset.rest){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.rest==='stig'){S.stigBudget=stigUsed0()+v;save('stig')}else{const g=t.dataset.rest;S.budget[g]=curUsed(gBoards(g))+v;save(g)}render();return}
+    if(t.dataset.rest){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.rest==='stig'){S.stigBudget=stigUsed0()+v;save('stig')}else{const g=t.dataset.rest;pushUndo();S.budget[g]=curUsed(gBoards(g))+v;save(g)}render();return}
     if(t.dataset.sl==='g'||t.dataset.sl==='b'){const g=grpOf(S.b),bl=t.dataset.sl==='g'?gBoards(g):[S.b];if(!S.drag)pushUndo();S.drag=0;setUsed(bl,+t.value);S.budget[g]=t.dataset.sl==='g'?used(g):Math.max(S.budget[g],used(g));save(g);S.msg='結晶 '+used(g)+' 個でのおすすめにしました';S.mcls='ok';S.hl=null;render();return}
     if(t.dataset.sl==='s'){S.stigBudget=+t.value;S.stig=stigRoute(S.stigBudget);save('stig');render();return}
     if(t.dataset.in){S.inp[t.dataset.in]=t.value===''?0:+t.value;save('calc');render()}
     else if(t.dataset.en){S.inp.enemy[EM()][t.dataset.en]=t.value===''?0:+t.value;save('calc');render()}
-    else if(t.dataset.bud){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.bud==='stig'){S.stigBudget=v;save('stig')}else{S.budget[t.dataset.bud]=v;save(t.dataset.bud)}render()}
+    else if(t.dataset.bud){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.bud==='stig'){S.stigBudget=v;save('stig')}else{pushUndo();S.budget[t.dataset.bud]=v;save(t.dataset.bud)}render()}
   });
   root.addEventListener('mouseover',e=>{const nd=e.target.closest('.nd');if(!nd||!root.contains(nd))return;const i=+nd.dataset.i;if(S.hover===i)return;S.hover=i;const t=root.querySelector('[data-tip]');if(t)t.innerHTML=tipHTML(S.b,i)});
   render();
@@ -604,6 +665,7 @@ def main(path):
     out = SITE.post(SITE.page())
     out = out.replace('<section class="pn" id="rules">', RP.RESEARCH_HTML + '<section class="pn" id="rules">', 1)
     chk('id="research"' in out, '再リサーチの節を追加')
+    chk('id="season2"' in out and out.count('class="season-note"') == len(STATE), 'シーズン2の根拠とキャラ別の変更点を表示')
     for a, b in (('今回の付け替えで、にめーやだけが持っていた激怒の呪文+4（グロッキー・衝撃系状態の対象に追加ダメ）も取り込む。', ''),
                  ('上の「356にした案」（快癒の呪文+1、波動撃+4で表示8→12、残りクリティカル）を足す方が', '上の「356にした案」（火力計算で伸びの大きい順に、追加攻撃力とクリティカルのマス）を足す方が')):
         chk(a in out, '比較の文言を新しい盤面案に合わせる'); out = out.replace(a, b)

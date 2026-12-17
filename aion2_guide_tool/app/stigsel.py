@@ -59,7 +59,7 @@ def run(M, cur, acquired, cur_equip, lock=(), fillers=(), budget=None, floor=Non
 LOCK = {'nyr': ('挑発', '高潔の甲冑', '戦場の旗')}   # 盾役の要。戦場の旗は主効果（防御力に比例した攻撃力）が数値化できないので外さない
 def stigma_name(s):
     """同一IDで置換されたスティグマを、旧・新どちらの公式データでも現行名にそろえる。"""
-    if s.get('id') == 18160000 and s['name'] == '疾走のマントラ':
+    if s.get('id') == 18160000 and s['name'] in ('疾走のマントラ', '嵐の呪文'):
         return '暴風の呪文'
     return s['name']
 def acquired(k):

@@ -76,7 +76,7 @@ def view(winter_level=None, *, model=None, board=None) -> str:
 <div class="pn" data-tu-pane="tips" hidden>
 <h3 class="pnh">調律の順位の決め方</h3><div class="pnb">
 <p class="note">公式データの更新ごとに、今の装備・盤面と推奨スティグマで1枠ずつ交換し、対ボスの火力を比べます。クリティカル率は交換前25%を基準とし、スキルはLv＋1で試算します。命中不足、MP回復や耐久力の変化は火力差に含みません。</p>
-<p class="note">ガイドの火力計算には<a href="https://aion2.app/news/66" target="_blank" rel="noopener noreferrer">12月16日のスキル調整</a>をすべては反映していません。特に強化の恩恵や冬の束縛を外す場合は、実戦での効果も確認してください。</p>
+<p class="note"><a href="https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255" target="_blank" rel="noopener noreferrer">シーズン2のスキル調整</a>を反映。冬の束縛はLv16以上で④⑤を維持します。火気中の再使用や氷結時だけの追加ダメージは計算に含めていません。</p>
 <p class="note">「1回あたり」は狙った効果が出る場合の寄与です。他の効果が出たときの損得は含みません。手動チェックは取得状況だけを変えるため、調律後は公式データを更新してください。</p>
 <h3>オプション単体の上昇例</h3>
 <p class="note">2026年12月13日の装備とゲーム内ステータスでの参考値です。現在の交換前後の差は「次に調律」で確認できます。</p>

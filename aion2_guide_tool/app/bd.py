@@ -1,8 +1,9 @@
 import json,heapq,collections
 COST={'Common':1,'Rare':2,'Legend':3,'Unique':4,'None':0}
-BN={1:'ネザカン',2:'ジケル',3:'バイゼル',4:'トリニエル',5:'アリエル',6:'アスフェル'}
+BN={1:'ネザカン',2:'ジケル',3:'バイゼル',4:'トリニエル',5:'アリエル',6:'アスフェル',7:'マルクタン'}
 def load(k,b):
-    d=json.load(open(f'{k}_b{b}.json',encoding='utf-8'))
+    with open(f'{k}_b{b}.json',encoding='utf-8') as f:
+        d=json.load(f)
     N={(n['row'],n['col']):n for n in d['nodeList'] if n['type']!='None'}
     return N
 def nb(p,N):

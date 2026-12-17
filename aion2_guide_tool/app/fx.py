@@ -28,9 +28,43 @@ HITS = {'連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射':
 # 持続ダメージ（questlog のスキルデータ: 命中時の値に対する比。合計値として扱う）
 DOT = {'苦痛の連鎖': 1.25, '弱化の烙印': 1.25, '大地の懲罰': 1.0, '破滅の声': 2.6,
        '冷気暴風': 1.0, '火の障壁': 1.0}   # ソーサラーの凍傷・残火は値が「?」のため、大地の懲罰と同じ1倍と仮定
-TCOST = {'懲罰': 2.0, '霹靂': 2.0, '地獄の火炎': 2.0}   # 最大チャージ1.5秒＋発動。ほかは1行動
+TCOST = {'霹靂': 2.0, '地獄の火炎': 2.0, '弱化の烙印': 1 / 1.3}  # 懲罰は即時化。弱化はモーションが30%高速化
 FLAG_DEFATK = 0.015             # 戦場の旗: 防御力の1.5%が攻撃力に（プレイヤー計測・確度低。Lv15の特化で×1.2）
-CDNONE = {'審判': 3.0}  # 審判は盾スキルでの発動条件があるので、再使用なしでも3秒に1回と仮定
+
+# 2026-12-16 日本語版「クラスの変更事項」。保存済みのシーズン1の威力に一度だけ適用する。
+# https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255
+# 同率で変わった連続技は親にまとめる。戒めだけは連続乱打の2打目に限る。
+PVE_DAMAGE = {
+    '戒めの一撃': 0.90, '審判': 1.30,
+    '百裂撃': 1.10, '岩撃砕': 1.20, '回転撃': 1.20, '風の約束': 1.20,
+    '大地の裁き': 1.50, '審判の雷': 1.20, '神聖な気': 1.60, '断罪': 1.50,
+    '霹靂': 1.30, '神の恩恵': 1.50, '高潔な気': 1.10,
+    '炎の槍': 1.20, '炎爆発': 1.20, '冬の束縛': 3.50, '強化の恩恵': 1.50,
+}
+PVP_DAMAGE = {'審判': 1.10, '冬の束縛': 1.05, '氷結爆発': 1.15, '強化の恩恵': 1.50}
+COOLDOWNS = {'シールド強打': 7, '審判': 7, '庇護の一撃': 45, '破滅のシールド': 45, '冬の束縛': 45}
+FIXED_SUMMON = {'極寒の風', '冷気暴風', '火の障壁'}
+WATER = {'氷鎖', '氷結', '氷結爆発', '冬の束縛', '極寒の風', '冷気暴風', '氷河強打', '冷気召喚'}
+
+
+def aura_bonus(level: int) -> float:
+    """不敗のマントラ／保護の光。PvPの増幅・耐性はPvEの半分。"""
+    return 5 + 0.5 * level if level > 0 else 0
+
+
+def season_values(name, data):
+    """Pythonとブラウザに同じ数値を渡す。未変更の項目は持たせない。"""
+    if name in COOLDOWNS:
+        data['cd'] = COOLDOWNS[name]
+    if name in PVE_DAMAGE:
+        data['pve'] = PVE_DAMAGE[name]
+    if name in PVP_DAMAGE:
+        data['pvp'] = PVP_DAMAGE[name]
+    if name in FIXED_SUMMON:
+        data['fixed'] = True
+    if name in WATER:
+        data['water'] = True
+    return data
 
 # ---- 特化（スキル）: 短い説明文 → 効果 ----
 def spec_effect(skill, text):
@@ -45,12 +79,14 @@ def spec_effect(skill, text):
     if re.search(r'免疫対象にダメ\+100%', t): e['mul'] = 2.0; e['m'] = ['boss']
     m = re.fullmatch(r'CD-(\d+)s', t)
     if m: e['cda'] = -int(m.group(1))
-    if re.fullmatch(r'CDなし|CD削除', t): e['cdnone'] = CDNONE.get(skill, ASSUME['cdnone'])
+    if re.fullmatch(r'CDなし|CD削除', t): e['cdnone'] = ASSUME['cdnone']
     m = re.fullmatch(r'(.+?)CD-(\d+)s', t)
     if m and not re.fullmatch(r'CD-(\d+)s', t) and '[' not in m.group(1): e['cdo'] = [m.group(1), int(m.group(2)), 1]
     if t == '[放電]で霹靂CD-7s': e['cdo'] = ['霹靂', 7, 1 / 3]
-    if t == 'クリで断罪CD初期化': e['reset'] = 1
+    m = re.fullmatch(r'スキルクリティカル\+(\d+)(%?)', t)
+    if m: e['skillCritPct' if m.group(2) else 'skillCrit'] = int(m.group(1))
     if '[貫通砕]追加' in t: e['ex'] = 1.5      # 「岩撃砕1打目の1.5倍」（プレイヤー記述・確度低）
+    elif '[冬の幻影]追加' in t: e['ex'] = 1.2  # 韓国版Lv10の基本係数比（646.25 / 538.55）。氷結ボーナスは除外
     elif re.search(r'\d連続\[.+?\]追加', t): e['ex'] = ASSUME['chain']
     elif t in ('的中時に追加ダメ', '[戒めの一撃]追加ダメ'): e['ex'] = ASSUME['extra']
     if t == '[天罰]+1回': e['chx'] = 1
@@ -65,8 +101,9 @@ def spec_effect(skill, text):
     # ソーサラー
     m = re.fullmatch(r'(.+?)CD-(\d+)s\(槍ごと\)', t)
     if m: e['cdo'] = [m.group(1), int(m.group(2)), 1]
-    if t == '5s間 PvE増幅+20%・PvP増幅+10%':
-        e['st'] = {'pveAmp': 20 * 5 / 45, 'pvpAmp': 10 * 5 / 45}
+    if skill == '冬の束縛' and '冬の欠片' in t:
+        # 日本語の告知では持続時間の明示なし。韓国版の10秒で試算し、水属性分は対象技だけに加算。
+        e['st'] = {'pveAmp': 7 * 10 / 45, 'pvpAmp': 3.5 * 10 / 45, 'waterAmp': 7 * 10 / 45}
         e['buff_cd'] = 45  # 冬の束縛⑤と併用する場合は短縮後の再使用時間で平均する
     if t == '火属性増幅+5%(10s)': e['st'] = {'amp': 5}             # 烈火のたびに10s。連打でほぼ常時
     if t == '3s後に遅延ダメ': e['ex'] = ASSUME['extra']
@@ -78,8 +115,7 @@ def sst(**k): return k
 STIG_DEF = {
  'CHANTER': {
   '滅火': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, dict(crit=1), {}]),
-  '不敗のマントラ': dict(tog=1, st=[('pveAmp', r'PvEダメージ増幅と[^を]*を([\d.]+)%'), ('pvpAmp', r'PvPダメージ増幅と[^を]*を([\d.]+)%')],
-                 spec=[dict(st=sst(crit=100)), {}, dict(st=sst(critAmp=5)), dict(st=sst(hard=5))]),
+  '不敗のマントラ': dict(tog=1, spec=[dict(st=sst(crit=100)), dict(st=sst(critAmp=5)), {}, dict(st=sst(perfect=10))]),
   'マルクタンの怒り': dict(dmg=1, spec=[dict(mul=1.2, m=['boss', 'pvp']), {}, {}, {}]),
   '疾風の権能': dict(dur=r'^([\d.]+)s間', st=[('speed', r'自分の戦闘速度が([\d.]+)%'), ('cdr', r'スキル再使用時間が([\d.]+)%')],
                spec=[dict(cda=-30), {}, dict(st=sst(crit=200)), dict(st=sst(atkPct=20))]),
@@ -99,17 +135,17 @@ STIG_DEF = {
               spec=[{}, dict(pmul={'炎のローブ': 1.5}), dict(pmul={'強化の恩恵': 1.5}), dict(st=sst(amp=10))]),
   '遅延爆発': dict(dmg=1, stc=sst(amp=15), up=4, spec=[{}, dict(cda=-10), {}, dict(st=sst(amp=10), up=4)]),
   '冷気暴風': dict(dmg=1, spec=[dict(mul=1 + ASSUME['extra']), {}, {}, dict(dotm=2.0)]),
-  '火の障壁': dict(dmg=1, spec=[dict(mul=1 + ASSUME['extra']), {}, {}, dict(dotm=2.0)]),
+  '火の障壁': dict(dmg=1, spec=[dict(mul=1 + ASSUME['extra'], pveExtra=ASSUME['extra'] * 0.2),
+                              {}, {}, dict(dotm=2.0)]),
   '氷河強打': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), dict(cda=-30), {}, {}]),
   '神聖爆発': dict(dmg=1, spec=[{}, {}, {}, {}]), 'ルミエルの空間': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, {}, dict(cda=-30)]),
   '魂凍結': dict(dmg=1, spec=[{}, {}, {}, {}]), '強襲爆撃': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}])},
  'CLERIC': {
-  '大地の懲罰': dict(dmg=1, spec=[dict(critup=['断罪', 10]), dict(st=sst(hard=10), up=10), dict(st=sst(atkPct=10), up=10), dict(upadd=10, dotm=2.0)]),
+  '大地の懲罰': dict(dmg=1, spec=[dict(dotm=2.0), dict(st=sst(hard=10), up=10), dict(st=sst(atkPct=10), up=10), dict(upadd=10, dotm=2.0)]),
   '増幅の祈り': dict(dur=r'^([\d.]+)s間', st=[('atkPct', r'攻撃力が([\d.]+)%')],
                spec=[dict(st=sst(pveAmp=20)), dict(pmul={'神の恩恵': 1.5}), dict(pmul={'大地の恩恵': 1.5}), dict(st=sst(atkPct=15))]),
   '高潔な気': dict(pet=2, spec=[{}, dict(mul=1 + 0.2 * ASSUME['debuff_up']), dict(mul=1.3, m=['boss']), dict(petcd=-1)]),
-  '保護の光': dict(tog=1, st=[('pveAmp', r'PvEダメージ増幅と[^を]*を([\d.]+)%'), ('pvpAmp', r'PvPダメージ増幅と[^を]*を([\d.]+)%')],
-             spec=[{}, {}, {}, dict(st=sst(perfect=10))]),
+  '保護の光': dict(tog=1, spec=[{}, {}, {}, dict(st=sst(perfect=10))]),
   '破滅の声': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, dict(st=sst(crit=200), up=20), dict(dotm=1.5)]),
   '権能爆発': dict(dmg=1, spec=[{}, dict(crit=1), {}, {}]),
   '束縛': dict(dmg=1, spec=[{}, {}, {}, {}]), '強襲烙印': dict(dmg=1, spec=[{}, {}, {}, {}])},
@@ -141,17 +177,27 @@ def build(gd):
             ms = [re.findall(DMG, first(r)) for r in rows]
             if not ms[0]: continue
             cdm = re.search(r'再使用時間\s*([\d.]+)s', s['hdr'])
+            # 即時化後のグローバル版係数は非公開。旧版の最大チャージは使わず、初段を暫定値とする。
+            if name == '懲罰':
+                ms = [m[:1] for m in ms]
             h_ = HITS.get(name, 1)
             a = dict(F=pad([float(m[-1][0]) * h_ for m in ms]), c=pad([float(m[-1][1]) * h_ for m in ms]), cd=float(cdm.group(1)) if cdm else 0, t=TICKS.get(name, 1),
                      ch=[], sp=[], dot=DOT.get(name, 0), tc=TCOST.get(name, 1))
             if name == '苦痛の連鎖':
                 a['st'] = {'pveAmp': 5 * PAIN_UP, 'pvpAmp': 2.5 * PAIN_UP}
             for cn in CHAIN.get(name, []):
-                cr_ = BYNAME[(cls, cn)][1]['rows']; hc = HITS.get(cn, 1); a['ch'].append(dict(F=pad([x * hc for x in series(cr_, DMG, 1)]), c=pad([x * hc for x in series(cr_, DMG, 2)])))
+                cr_ = BYNAME[(cls, cn)][1]['rows']; hc = HITS.get(cn, 1)
+                a['ch'].append(season_values(cn, dict(F=pad([x * hc for x in series(cr_, DMG, 1)]),
+                                                      c=pad([x * hc for x in series(cr_, DMG, 2)]))))
             for t in specs:
                 e = spec_effect(name, t); a['sp'].append(e)
                 if not e: unmapped.append(f'{name}:{t}')
-            act[name] = a
+            if name == '審判':
+                # 1回の起動で基本3連までを見込む。③は2打目以降に下限25%だけを計上。
+                a['burst'] = 3
+                a['sp'][2] = dict(chainExtra=0.25)
+                a['sp'][4] = dict(power=10, uptime=ASSUME['proc_up'])
+            act[name] = season_values(name, a)
         pas = {}; proc = {}
         for sid, s in PRAW.items():
             if CLS[sid[:2]] != cls or int(sid[2:5]) < 700: continue
@@ -159,9 +205,17 @@ def build(gd):
             for rx, key in PAS_RX:
                 v = [(lambda m: float(m.group(1)) if m else 0)(re.search(rx, r)) for r in R]
                 if any(v): st[key] = [x + y for x, y in zip(st.get(key, [0] * 26), v)]
+            if s['n'] == '激昂':
+                st['pveAmp'] = [0.5 * level for level in range(1, 27)]
+                st['pvpAmp'] = [0.25 * level for level in range(1, 27)]
+            elif s['n'] == '煌めく加護':
+                # 攻撃を継続できる時間だけ全属性増幅を見込む。
+                st['amp'] = [0.3 * level * ASSUME['proc_up'] for level in range(1, 27)]
             if st: pas[s['n']] = st
             if s['n'] in PROC:
-                ms = [re.search(DMG, r) for r in R]; proc[s['n']] = dict(F=[float(m.group(1)) for m in ms], c=[float(m.group(2)) for m in ms], rate=PROC[s['n']])
+                ms = [re.search(DMG, r) for r in R]
+                proc[s['n']] = season_values(s['n'], dict(F=[float(m.group(1)) for m in ms],
+                                                         c=[float(m.group(2)) for m in ms], rate=PROC[s['n']]))
         for name, b in SELFBUFF.get(cls, {}).items():   # 自分にかけるバフの技（ダメージなし）は、効果時間÷再使用時間の割合で常時の効果として扱う
             sid, s = BYNAME[(cls, name)]; rows = [first(r) for r in s['rows']]
             dur = pad(series(rows, b['dur']), 26); st = {}
@@ -179,7 +233,19 @@ def build(gd):
             if d.get('dmg') or d.get('pet'): g['F'] = pad([x * hs_ for x in series(rows, DMG, 1)], 25); g['c'] = pad([x * hs_ for x in series(rows, DMG, 2)], 25)
             if d.get('dur'): g['dur'] = pad(series(rows, d['dur']), 25)
             g['st'] = {key: pad(series(rows, rx), 25) for key, rx in d.get('st', [])}
-            stig[name] = g
+            if name in ('不敗のマントラ', '保護の光'):
+                levels = [aura_bonus(i) for i in range(1, 26)]
+                g['st'] = {'pveAmp': levels, 'pvpAmp': [v / 2 for v in levels]}
+            stig[name] = season_values(name, g)
+        if cls == 'CHANTER':
+            # 情報室の暴風の呪文は告知の「嵐の呪文」。旧トグルのCD5秒は使わない。
+            # 45秒は韓国版スキルDBの参考値。手動で再使用ごとに使った場合の平均。
+            stig['暴風の呪文'] = dict(
+                cd=45, tog=0, dmg=0, pet=0, stc={}, up=0,
+                dur=[10 + level * 0.5 for level in range(1, 26)],
+                st={'atkPct': [10] * 25},
+                spec=[{}, dict(st=sst(perfect=10)), dict(st=sst(wAmp=10)), dict(st=sst(atkPct=10))],
+            )
         rot = {}
         for mode, pu in (('boss', 'boss'), ('pve', 'mob'), ('pvp', 'pvp')):
             text = ' '.join(str(row[1]) for row in gd.LAYOUT[cls][pu]); rot[mode] = [n for n in act if n in text]
@@ -190,6 +256,10 @@ def build(gd):
             if c_ != cls or not s.get('rows'): continue
             for m in re.finditer(GATE_RX, s['rows'][0]):
                 if m.group(2) in act and (src in act or src in stig): gate.setdefault(m.group(2), {})[src] = float(m.group(1))
+        if cls == 'TEMPLAR':
+            gate['審判'] = {'シールド強打': 5, '破滅のシールド': 5}
+        elif cls == 'CLERIC':
+            gate['断罪'] = {'弱化の烙印': 2, '苦痛の連鎖': 3}
         FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, gate=gate, gate_lv1=0, unmapped=unmapped)
     return FX
 
@@ -206,7 +276,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     lv = lambda n: max(0, min(26, skbase.get(n, 0) + sb.get(n, 0)))
     ok = lambda e: 'm' not in e or mode in e['m']
     # 1) スティグマ（装着中・Lv1以上）
-    pmul = {}; critup = {}; rst = []; sdm = []; pet = None; suse = {}; gsrc = gate_sources(X, mode) if X.get('gate_lv1') else set()   # gate_lv1: Lv1でも使う場合を試算する時だけ立てる
+    pmul = {}; rst = []; sdm = []; pet = None; suse = {}; gsrc = gate_sources(X, mode) if X.get('gate_lv1') else set()   # gate_lv1: Lv1でも使う場合を試算する時だけ立てる
+    side = 'pvp' if mode == 'pvp' else 'pve'
     for n in equip:
         L = int(stg.get(n, 0)); s = X['stig'].get(n)
         if not s or L <= 0: continue
@@ -220,7 +291,6 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
             for k, v in e.get('st', {}).items(): add(k, v * u)
             # 元素強化・増幅の祈りの倍率は発動中に限る。トグル効果は常時。
             for k, v in e.get('pmul', {}).items(): pmul[k] = pmul.get(k, 1) * (1 + (v - 1) * u)
-            if 'critup' in e: critup[e['critup'][0]] = min(1, (e['critup'][1] + upadd) / cd)
             if 'rst' in e: rst.append((e['rst'], 1 / cd))
         for k, v in s['stc'].items(): add(k, v * min(1, s['up'] / cd))
         if s.get('defatk'):
@@ -232,7 +302,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
         for e in sp: dotm *= e.get('dotm', 1)
         mul_dot = 1 + s.get('dot', 0) * dotm
         for e in sp:
-            if 'mul' in e and ok(e): mul *= e['mul']
+            if 'mul' in e and ok(e):
+                mul *= e['mul'] + (e.get('pveExtra', 0) if side == 'pve' else 0)
         # Lv1 の攻撃スティグマは枠埋め（装着のみ）扱いで、回しには入れない。他の技を使えるようにするもの（マルクタンの怒り→岩撃砕）をLv1でも使う場合は gate_lv1 で試算できる
         if s['dmg'] and (L >= 2 or n in gsrc): suse[n] = 1 / cd
         if s['dmg'] and (L >= 2 or n in gsrc): sdm.append(dict(n=n, L=L, r=1 / cd, F=s['F'][L - 1], c=s['c'][L - 1], mul=mul * mul_dot, crit=any(e.get('crit') for e in sp)))
@@ -244,11 +315,20 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
             for k, ser in st.items(): add(k, ser[L - 1] * pmul.get(n, 1))
     # 3) スキルの特化（Lv8/12/16/20 で選ぶ分）
     names = [n for n in X['rot'][mode] if lv(n) > 0]; eff = {}
+    # シールド強打と破滅は審判を初期化する。ガード成功が必要な保護は回数を推定しない。
+    bursts = {}
     for n in names:
         a = X['act'][n]; es = [a['sp'][i - 1] for i in picks(X['pref'][mode][n], lv(n))]; eff[n] = es
+        if a.get('burst'):
+            bursts[n] = sum(1 / X['act'][src]['cd'] if src in names else suse.get(src, 0)
+                            for src in X['gate'][n])
         if 'st' in a:
             for k, v in a['st'].items(): add(k, v)
         for e in es:
+            if 'power' in e:
+                uptime = min(1, bursts[n] * e['power']) * e['uptime']
+                add('atkPct', 20 * uptime)
+                add('dirAmp', 10 * uptime)
             scale = 1
             if 'buff_cd' in e:
                 scale = e['buff_cd'] / max(1, e['buff_cd'] + sum(x.get('cda', 0) for x in es))
@@ -260,11 +340,16 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     A = lambda w: ((w + eq) * wa * se + g('addAtk')) * ap + sit + I.get('sealAdd', 0)
     defv = max(0, En['def'] * (1 - min(60, g('defDown')) / 100) - g('pierce')) * P['defK'][mode]
     amp = g('amp') + (g('pvpAmp') if mode == 'pvp' else g('pveAmp') + (g('bossAmp') if mode == 'boss' else 0))
-    M = max(0.05, 1 + (amp - En['res']) / 100) * (1 + g('dirAmp') / 100)
+    general = max(0.05, 1 + (amp - En['res']) / 100)
+    M = general * (1 + g('dirAmp') / 100)
+    water = max(0.05, 1 + (amp + g('waterAmp') - En['res']) / 100) / general
+    def factor(skill):
+        return skill.get(side, 1) * (water if skill.get('water') else 1)
     critval = (g('crit') + (G.get('pvpCrit', 0) if mode == 'pvp' else 0)) * (1 + g('critPct') / 100)
-    cr = (critval - En['critRes']) / P['critDiv'] if crit_shift is None else 0.25 + (critval - crit_shift) / P['critDiv']
-    cr = max(0, min(P['critCap'], cr)); cm = P['critBase'][mode] + g('critAmp') / 100
+    raw_crit = (critval - En['critRes']) / P['critDiv'] if crit_shift is None else 0.25 + (critval - crit_shift) / P['critDiv']
+    cr = max(0, min(P['critCap'], raw_crit)); cm = P['critBase'][mode] + g('critAmp') / 100
     pd = min(1, max(0, g('hard') / 100)); pp = min(1, max(0, g('perfect') / 100)); mh = g('multi') / 100; catk = I.get('critAtk', 0)
+    rate = max(0.01, (1 + g('speed') / 100) / (1 - min(60, g('cdr')) / 100 * P['cdrShare']))
     def hit(Fl, c, crp=None, mpa=0):
         c = c / 100; q = cr if crp is None else crp
         body = lambda w: (1 - q) * max(1, A(w) * c + Fl - defv) + q * max(1, A(w) * c + Fl + catk - defv) * cm
@@ -280,16 +365,19 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
             ex += e.get('ex', 0); mpa += e.get('mp', 0); tm *= e.get('tm', 1); ta += e.get('ta', 0); cd += e.get('cda', 0)
             dotm *= e.get('dotm', 1); tc *= e.get('tcm', 1); chx += e.get('chx', 0)
         ex += a.get('dot', 0) * dotm; TC[n] = tc
-        crp = 1.0 if any(e.get('crit') for e in es) else (cr + (1 - cr) * critup[n] if n in critup else None)
-        hs = [hit(a['F'][L - 1], a['c'][L - 1], crp, mpa)] + [hit(c_['F'][L - 1], c_['c'][L - 1], crp, mpa) for c_ in a['ch']]
+        bonus = sum(e.get('skillCrit', 0) / P['critDiv'] + e.get('skillCritPct', 0) / 100 for e in es)
+        crp = 1.0 if any(e.get('crit') for e in es) else max(0, min(P['critCap'], raw_crit + bonus))
+        hs = [hit(a['F'][L - 1], a['c'][L - 1], crp, mpa)] + [
+            hit(c_['F'][L - 1], c_['c'][L - 1], crp, mpa) * factor(c_) for c_ in a['ch']]
         nact = len(hs)                       # 行動数（連続スキルは1つずつ押す）
         if chx and a['ch']: hs += [hs[-1]] * chx   # 追加で出る連続スキル（行動数は増えない）
-        H[n] = sum(hs) / nact * mul * (1 + ex) * (a['t'] * tm + ta)
+        if n in bursts:
+            ex += sum(e.get('chainExtra', 0) for e in es) * (a['burst'] - 1) / a['burst']
+        H[n] = sum(hs) / nact * mul * (1 + ex) * (a['t'] * tm + ta) * factor(a)
         if a['cd']:
             cd = max(1, cd)
             for e in es:
                 if e.get('cdnone'): cd = e['cdnone']
-            if any(e.get('reset') for e in es): cd = max(1, cd * (1 - (crp if crp is not None else cr)))
             CDE[n] = cd
     rt = {n: 1 / CDE[n] for n in CDE}; fl = [n for n in names if n not in CDE]
     busy = sum(rt[n] * TC[n] for n in rt) + sum(s['r'] for s in sdm); rest0 = max(0.25, 1 - busy)
@@ -302,18 +390,36 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     for n in CDE: rt[n] = min(rt[n], 1 / 1.5)
     # 使える時間が決まっている技は、「使えるようにする技の回数 × その時間内に撃てる回数」まで
     for tg, srcs in X.get('gate', {}).items():
-        if tg in CDE: rt[tg] = min(rt[tg], sum((rt[s_] if s_ in CDE else suse.get(s_, 0)) * max(1.0, w / CDE[tg]) for s_, w in srcs.items() if s_ in CDE or s_ in suse))
+        if tg in bursts:
+            rt[tg] = min(1 / ASSUME['cdnone'], bursts[tg] * X['act'][tg]['burst'])
+        elif tg in CDE:
+            rt[tg] = min(rt[tg], sum((rt[s_] if s_ in CDE else suse.get(s_, 0)) * max(1.0, w / CDE[tg]) for s_, w in srcs.items() if s_ in CDE or s_ in suse))
     rest = max(0.25, 1 - sum(rt[n] * TC[n] for n in CDE) - sum(s['r'] for s in sdm))
     for n in fl: rt[n] = rest / len(fl)
     tot = 0; det = []
-    for n in names: v = rt[n] * H[n]; tot += v; det.append((n, lv(n), H[n], v))
-    for s in sdm: h = hit(s['F'], s['c'], 1.0 if s['crit'] else None) * s['mul']; v = s['r'] * h; tot += v; det.append((s['n'] + '（スティグマ）', s['L'], h, v))
-    if pet: h = hit(pet['F'], pet['c']) * pet['mul']; v = pet['r'] * h; tot += v; det.append((pet['n'] + '（スティグマ）', pet['L'], h, v))
+    for n in names:
+        v = rt[n] * H[n] / (rate if X['act'][n].get('fixed') else 1)
+        tot += v
+        det.append((n, lv(n), H[n], v))
+    for s in sdm:
+        skill = X['stig'][s['n']]
+        h = hit(s['F'], s['c'], 1.0 if s['crit'] else None) * s['mul'] * factor(skill)
+        v = s['r'] * h / (rate if skill.get('fixed') else 1)
+        tot += v
+        det.append((s['n'] + '（スティグマ）', s['L'], h, v))
+    if pet:
+        h = hit(pet['F'], pet['c']) * pet['mul'] * factor(X['stig'][pet['n']])
+        v = pet['r'] * h
+        tot += v
+        det.append((pet['n'] + '（スティグマ）', pet['L'], h, v))
     for n, pr in X['proc'].items():
         L = lv(n)
         if L:
-            r = cr * 0.5 * ASSUME['proc_up'] if pr['rate'] == 'crit' else pr['rate']; h = hit(pr['F'][L - 1], pr['c'][L - 1]); v = r * h; tot += v; det.append((n + '（追加）', L, h, v))
-    rate = (1 + g('speed') / 100) / (1 - min(60, g('cdr')) / 100 * P['cdrShare'])
+            r = cr * 0.5 * ASSUME['proc_up'] if pr['rate'] == 'crit' else pr['rate']
+            h = hit(pr['F'][L - 1], pr['c'][L - 1]) * factor(pr)
+            v = r * h
+            tot += v
+            det.append((n + '（追加）', L, h, v))
     return dict(dps=tot * rate, hit=tot, rate=rate, atk=A(wavg), cr=cr, cm=cm, det=det, critval=critval) if detail else tot * rate
 
 if __name__ == '__main__':

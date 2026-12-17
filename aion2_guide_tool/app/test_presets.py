@@ -56,7 +56,8 @@ class PresetTests(unittest.TestCase):
         self.assertEqual([], plan["m2"])
         boss_note = "".join(presets._TAIL[("SORCERER", "boss")])
         self.assertIn("遅延爆発の4秒", boss_note)
-        self.assertIn("冬の束縛③の増幅5秒", boss_note)
+        self.assertIn("冬の束縛④から冬の幻影", boss_note)
+        self.assertIn("火気の7秒", boss_note)
         self.assertIn("地獄の火炎（3段溜め）", boss_note)
 
         generated = character("nimeiya")["lay"]["boss"]
@@ -102,7 +103,8 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(a, b)
             self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
             self.assertEqual("左2", a[1][0])
-            self.assertNotIn("滅火", nimeya["equip"][purpose])
+            self.assertIn("滅火", nimeya["equip"][purpose])
+            self.assertEqual(("手動", ["滅火"]), a[11][1:3])
             for c, slots in ((nime, a), (nimeya, b)):
                 equipped = set(c["equip"][purpose])
                 self.assertNotIn("残りの枠は空き", "".join(c["lay"][purpose]["mac"]))
@@ -112,7 +114,7 @@ class PresetTests(unittest.TestCase):
                 for skill in equipped:
                     self.assertEqual(1, placed.count(skill))
         for row in (nime, nimeya):
-            self.assertEqual(row["stig_now"]["集中防御"], row["stig_plan"]["集中防御"])
+            self.assertGreaterEqual(row["stig_plan"]["集中防御"], 5)
             self.assertIn("滅火", row["equip"]["pvp"])
             self.assertNotIn("集中防御は未取得", row["notes"]["pvp"])
             battle = next(
@@ -128,18 +130,20 @@ class PresetTests(unittest.TestCase):
             with self.subTest(budget=budget):
                 plan = presets.RB.plan("CHANTER", budget, allowed, presets.gdata.STIG_COST)
                 self.assertIn("集中防御", plan)
-                self.assertNotIn("滅火", plan)
+                self.assertIn("滅火", plan)
+                self.assertNotIn("暴風の呪文", plan)
                 self.assertEqual(5, len(plan))
                 self.assertLessEqual(sum(presets.gdata.STIG_COST[x] for x in plan.values()), budget)
                 if budget == 155:
-                    self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 11,
-                                      "暴風の呪文": 10, "集中防御": 3}, plan)
+                    self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 10,
+                                      "滅火": 10, "集中防御": 6}, plan)
         allowed.remove("集中防御")
         fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST)
-        self.assertEqual(3, fallback["滅火"])
+        self.assertEqual(6, fallback["暴風の呪文"])
+        self.assertEqual(10, fallback["滅火"])
         self.assertNotIn("集中防御", fallback)
 
-    def test_storm_spell_replacement_keeps_levels_and_is_manual(self):
+    def test_storm_spell_is_manual_in_pvp_and_preserves_official_levels(self):
         self.assertEqual(
             "暴風の呪文",
             presets.SS.stigma_name({"id": 18160000, "name": "疾走のマントラ"}),
@@ -152,42 +156,47 @@ class PresetTests(unittest.TestCase):
             ["命中+100", "完璧+10%", "武器ダメージ増幅+10%", "攻撃力+10%", ""],
             presets.gdata.STIG["CHANTER"]["暴風の呪文"],
         )
-        self.assertNotIn("暴風の呪文", presets.FX["CHANTER"]["stig"])
-        for key, expected_level in (("nime", 10), ("nimeya", 5)):
+        self.assertFalse(presets.FX["CHANTER"]["stig"]["暴風の呪文"]["tog"])
+        for key in ("nime", "nimeya"):
             with self.subTest(key=key):
                 row = character(key)
-                self.assertEqual(expected_level, row["stig_now"]["暴風の呪文"])
-                self.assertEqual(expected_level, row["stig_plan"]["暴風の呪文"])
+                skills = json.loads((ROOT / f"{key}_equip.json").read_text("utf-8"))["skill"]["skillList"]
+                expected = next(s["skillLevel"] for s in skills if s["id"] == 18160000)
+                self.assertEqual(expected, row["stig_now"].get("暴風の呪文", 0))
+                self.assertEqual(0, row["stig_plan"].get("暴風の呪文", 0))
                 self.assertNotIn("疾走のマントラ", row["stig_plan"])
                 self.assertIn("暴風の呪文", presets.SS.acquired(key))
                 for purpose in ("boss", "mob", "pvp"):
                     layout = row["lay"][purpose]
                     placed = [slot for slot in layout["slots"] if "暴風の呪文" in slot[2]]
-                    self.assertEqual(1, len(placed))
-                    self.assertEqual("手動", placed[0][1])
-                    self.assertNotIn("常時ON", placed[0][4])
+                    if purpose == "pvp":
+                        self.assertEqual(1, len(placed))
+                        self.assertEqual("手動", placed[0][1])
+                        self.assertNotIn("常時ON", placed[0][4])
+                    else:
+                        self.assertEqual([], placed)
 
     def chanter_without_guard(self, key):
         return {
-            purpose: ["滅火" if n == "集中防御" else n for n in character(key)["equip"][purpose]]
+            purpose: ["暴風の呪文" if n == "集中防御" else n for n in character(key)["equip"][purpose]]
             for purpose in ("boss", "mob")
         }
 
-    def test_only_the_untrained_chanter_uses_fire_in_the_guard_slot(self):
-        for guard_key, fire_key in (("nime", "nimeya"), ("nimeya", "nime")):
+    def test_only_the_untrained_chanter_uses_storm_in_the_guard_slot(self):
+        for guard_key, storm_key in (("nime", "nimeya"), ("nimeya", "nime")):
             with self.subTest(guard_key=guard_key), patch.dict(
-                character(fire_key)["equip"], self.chanter_without_guard(fire_key)
+                character(storm_key)["equip"], self.chanter_without_guard(storm_key)
             ):
                 for purpose in ("boss", "mob"):
                     a, b = [
-                        presets.make_lay(character(k), purpose)["slots"] for k in (guard_key, fire_key)
+                        presets.make_lay(character(k), purpose)["slots"] for k in (guard_key, storm_key)
                     ]
                     self.assertEqual(["左2"], [x[0] for x, y in zip(a, b) if x != y])
                     self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
-                    self.assertEqual(("手動", ["滅火"]), b[1][1:3])
+                    self.assertEqual(("手動", ["暴風の呪文"]), b[1][1:3])
 
     def test_chanter_stigma_level_differences_keep_the_shared_hotbar(self):
-        # 集中防御を取得しておらず、2人とも滅火を使う場合の互換性。
+        # 左2に暴風を置く場合も、滅火のLvにかかわらず2人の右4をそろえる。
         with patch.dict(character("nime")["equip"], self.chanter_without_guard("nime")), \
              patch.dict(character("nimeya")["equip"], self.chanter_without_guard("nimeya")):
             self.check_shared_hotbar()
@@ -200,7 +209,7 @@ class PresetTests(unittest.TestCase):
                     current = presets.SEL[key]
                     shared_levels = {n: v for n, v in current["stg"].items() if n != "集中防御"}
                     selections[key] = dict(
-                        current, stg={**shared_levels, "滅火": level},
+                        current, stg={**shared_levels, "暴風の呪文": 5, "滅火": level},
                         idle=["滅火"] if level == 1 else [],
                     )
                 with patch.dict(presets.SEL, selections):
@@ -209,16 +218,17 @@ class PresetTests(unittest.TestCase):
                         self.assertEqual(a["slots"], b["slots"])
                         placed = [s for s in a["slots"] if "滅火" in s[2]]
                         self.assertEqual(len(placed), 1)
+                        self.assertEqual("右4", placed[0][0])
+                        self.assertEqual("手動", placed[0][1])
+                        self.assertEqual(["暴風の呪文"], a["slots"][1][2])
                         if min(first, second) == 1:
-                            self.assertEqual("左1", placed[0][0])
-                            self.assertEqual(["疾風の権能"], a["slots"][1][2])
                             self.assertIn("Lv1", placed[0][4])
                             if first != second:
                                 self.assertIn("Lv2以上", placed[0][4])
                                 for level, layout in ((first, a), (second, b)):
                                     self.assertEqual(level > 1, "滅火はLv3" in "".join(layout["mac"]))
                         else:
-                            self.assertEqual("マクロ", placed[0][1])
+                            self.assertNotIn("装着のみ", placed[0][4])
 
     def test_research_text_separates_december_12_and_14_decisions(self):
         self.assertNotIn("特化（クレリック）:</b> 変更なし", presets.TOP_HTML)

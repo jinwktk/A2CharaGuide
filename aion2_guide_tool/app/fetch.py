@@ -1,58 +1,178 @@
 # -*- coding: utf-8 -*-
 # 公式キャラクター情報室のAPIから、キャラのプロフィール・装備・スキル・ディーヴァニオンを取り直す。
 # 引数なし = 全キャラ。引数にキャラのキー（nyr など）= そのキャラだけ。同時に送るのは6本まで（公式ページをブラウザで開いた時と同じくらい）。`--slow` を付けると1秒に1回ずつ。
-import json, os, re, shutil, sys, time, urllib.parse, urllib.request, datetime
-sys.path.insert(0, '.'); sys.stdout.reconfigure(encoding='utf-8')
+import datetime
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, '.')
 import builds
-BOARDS = {'TEMPLAR': range(21, 27), 'CLERIC': range(71, 77), 'CHANTER': range(81, 87), 'SORCERER': range(61, 67)}
+
+BOARDS = {
+    'TEMPLAR': range(21, 28),
+    'CLERIC': range(71, 78),
+    'CHANTER': range(81, 88),
+    'SORCERER': range(61, 68),
+}
 API = 'https://aion2.plaync.com/api/character/'
-ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
-assert all(a in [C['k'] for C in builds.CHARS] for a in ONLY), '知らないキャラの指定です'
-FAST = '--slow' not in sys.argv
-def get(u):
-    if not FAST: time.sleep(1)
-    req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
-    return json.loads(urllib.request.urlopen(req, timeout=60).read().decode('utf-8'))
 TMP = '_new'
-shutil.rmtree(TMP, ignore_errors=True); os.makedirs(TMP + '/items')
-try:
-    from concurrent.futures import ThreadPoolExecutor
-    POOL = ThreadPoolExecutor(max_workers=6 if FAST else 1)
-    def fetch_char(C):
-        k = C['k']; cid = urllib.parse.unquote(re.search(r'characters/(\d+)/([^?]+)', C['url']).group(2)); sid = int(re.search(r'characters/(\d+)/', C['url']).group(1))
-        q = urllib.parse.urlencode({'region': 'as', 'lang': 'ja-JP', 'characterId': cid, 'serverId': sid})
-        print(f'{C["name"]}: プロフィール・装備', flush=True)
-        info = get(API + 'info?' + q); eq = get(API + 'equipment?' + q)
-        assert info.get('profile') and eq.get('equipment') and eq.get('skill'), '公式の応答が想定と違います'
-        json.dump(info, open(f'{TMP}/{k}_info.json', 'w', encoding='utf-8'), ensure_ascii=False)
-        json.dump(eq, open(f'{TMP}/{k}_equip.json', 'w', encoding='utf-8'), ensure_ascii=False)
-        def board(ib):
-            i, b = ib; d = get(API + 'daevanion/detail?' + q + f'&boardId={b}'); assert d.get('nodeList'), 'ディーヴァニオンの応答が空です'
-            json.dump(d, open(f'{TMP}/{k}_b{i}.json', 'w', encoding='utf-8'), ensure_ascii=False)
-        list(POOL.map(board, enumerate(BOARDS[C['cls']], 1)))
-        items = eq['equipment']['equipmentList']
-        print(f'{C["name"]}: 装備の詳細 {len(items)}件', flush=True)
-        def item(x):
-            iq = urllib.parse.urlencode({'id': x['id'], 'enchantLevel': x['enchantLevel'], 'characterId': cid, 'serverId': sid, 'slotPos': x['slotPos'], 'lang': 'ja-JP', 'region': 'as'})
-            json.dump(get(API + 'equipment/item?' + iq), open(f'{TMP}/items/{k}_{x["slotPosName"]}.json', 'w', encoding='utf-8'), ensure_ascii=False)
-        list(POOL.map(item, items))
-    # キャラも並べて進める（実際に同時に送る数は POOL の本数まで）
-    list(ThreadPoolExecutor(max_workers=4 if FAST else 1).map(fetch_char, [C for C in builds.CHARS if not ONLY or C['k'] in ONLY]))
-except Exception as e:
-    print('取得に失敗しました。前のデータのまま変更していません:', e); shutil.rmtree(TMP, ignore_errors=True); sys.exit(1)
-# 全部そろってから入れ替える
-ks = ONLY or [C['k'] for C in builds.CHARS]
-for f in os.listdir('items'):
-    if f.split('_')[0] in ks: os.remove('items/' + f)
-for f in os.listdir(TMP + '/items'): shutil.move(f'{TMP}/items/{f}', 'items/' + f)
-for f in os.listdir(TMP):
-    if f.endswith('.json'): shutil.move(f'{TMP}/{f}', f)
-shutil.rmtree(TMP, ignore_errors=True)
-NOW = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
-_old = open('fetched.txt', encoding='utf-8').read().strip() if os.path.exists('fetched.txt') else NOW   # 記録が無いキャラは、これまでの全体の日時を引き継ぐ
-open('fetched.txt', 'w', encoding='utf-8').write(NOW)
-# キャラごとの取得日時（1キャラだけ更新した時に、ほかのキャラの日時を変えないため）
-_fj = json.load(open('fetched.json', encoding='utf-8')) if os.path.exists('fetched.json') else {}
-_fj = {**{C['k']: _old for C in builds.CHARS}, **_fj}
-json.dump({**_fj, **{k: NOW for k in ks}}, open('fetched.json', 'w', encoding='utf-8'), ensure_ascii=False)
-print('取得が終わりました')
+
+
+def get(url, fast=True):
+    if not fast:
+        time.sleep(1)
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    return json.loads(urllib.request.urlopen(req, timeout=60).read().decode('utf-8'))
+
+
+def validate_board(data, expected_id):
+    """別盤や途中までの応答を、既存の成功データへ上書きしないための検査。"""
+    if not isinstance(data, dict) or not isinstance(data.get('nodeList'), list):
+        raise ValueError('ディーヴァニオンの応答が空です')
+    nodes = data['nodeList']
+    if len(nodes) != 15 * 15:
+        raise ValueError(f'盤{expected_id}のマス数が不正です: {len(nodes)}')
+    coords = []
+    for node in nodes:
+        if node.get('boardId') != expected_id:
+            raise ValueError(f'要求した盤{expected_id}と違う盤が返りました')
+        row, col = node.get('row'), node.get('col')
+        if not isinstance(row, int) or not isinstance(col, int) or not (1 <= row <= 15 and 1 <= col <= 15):
+            raise ValueError(f'盤{expected_id}の座標が不正です: {row},{col}')
+        coords.append((row, col))
+    expected_coords = {(row, col) for row in range(1, 16) for col in range(1, 16)}
+    if len(set(coords)) != len(coords) or set(coords) != expected_coords:
+        raise ValueError(f'盤{expected_id}の座標に重複または欠落があります')
+    starts = [node for node in nodes if node.get('type') == 'Start']
+    if len(starts) != 1:
+        raise ValueError(f'盤{expected_id}の開始点が1個ではありません: {len(starts)}')
+    if (starts[0]['row'], starts[0]['col']) != (8, 8):
+        raise ValueError(f'盤{expected_id}の開始点が中央にありません')
+    return data
+
+
+def run(argv=None, getter=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    only = [arg for arg in argv if not arg.startswith('-')]
+    if not all(arg in [char['k'] for char in builds.CHARS] for arg in only):
+        raise ValueError('知らないキャラの指定です')
+    fast = '--slow' not in argv
+    board7_only = '--board7-only' in argv
+    getter = getter or (lambda url: get(url, fast=fast))
+
+    shutil.rmtree(TMP, ignore_errors=True)
+    os.makedirs(TMP + '/items')
+    pool = None
+    failure = None
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+
+        pool = ThreadPoolExecutor(max_workers=6 if fast else 1)
+
+        def fetch_char(char):
+            key = char['k']
+            match = re.search(r'characters/(\d+)/([^?]+)', char['url'])
+            character_id = urllib.parse.unquote(match.group(2))
+            server_id = int(match.group(1))
+            query = urllib.parse.urlencode({
+                'region': 'as', 'lang': 'ja-JP', 'characterId': character_id, 'serverId': server_id,
+            })
+            if board7_only:
+                print(f'{char["name"]}: マルクタン盤', flush=True)
+                equipment = None
+            else:
+                print(f'{char["name"]}: プロフィール・装備', flush=True)
+                info = pool.submit(getter, API + 'info?' + query).result()
+                equipment = pool.submit(getter, API + 'equipment?' + query).result()
+                if not info.get('profile') or not equipment.get('equipment') or not equipment.get('skill'):
+                    raise ValueError('公式の応答が想定と違います')
+                with open(f'{TMP}/{key}_info.json', 'w', encoding='utf-8') as file:
+                    json.dump(info, file, ensure_ascii=False)
+                with open(f'{TMP}/{key}_equip.json', 'w', encoding='utf-8') as file:
+                    json.dump(equipment, file, ensure_ascii=False)
+
+            def board(index_and_id):
+                index, board_id = index_and_id
+                data = getter(API + 'daevanion/detail?' + query + f'&boardId={board_id}')
+                validate_board(data, board_id)
+                with open(f'{TMP}/{key}_b{index}.json', 'w', encoding='utf-8') as file:
+                    json.dump(data, file, ensure_ascii=False)
+
+            board_ids = BOARDS[char['cls']]
+            targets = [(7, board_ids[6])] if board7_only else enumerate(board_ids, 1)
+            list(pool.map(board, targets))
+            if board7_only:
+                return
+
+            items = equipment['equipment']['equipmentList']
+            if not items or not equipment['skill']['skillList']:
+                raise ValueError('装備またはスキルの一覧が空です')
+            slots = [item['slotPosName'] for item in items]
+            if any(not re.fullmatch(r'[a-zA-Z0-9_]+', slot) for slot in slots) or len(set(slots)) != len(slots):
+                raise ValueError('装備の部位名が不正または重複しています')
+            print(f'{char["name"]}: 装備の詳細 {len(items)}件', flush=True)
+
+            def item(item_data):
+                item_query = urllib.parse.urlencode({
+                    'id': item_data['id'], 'enchantLevel': item_data['enchantLevel'],
+                    'characterId': character_id, 'serverId': server_id,
+                    'slotPos': item_data['slotPos'], 'lang': 'ja-JP', 'region': 'as',
+                })
+                data = getter(API + 'equipment/item?' + item_query)
+                if not isinstance(data, dict) or data.get('id') != item_data['id']:
+                    raise ValueError('装備の詳細が取得できないか、装備IDが一致しません')
+                with open(f'{TMP}/items/{key}_{item_data["slotPosName"]}.json', 'w', encoding='utf-8') as file:
+                    json.dump(data, file, ensure_ascii=False)
+
+            list(pool.map(item, items))
+
+        chars = [char for char in builds.CHARS if not only or char['k'] in only]
+        with ThreadPoolExecutor(max_workers=4 if fast else 1) as char_pool:
+            list(char_pool.map(fetch_char, chars))
+    except Exception as error:
+        failure = error
+    finally:
+        if pool is not None:
+            pool.shutdown(wait=True)
+    if failure is not None:
+        print('取得に失敗しました。前のデータのまま変更していません:', failure)
+        shutil.rmtree(TMP, ignore_errors=True)
+        return 1
+
+    # 全対象が取得・検証できてから入れ替える。
+    keys = only or [char['k'] for char in builds.CHARS]
+    if not board7_only:
+        for name in os.listdir('items'):
+            if name.split('_')[0] in keys:
+                os.remove('items/' + name)
+    for name in os.listdir(TMP + '/items'):
+        shutil.move(f'{TMP}/items/{name}', 'items/' + name)
+    for name in os.listdir(TMP):
+        if name.endswith('.json'):
+            shutil.move(f'{TMP}/{name}', name)
+    shutil.rmtree(TMP, ignore_errors=True)
+    if board7_only:
+        print('マルクタン盤の取得が終わりました')
+        return 0
+
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
+    old = open('fetched.txt', encoding='utf-8').read().strip() if os.path.exists('fetched.txt') else now
+    with open('fetched.txt', 'w', encoding='utf-8') as file:
+        file.write(now)
+    fetched = json.load(open('fetched.json', encoding='utf-8')) if os.path.exists('fetched.json') else {}
+    fetched = {**{char['k']: old for char in builds.CHARS}, **fetched}
+    with open('fetched.json', 'w', encoding='utf-8') as file:
+        json.dump({**fetched, **{key: now for key in keys}}, file, ensure_ascii=False)
+    print('取得が終わりました')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.exit(run())

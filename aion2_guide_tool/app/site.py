@@ -47,8 +47,18 @@ def emb(cls, size=56):
 def chip(cls_specs, name, i):
     return f'<span class="chip n{i}"><i>{NUM[i-1]}</i>{E(cls_specs[name][i-1])}</span>'
 
-def ck(cid, inner, cls=''):
-    return f'<label class="ck {cls}"><input type="checkbox" data-c="{E(cid)}"><span>{inner}</span></label>'
+def ck(cid, inner, cls='', target=''):
+    stamp = f' data-target="{E(target)}"' if target else ''
+    return f'<label class="ck {cls}"><input type="checkbox" data-c="{E(cid)}"{stamp}><span>{inner}</span></label>'
+
+
+# 旧仕様と同じ番号の特化もある。該当する行だけチェックをやり直し、他の保存内容は引き継ぐ。
+CHANGED_SPECS = {
+    '審判': (3, 4, 5), 'シールド強打': (4,), '猛烈な一撃': (4,), '懲罰': (3,), '衰弱の猛打': (3,),
+    '冬の束縛': (3,), '極寒の風': (1, 5), '炎の槍': (3,), '断罪': (4, 5), '快癒の光輝': (3,),
+    '百裂撃': (2,), '岩撃砕': (3,), '快癒の呪文': (5,),
+    '閃光乱舞': (5,), '疾風乱舞': (5,), '稲妻乱射': (5,), '火炎乱射': (5,),
+}
 
 # ---------- スキル（カード） ----------
 def skill_cards(k, pur):
@@ -68,7 +78,10 @@ def skill_cards(k, pur):
         gneed = max(0, nxt - s['d1'] - room) if nxt else 0
         need = ('' if pur == 'pvp' else
                 f'次の段階 Lv{nxt}: あと+{nxt - s["d1"]}（素Lv・盤面で{min(room, nxt - s["d1"])}' + (f'、装備で+{gneed}' if gneed else '') + '）' if nxt else 'Lv20到達済み')
-        sp = ''.join(f'<li>{ck(f"a:{s["name"]}:{p}", chip(specs, s["name"], p))}</li>' for p in now) or '<li class="mut">表示Lv8未満のため特化なし</li>'
+        name = s['name']
+        changed = CHANGED_SPECS.get(name, ())
+        target = f's2-{lv}-' + ''.join(map(str, now)) if changed else ''
+        sp = ''.join(f'<li>{ck(f"a:{name}:{p}", chip(specs, name, p), target="s2" if p in changed else "")}</li>' for p in now) or '<li class="mut">表示Lv8未満のため特化なし</li>'
         stages = ''.join(f'<div><span class="stg">Lv{t}</span>{"".join(chip(specs, s["name"], p) for p in picks(pref, t)) or "—"}</div>' for t in (8, 12, 16, 20))
         if pur != 'pvp' and s['name'] in C.get('optional_pve', ()):
             # 使わない連携の特化を、育成プランの未チェック件数に含めない。
@@ -78,7 +91,7 @@ def skill_cards(k, pur):
             continue
         out.append(f'<div class="sk{" dim" if unused or off else ""}"><div class="skh">{ico(cls, s["name"])}<b>{E(s["name"])}</b>'
                    f'{"<span class=tg>今回は未使用</span>" if unused else ""}{"<span class=tg>ホットバーに入れない</span>" if off else ""}<span class="lvr">{lvt}</span></div>'
-                   f'{ck(f"a:{s["name"]}:lv", "適用済み（Lvと特化）", "main")}<ul class="sps">{sp}</ul>'
+                   f'{ck(f"a:{s["name"]}:lv", "適用済み（Lvと特化）", "main", target)}<ul class="sps">{sp}</ul>'
                    f'<details class="stgs"><summary>段階別の特化{("・" + E(need)) if need else ""}</summary>{stages}</details></div>')
     return ''.join(out)
 
@@ -94,10 +107,27 @@ def passive_cards(k, pur):
 def stig_desc_rows(cls, n):
     """スティグマの説明文（Lv1〜25）。ゲーム内の説明の先頭2文。回復量など数値が出ない所は「一定量」に"""
     import fx as FXM
-    if (cls, n) == ('CHANTER', '暴風の呪文') and (cls, n) not in FXM.BYNAME:
-        # 12/16の置換で旧スキルとは効果が異なる。Lv別のデータを取得するまで共通の説明を使う。
-        return ['基本10秒間、攻撃力が10%上がり、その間は自分の治癒増幅が0%になります。'
-                'スキルLvごとに持続時間が0.5秒延びます。'] * 25
+    fixed = {
+        ('CHANTER', '暴風の呪文'): '基本10秒間、攻撃力が10%上がり、その間は自分の治癒増幅が0%になります。スキルLvごとに持続時間が0.5秒延びます。',
+        ('CHANTER', '集中防御'): 'ガード成功時に集中防御の再使用時間が0.1秒減少します。大きな攻撃に合わせて手動で使う防御スキルです。',
+        ('TEMPLAR', '破滅のシールド'): '再使用時間は45秒です。使用時に審判の再使用時間を初期化し、5秒間活性化します。',
+        ('TEMPLAR', '保護のシールド'): 'ガード成功時に保護のシールドの再使用時間が0.1秒減少します。特化③で審判を初期化して5秒間活性化できます。',
+        ('CLERIC', '破滅の声'): '受ける治癒量を100%、HP吸収を50%減少させます。持続ダメージも与えます。',
+        ('SORCERER', '冷気暴風'): '移動しながら使用できます。召喚攻撃は戦闘速度と再使用時間減少の影響を受けません。',
+        ('SORCERER', '火の障壁'): '移動しながら使用でき、残火の継続ダメージには火属性が適用されます。召喚攻撃は戦闘速度と再使用時間減少の影響を受けず、残火対象へのPvE追加ダメージが20%増加します。',
+        ('SORCERER', '氷河強打'): '氷結状態の対象に150%の追加ダメージを与えます。',
+        ('SORCERER', '氷雪の甲冑'): '持続時間は6秒で、スキルLvごとに再使用時間が1秒短縮されます。魔力置換のHP・MP置換率は40%／10%です。',
+    }
+    if (cls, n) == ('CHANTER', '疾風の権能'):
+        return [f'{row.split("s間", 1)[0]}秒間、自分の戦闘速度が20%増加し、再使用時間が20%減少します。'
+                'パーティーは戦闘速度が10%増加し、再使用時間が10%減少します。'
+                for row in FXM.BYNAME[(cls, n)][1]['rows']]
+    if (cls, n) in fixed:
+        return [fixed[(cls, n)]] * 25
+    if (cls, n) in (('CHANTER', '不敗のマントラ'), ('CLERIC', '保護の光')):
+        label = '不敗のマントラ' if cls == 'CHANTER' else '保護の光'
+        return [f'{label}Lv{lv}はPvEダメージ増幅・耐性を{FXM.aura_bonus(lv):g}%、PvPダメージ増幅・耐性を{FXM.aura_bonus(lv) / 2:g}%増加させます。'
+                for lv in range(1, 26)]
     if (cls, n) not in FXM.BYNAME: return []
     out = []
     for r in FXM.BYNAME[(cls, n)][1]['rows']:
@@ -118,7 +148,7 @@ def stig_cards(k, pur):
         rows = stig_desc_rows(cls, n); desc = rows[min(max(lv, 1), len(rows)) - 1] if rows else ''
         sp = ''.join(f'<li class="{"on" if lv >= t else "off"}"><i>{t}</i><span>{E(x)}</span></li>' for t, x in zip((5, 10, 15, 20), STIG[cls].get(n, ['（特化の内容は未収録）'] * 4)[:4]))
         out.append(f'<div class="sk st sgc"><div class="sgh">{ico(cls, n, "s")}<div class="sgt"><b>{E(n)}</b>{pill}{"" if acq else "<span class=tg>未取得</span>"}</div></div>'
-                   f'<p class="sgd">{E(desc)}</p><ul class="sgsp">{sp}</ul>{ck(f"s:{n}:lv", "装着・Lv適用済み", "main")}</div>')
+                   f'<p class="sgd">{E(desc)}</p><ul class="sgsp">{sp}</ul>{ck(f"s:{n}:lv", "装着・Lv適用済み", "main", str(lv) if pur == "boss" else "")}</div>')
     return ''.join(out)
 
 def panel(title, body, cls='', pid=''):
@@ -206,7 +236,7 @@ def pending_items(k):
 
 def pending_list(k):
     items = pending_items(k)
-    if not items: return '<p class="pdok">公式データ上は、おすすめがすべて反映済みです。</p>'
+    if not items: return '<p class="pdok">スティグマ・素Lv・通常盤は推奨どおりです。特化とマクロはゲーム内でご確認ください。</p>'
     return '<ul class="pdl">' + ''.join(f'<li><span class="pdk">{E(a)}</span><b>{E(b)}</b><span>{E(c)}</span></li>' for a, b, c in items) + '</ul>'
 
 PEND_NOTE = ('公式データとおすすめの差を、スティグマLv・スキルの素Lv・通常盤で比較しています。ゲーム内で変更したあとに更新すると、反映済みの項目が消えます。'
@@ -302,7 +332,7 @@ def char_page(k):
 </article>'''
 
 
-COMMON_LINKS = [('research', '再リサーチ'), ('rules', '前提と計算ルール'), ('gust', '疾風乱舞の扱い'),
+COMMON_LINKS = [('season2', 'シーズン2の変更点'), ('research', '計算方法と履歴'), ('rules', '前提と計算ルール'), ('gust', '疾風乱舞の扱い'),
                 ('compare', 'にめ × にめーや'), ('rank', '上位者の傾向'), ('src', '出典')]
 
 
@@ -334,7 +364,7 @@ def home():
     options = ''.join(f'<option value="{key}">{E(title)}</option>' for key, title in jobs.items())
     return f'''<section class="view home on" id="top">
 <header class="sky"><div>
-<div class="eyebrow"><span></span>YUSTIEL</div>
+<div class="eyebrow"><span></span>YUSTIEL · SEASON 2</div>
 <h1>ビルドガイド</h1>
 <p class="realm">ユスティエル <span>Global · AS</span></p>
 <p class="last-read">{icon("clock")}最終更新 <time>2026-11-28 20:31</time> <small>JST</small></p>

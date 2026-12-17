@@ -150,8 +150,9 @@
     const pending = box.querySelector('.pend');
     const saved = read(key);
     const selected = new Set(Array.isArray(saved) ? saved : []);
+    const checkId = input => input.dataset.target ? input.dataset.c + '@' + input.dataset.target : input.dataset.c;
     function paint(save) {
-      for (const input of inputs) input.checked = selected.has(input.dataset.c);
+      for (const input of inputs) input.checked = selected.has(checkId(input));
       for (const card of box.querySelectorAll('.sk')) {
         card.classList.toggle('done', !card.querySelector('input[data-c]:not(:checked)'));
       }
@@ -163,14 +164,14 @@
     box.addEventListener('change', event => {
       const input = event.target.closest('input[data-c]');
       if (!input) return;
-      if (input.checked) selected.add(input.dataset.c);
-      else selected.delete(input.dataset.c);
+      if (input.checked) selected.add(checkId(input));
+      else selected.delete(checkId(input));
       paint(true);
     });
     box.addEventListener('click', event => {
       const button = event.target.closest('button[data-x]');
       if (!button) return;
-      if (button.dataset.x === 'all') inputs.forEach(input => selected.add(input.dataset.c));
+      if (button.dataset.x === 'all') inputs.forEach(input => selected.add(checkId(input)));
       else selected.clear();
       paint(true);
     });

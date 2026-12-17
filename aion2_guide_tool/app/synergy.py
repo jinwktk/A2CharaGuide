@@ -7,6 +7,7 @@ from html import escape
 from itertools import product
 from pathlib import Path
 
+import boardopt
 import gdata
 from guide_art import icon
 
@@ -49,11 +50,12 @@ KEEP = {
     "CLERIC": ("神の恩恵", "大地の恩恵", "治癒力強化"),
 }
 GUIDES = {"SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
+PATCH_URL = "https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255"
 REASONS = {
-    "TEMPLAR": "戦場の旗のLv15特化と挑発を両立。確定ガードが必要な相手には保護のシールドを使う。",
-    "CHANTER": "集中防御を取得していれば手動の左2に置き、未取得の場合だけ滅火を使う。2人とも集中防御があれば、スティグマ5枠とクイックスロット12枠、マクロをそろえられる。Lvは所持点に合わせる。",
-    "CLERIC": "大地の懲罰の持続延長と保護の光の支援を確保。ソロ火力だけを伸ばす配分は下の比較に掲載。",
-    "SORCERER": "今の5枠を維持して炎系を優先。氷結連携のために盤面を付け替える必要はない。詠唱中に倒れる場合は、氷河強打を同じ点数の鋼鉄のバリアに替える。",
+    "TEMPLAR": "審判のPvE威力が約30%上昇。懲罰は即時発動に変わった。破滅のシールド15を保ち、挑発15で再使用を5秒短縮。次は戦場の旗15で攻撃力への換算を強化する。",
+    "CHANTER": "岩撃砕・貫通砕・回転撃のPvE威力が約20%上昇。2人でスティグマ5枠とクイックスロット12枠、マクロを共通化。左2の集中防御はLv5で連続発動が1回増える。右4の滅火は敵をまとめた時に手動で使う。",
+    "CLERIC": "神聖な気はPvEで約60%、大地の裁きと断罪は約50%強化。大地の懲罰20で持続ダメージの間隔を半減し、持続を10秒延長。ユスティエルの権能5でHP10%のバリアを取る。",
+    "SORCERER": "炎の槍・炎爆発のPvE威力が約20%上昇。5枠を維持して炎系を優先。約250%強化された冬の束縛と冬の幻影は④⑤で30秒ごとに使う。詠唱中に倒れる時は氷河強打を鋼鉄のバリアに替える。",
 }
 
 
@@ -196,7 +198,7 @@ def scores(model, board, levels: dict, extra: dict | None = None) -> tuple[float
 
 
 def defensive(levels: dict, learned: set[str]) -> dict | None:
-    for old, new in (("高潔の甲冑", "保護のシールド"), ("氷河強打", "鋼鉄のバリア")):
+    for old, new in (("神の懲罰", "保護のシールド"), ("氷河強打", "鋼鉄のバリア")):
         if levels.get(old) and new in learned and not levels.get(new):
             swapped = levels.copy()
             swapped[new] = swapped.pop(old)
@@ -251,7 +253,17 @@ def compare(st: dict, model, selection: dict) -> str:
         row("推奨", index, summary(chosen)),
     ]
     if guard:
-        build_rows.append(row("防御重視", ratio(scores(model, st["S1"], guard), baseline), summary(guard)))
+        note = summary(guard)
+        if guard.get("保護のシールド", 0) >= 15:
+            note += "。中2から神の懲罰を外し、右2に保護のシールド。ガード成功時の審判の再発動は試算外。"
+        build_rows.append(row("防御重視", ratio(scores(model, st["S1"], guard), baseline), note))
+    if chosen.get("滅火") and "暴風の呪文" in learned and not chosen.get("暴風の呪文"):
+        burst = chosen.copy()
+        burst["暴風の呪文"] = burst.pop("滅火")
+        duration = 10 + burst["暴風の呪文"] * 0.5
+        note = (f'右4の滅火を暴風の呪文Lv{burst["暴風の呪文"]}に替え、攻撃前に手動で使用。'
+                f'効果中の{duration:g}秒間は自身の治癒増幅が0%。再使用45秒の仮定で毎回使った場合。')
+        build_rows.append(row("暴風で攻める", ratio(scores(model, st["S1"], burst), baseline), note))
     alt = selection["opt"]["stg"]
     if alt != chosen:
         build_rows.append(row("個人火力を優先", ratio(scores(model, st["S1"], alt), baseline), summary(alt)))
@@ -267,7 +279,7 @@ def compare(st: dict, model, selection: dict) -> str:
     header = '<thead><tr><th>構成</th><th>ボス</th><th>雑魚</th></tr></thead>'
     return f"""
     <details class="mix-compare"><summary>同じ装備で比較　対ボス {index[0]:.2f} ／ 雑魚 {index[1]:.2f}</summary>
-    <p>現在の盤面とスティグマを100とした火力指数。推奨と代替案は同じ推奨盤面・同じ所持点で試算。</p>
+    <p>現在の盤面とスティグマを100とした火力指数。全案ともシーズン2の推奨特化を使用。装備と所持点は同じで、特化や回しの変更だけによる上昇は表に出ません。</p>
     <div class="mix-table"><table>{header}<tbody>{''.join(build_rows)}</tbody></table></div>
     <p>次は推奨を100に置き直し、理解度Lv10・英雄上限の効果を1枠だけ加えた場合。別の種族や枠の数値は足し合わせない。</p>
     <div class="mix-table"><table>{header}<tbody>{pet_rows}</tbody></table></div>
@@ -290,17 +302,17 @@ def tactics(st: dict, picks) -> tuple[str, str]:
     if job == "SORCERER":
         return (
             f'{skill("炎の槍")} ／ {skill("冬の束縛")}。元素強化・集中の祈願を先に使い、'
-            '冬の束縛 → 遅延爆発 → 地獄の火炎。冬の5秒と遅延の4秒を重ね、炎の槍で再使用を短縮。'
-            '雑魚は火の障壁でまとめて削る。氷鎖・氷結・氷結爆発は通常のPvE回しに入れない。',
+            '冬の束縛 → 冬の幻影 → 遅延爆発 → 地獄の火炎。炎の槍で再使用を短縮し、火気の7秒以内にもう一度撃てる時だけ狙う。'
+            '氷鎖・氷結・氷結爆発は通常のPvE回しに入れない。',
             f'炎のローブ Lv{levels["炎のローブ"]} と強化の恩恵 Lv{levels["強化の恩恵"]} は元素強化中に強まる。'
             '大地のローブのクリティカルにはMP50%以上、強化の恩恵の増幅にはMP25%以上が必要。'
             '炎の槍⑤の加算量は命中した槍の本数に依存するため、火力指数には未算入。',
         )
     if job == "TEMPLAR":
         return (
-            f'高潔の甲冑で激昂 Lv{levels["激昂"]} と侮辱の咆哮 Lv{levels["侮辱の咆哮"]} を強化。'
-            'ボスは正面で挑発を維持し、旗の範囲で破滅のシールドと神の懲罰。雑魚は集めてから範囲攻撃。',
-            '指輪は懲罰・連続乱打を各Lv16へ。火力は20秒以内にガード、5秒以内に前方攻撃を重ねて激昂と侮辱の咆哮を維持できる前提。',
+            f'{skill("審判")}。シールド強打か破滅のシールドから5秒以内に開始。3秒以内の3連打で権能を得て、10秒間は正面から攻める。'
+            'ガードできる相手なら神の懲罰を保護のシールド15に替えると、ガード成功からも審判を起動できる。',
+            f'高潔の甲冑で激昂 Lv{levels["激昂"]} と侮辱の咆哮 Lv{levels["侮辱の咆哮"]} を強化。指輪で連続乱打・懲罰のLv16を狙う。',
         )
     if job == "CHANTER":
         step = ("Lv16で⑤が選べるようになり、④⑤の連打構成へ。"
@@ -311,19 +323,39 @@ def tactics(st: dict, picks) -> tuple[str, str]:
         guard = ""
         if "集中防御" in left2:
             guard = "大技に合わせて左2の集中防御でガード。"
-        elif "滅火" in left2:
-            guard = "左2の滅火はLv1なら装着のみ。Lv2以上は手動で使う。"
+        elif "暴風の呪文" in left2:
+            guard = "左2の暴風の呪文は回復に余裕がある時だけ使う。"
         return (
             f'{skill("岩撃砕")}。打撃砕・回転撃の後は2秒、マルクタンの怒りの後は3秒以内に岩撃砕。'
-            'ボスは疾風の権能を味方の攻めに合わせ、狩りは密集したところで回転撃。' + guard + step,
+            '疾風の権能は味方の攻めに合わせる。味方の戦闘速度上昇は10%。' + guard + step,
             ring_goal + '攻撃準備・風の約束を残す。不敗のマントラは保護の光と重複しない。'
             'あーぜまと組むときは高いLvが有効で、同Lvでは不敗を優先。',
         )
     return (
-        f'{skill("弱化の烙印")} ／ {skill("苦痛の連鎖")}。弱化で防御力、苦痛で耐性を下げ、大地の懲罰の効果中に断罪。'
-        '雑魚は継続ダメージを先に入れ、回復を差し込む。苦痛はLv16で④⑤を両立。',
-        '腕の戦闘速度を維持。神の恩恵・大地の恩恵は増幅の祈りで強まる。'
+        f'{skill("断罪")}。弱化の烙印から2秒以内、または苦痛の連鎖から3秒以内に使う。'
+        '再使用を待って起動技を使い分ける。緊急時は治癒の光か快癒の光輝で攻撃を中断できる。',
+        '断罪は連打できるならLv16で④⑤へ。単発なら④②で単体ダメージを優先。腕の戦闘速度を維持。'
         '不敗のマントラと保護の光は重複しないため、チャンター同伴時の増幅を二重に見積もらない。',
+    )
+
+
+def marchutan_hint(st: dict, model) -> str:
+    """現在開いているマスは保ち、専用結晶あたりのPvE上昇が最大の経路を示す。"""
+    key = st["C"]["k"]
+    pick = boardopt.best_add(model, model.B, st["S1"], float("inf"), boards=(7,))
+    if not pick:
+        return ""
+    _, board, path, cost, gain = pick
+    row, col = path[-1]
+    effect = escape(boardopt.eff(model.B[board][path[-1]]).replace(";", "・"))
+    route = ""
+    if len(path) > 1:
+        steps = " → ".join(f"{r}行{c}列" for r, c in path)
+        route = f"<br><small>開ける順　{steps}</small>"
+    return (
+        f'<p class="mix-board"><a href="#{key}-edit" data-show-board="7">マルクタン盤 ›</a>　'
+        f'使用中 {st["marchutan"]}個。次は追加{cost}個で<b>{row}行{col}列　{effect}</b>。'
+        f'推奨構成のPvE火力指数 +{gain * 100:.2f}%。{route}</p>'
     )
 
 
@@ -332,6 +364,11 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
     reason = REASONS[job]
+    if job == "CHANTER" and "集中防御" not in levels:
+        reason = "集中防御を取得するまでは左2に暴風の呪文。効果中は自身の治癒増幅が0%になるため、回復の必要がない時に使う。"
+    spare = selection["budget"] - selection["used"]
+    if spare:
+        reason += f" 残り{spare}点は次のLvに届くまで温存。"
     chips = "".join(
         f'<div>{skill_icon(job, n, "s") if skill_icon else ""}<span>{escape(n)} <b>{levels[n]}</b></span></div>'
         for n in order(levels)
@@ -357,7 +394,8 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     <div class="mix-heading"><h3>{escape(char["name"])}の組み合わせ</h3>
     <span>PvE兼用　{selection["used"]} / {selection["budget"]} 点</span></div>
     <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>
-    <p>{reason}</p>
+    <p class="season-note"><a href="{PATCH_URL}" target="_blank" rel="noopener noreferrer">シーズン2 ↗</a>　{reason}</p>
+{marchutan_hint(st, model)}
 {party}
 {'<div data-conditions></div>' if main else ''}
     <div class="mix-grid">

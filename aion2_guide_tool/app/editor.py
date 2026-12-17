@@ -15,23 +15,24 @@ def build_data():
         C = st['C']; cls = C['cls']; B = st['B']
         if cls not in boards:
             boards[cls] = {}
-            for b in range(1, 7):
+            for b in range(1, 8):
                 nodes = sorted(B[b].items())
                 boards[cls][b] = [[r, c, GL[n['grade']], COST[n['grade']],
                                    2 if n['type'] == 'Start' else 1 if (n['type'] == 'SkillLevel' or n['grade'] == 'Unique') else 0,
                                    eff(n)] for (r, c), n in nodes]
-        idx = {b: {(x[0], x[1]): i for i, x in enumerate(boards[cls][b])} for b in range(1, 7)}
+        idx = {b: {(x[0], x[1]): i for i, x in enumerate(boards[cls][b])} for b in range(1, 8)}
         # 同じ職の盤は同一であることを確認
-        for b in range(1, 7):
+        for b in range(1, 8):
             chk(all((r, c) in idx[b] and boards[cls][b][idx[b][(r, c)]][5] == eff(n) for (r, c), n in B[b].items()), f'{k} 盤{b} 職共通データと一致')
-        ix = lambda S: {b: sorted(idx[b][p] for p in S[b]) for b in range(1, 7)}
+        ix = lambda S: {b: sorted(idx[b][p] for p in S[b]) for b in range(1, 8)}
         plans = {'cur': ix(st['S0'])}
         if st['pnow']: plans['now'] = ix(st['S1'])
         plans['fut'] = ix(st['fut']['S'])
         dp = [s for s in st['eq']['skill']['skillList'] if s['category'] == 'Dp']
         stigs = [dict(n=s['name'], a=1 if s.get('acquired') else 0, sp=STIG.get(cls, {}).get(s['name'], [])) for s in dp]
         chars[k] = dict(name=C['name'], cls=cls, plans=plans,
-                        budget=dict(normal=C['declared']['normal'], asfel=C['declared']['asfel'], ariel=st['ariel'], stig=st['st0']),
+                        budget=dict(normal=C['declared']['normal'], asfel=C['declared']['asfel'], ariel=st['ariel'],
+                                    marchutan=st['marchutan'], stig=st['st0']),
                         stigs=stigs, stig_cur={s['name']: s['skillLevel'] for s in dp},
                         stig_plan={s['name']: C['stig_plan'].get(s['name'], s['skillLevel']) for s in dp})
     return dict(boards=boards, chars=chars, bn=BN, stigCost=[STIG_COST[i] for i in range(21)])
@@ -39,7 +40,7 @@ def build_data():
 def edit_section(k):
     C = STATE[k]['C']
     return (f'<section class="preset p-edit" id="{k}-edit"><header class="ph"><span class="pic">✎</span><div><small>{E(C["name"])}</small><h3>調整（−＋で増減・自動で記憶）</h3></div></header>'
-            f'<div class="ed" data-k="{k}"><p class="note">この端末のブラウザに保存します（スティグマ／通常盤／アリエル／アスフェルを別々に記憶）。上のおすすめ表は変わりません。</p></div></section>')
+            f'<div class="ed" data-k="{k}"><p class="note">この端末のブラウザに保存します（スティグマ／通常盤／アリエル／アスフェル／マルクタンを別々に記憶）。上のおすすめ表は変わりません。</p></div></section>')
 
 _orig_char_page = D.char_page
 def char_page(k):
@@ -83,7 +84,7 @@ JS = r'''
 (function(){
 const D=JSON.parse(document.getElementById('aion-data').textContent);
 const NUM='①②③④⑤',TH=[5,10,15,20,25];
-const GROUPS=[['normal','通常（ネザカン〜トリニエル）',[1,2,3,4]],['ariel','アリエル',[5]],['asfel','アスフェル',[6]]];
+const GROUPS=[['normal','通常（ネザカン〜トリニエル）',[1,2,3,4]],['ariel','アリエル',[5]],['asfel','アスフェル',[6]],['marchutan','マルクタン',[7]]];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function store(key,val){try{if(val===undefined){const v=localStorage.getItem(key);return v?JSON.parse(v):null}localStorage.setItem(key,JSON.stringify(val));return true}catch(e){return false}}
 function del(key){try{localStorage.removeItem(key)}catch(e){}}
@@ -101,7 +102,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     S.budget=S.budget||{};S.budget[g]=sv&&sv.budget!=null?sv.budget:C.budget[g];
     S.saved=S.saved||{};S.saved[g]=!!sv;
   }
-  ['stig','normal','ariel','asfel'].forEach(loadGroup);
+  ['stig','normal','ariel','asfel','marchutan'].forEach(loadGroup);
   function save(g){
     let ok;
     if(g==='stig')ok=store(KEY(g),{lv:S.stig,budget:S.stigBudget});
@@ -109,7 +110,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     if(g==='stig')S.stigSaved=ok;else S.saved[g]=ok;
     S.msg=ok?'':'この環境ではブラウザ保存が使えません（ページを閉じると消えます）';
   }
-  const grpOf=b=>b<=4?'normal':b===5?'ariel':'asfel';
+  const grpOf=b=>b<=4?'normal':b===5?'ariel':b===6?'asfel':'marchutan';
   const gBoards=g=>GROUPS.find(x=>x[0]===g)[2];
   // ---- 盤面の計算 ----
   const pos=(b,i)=>[BD[b][i][0],BD[b][i][1]];
@@ -182,7 +183,7 @@ document.querySelectorAll('.ed').forEach(root=>{
   }
   function render(){
     const y=window.scrollY;
-    root.innerHTML=`<p class="note">この端末のブラウザに保存します。スティグマ／通常盤／アリエル／アスフェルを別々に記憶し、「公式の現在に戻す」でそのグループだけ消えます。上のおすすめ表は変わりません。</p>${S.msg?`<p class="saved err">${esc(S.msg)}</p>`:''}${stigHTML()}${boardHTML()}`;
+    root.innerHTML=`<p class="note">この端末のブラウザに保存します。スティグマ／通常盤／アリエル／アスフェル／マルクタンを別々に記憶し、「公式の現在に戻す」でそのグループだけ消えます。上のおすすめ表は変わりません。</p>${S.msg?`<p class="saved err">${esc(S.msg)}</p>`:''}${stigHTML()}${boardHTML()}`;
     window.scrollTo(0,y);
   }
   root.addEventListener('click',e=>{
