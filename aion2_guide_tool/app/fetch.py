@@ -19,6 +19,7 @@ BOARDS = {
     'CLERIC': range(71, 78),
     'CHANTER': range(81, 88),
     'SORCERER': range(61, 68),
+    'RANGER': range(31, 38),
 }
 API = 'https://aion2.plaync.com/api/character/'
 TMP = '_new'

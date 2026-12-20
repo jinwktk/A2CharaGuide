@@ -17,22 +17,23 @@ CSS = (APP / "synergy.css").read_text(encoding="utf-8")
 
 # 2026-12-14 公式プロフィール再集計。列順はテンプラー5・チャンター6・クレリック6。
 # この17人は用途の異なる比較例。出現確率、全プレイヤーの採用率とは区別する。
-SAMPLES = {"TEMPLAR": (0, 5), "CHANTER": (1, 6), "CLERIC": (2, 6)}
+# レンジャーは同職の装備の集計が無いので人数は出さず、mobalytics の部位別おすすめを重点効果にする。
+SAMPLES = {"TEMPLAR": (0, 5), "CHANTER": (1, 6), "CLERIC": (2, 6), "RANGER": (3, 0)}
 GEAR = (
-    ("MainHand", "武器", "戦闘速度", (5, 6, 6)),
-    ("SubHand", "補助武器", "戦闘速度", (5, 6, 6)),
-    ("Gloves", "腕", "戦闘速度", (5, 6, 6)),
-    ("Ring1", "指輪A", ("懲罰", "岩撃砕", "断罪"), (3, 6, 3)),
-    ("Ring2", "指輪B", ("連続乱打", "岩撃砕", "神聖な気"), (4, 6, 3)),
-    ("Torso", "上半身", "ダメージ増幅", (5, 6, 5)),
-    ("Necklace", "首", "戦闘速度", (5, 5, 5)),
-    ("Shoulder", "肩", "クリティカル ダメージ増幅", (5, 6, 5)),
-    ("Pants", "下半身", "ダメージ耐性", (4, 3, 5)),
-    ("Earring1", "耳飾りA", ("激昂", "風の約束", "大地の恩恵"), (2, 5, 3)),
-    ("Earring2", "耳飾りB", ("激昂", "攻撃準備", "大地の恩恵"), (5, 4, 3)),
-    ("Helmet", "頭", ("受ける治癒量", "攻撃準備", "神の恩恵"), (4, 3, 3)),
-    ("Cape", "マント", "攻撃力増加", (3, 4, 3)),
-    ("Boots", "足", "移動速度", (5, 5, 6)),
+    ("MainHand", "武器", "戦闘速度", (5, 6, 6, 0)),
+    ("SubHand", "補助武器", "戦闘速度", (5, 6, 6, 0)),
+    ("Gloves", "腕", "戦闘速度", (5, 6, 6, 0)),
+    ("Ring1", "指輪A", ("懲罰", "岩撃砕", "断罪", "必中の矢"), (3, 6, 3, 0)),
+    ("Ring2", "指輪B", ("連続乱打", "岩撃砕", "神聖な気", "鋭穿の矢"), (4, 6, 3, 0)),
+    ("Torso", "上半身", "ダメージ増幅", (5, 6, 5, 0)),
+    ("Necklace", "首", "戦闘速度", (5, 5, 5, 0)),
+    ("Shoulder", "肩", "クリティカル ダメージ増幅", (5, 6, 5, 0)),
+    ("Pants", "下半身", "ダメージ耐性", (4, 3, 5, 0)),
+    ("Earring1", "耳飾りA", ("激昂", "風の約束", "大地の恩恵", "移動速度"), (2, 5, 3, 0)),
+    ("Earring2", "耳飾りB", ("激昂", "攻撃準備", "大地の恩恵", "移動速度"), (5, 4, 3, 0)),
+    ("Helmet", "頭", ("受ける治癒量", "攻撃準備", "神の恩恵", "攻撃力増加"), (4, 3, 3, 0)),
+    ("Cape", "マント", "攻撃力増加", (3, 4, 3, 0)),
+    ("Boots", "足", "移動速度", (5, 5, 6, 0)),
 )
 # 同職の指輪で確認した攻撃技。値は指輪A・Bそれぞれの装着人数。
 RINGS = {
@@ -43,18 +44,22 @@ RINGS = {
     "CLERIC": {"断罪": (3, 5), "神聖な気": (4, 3), "霹靂": (3, 4),
                "苦痛の連鎖": (1, 0), "弱化の烙印": (0, 1), "審判の雷": (3, 3),
                "大地の裁き": (2, 2), "稲妻乱射": (0, 1)},
+    # mobalytics の指輪おすすめ（必中の矢・狂風の矢・鋭穿の矢・速射）。人数の集計は無い。
+    "RANGER": {"必中の矢": (0, 0), "鋭穿の矢": (0, 0), "狂風の矢": (0, 0), "速射": (0, 0)},
 }
 KEEP = {
     "TEMPLAR": ("ガード", "激昂", "侮辱の咆哮", "鉄壁防御"),
     "CHANTER": ("攻撃準備", "風の約束", "岩撃砕"),
     "CLERIC": ("神の恩恵", "大地の恩恵", "治癒力強化"),
+    "RANGER": ("集中の眼", "ハンターの決意", "ハンターの魂", "クリティカル", "正確"),
 }
-GUIDES = {"SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
+GUIDES = {"RANGER": "ranger", "SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
 PATCH_URL = "https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255"
 REASONS = {
     "TEMPLAR": "審判のPvE威力が約30%上昇。懲罰は即時発動に変わった。破滅のシールド15を保ち、挑発15で再使用を5秒短縮。次は戦場の旗15で攻撃力への換算を強化する。",
     "CHANTER": "岩撃砕・貫通砕・回転撃のPvE威力が約20%上昇。2人でスティグマ5枠とクイックスロット12枠、マクロを共通化。左2の集中防御はLv5で連続発動が1回増える。右4の滅火は敵をまとめた時に手動で使う。",
     "CLERIC": "神聖な気はPvEで約60%、大地の裁きと断罪は約50%強化。大地の懲罰20で持続ダメージの間隔を半減し、持続を10秒延長。ユスティエルの権能5でHP10%のバリアを取る。",
+    "RANGER": "シーズン2でレンジャーに威力の変更はありません。上位16人と同じ5枠（バイゼルの権能・祝福のボウ・グリフォンの矢・爆発の矢・支援射撃）を使い、バイゼルの権能20を最優先。次にグリフォンの矢15で紅炎を強化する。",
     "SORCERER": "炎の槍・炎爆発のPvE威力が約20%上昇。5枠を維持して炎系を優先。約250%強化された冬の束縛と冬の幻影は④⑤で30秒ごとに使う。詠唱中に倒れる時は氷河強打を鋼鉄のバリアに替える。",
 }
 
@@ -126,7 +131,8 @@ def ring_advice(st: dict, model, rings: list[set[str] | None], picks) -> tuple[s
             symbols = "".join("①②③④⑤"[i - 1] for i in picks(gdata.P[job][name][0], lv + n))
             changes.append(f"Lv{lv + n} {symbols}（{gain:+.2f}%）")
         status = " ／ ".join(changes) or "付与済み・未確認の指輪は除外"
-        rows.append(f"<li><b>{name} Lv{lv}</b>　{count}/{total}個<br>{status}</li>")
+        seen = f"　{count}/{total}個" if total else ""
+        rows.append(f"<li><b>{name} Lv{lv}</b>{seen}<br>{status}</li>")
     detail = (
         '<h4>指輪で特化を開ける場合</h4><ul>' + "".join(rows) + '</ul>'
         '<p>同職の指輪で確認できた攻撃技から、推奨ビルドのボス・雑魚の平均上昇率を比較。'
@@ -144,10 +150,14 @@ def equipment(st: dict, model, picks) -> str:
     ids = {i["slotPosName"]: i["id"] for i in st["eq"]["equipment"]["equipmentList"]}
     rows = []
     equipped = {}
+    fixed = {}
     for slot, *_ in GEAR:
         try:
             path = APP / "items" / f'{char["k"]}_{slot}.json'
-            equipped[slot] = options(json.loads(path.read_text(encoding="utf-8")), ids.get(slot))
+            item = json.loads(path.read_text(encoding="utf-8"))
+            equipped[slot] = options(item, ids.get(slot))
+            # 調律の枠が無い装備（固定オプションだけ）は候補に出さない
+            fixed[slot] = isinstance(item, dict) and item.get("id") == ids.get(slot) and item.get("subStatCount") == 0
         except (OSError, ValueError):
             equipped[slot] = None
     rings = [equipped["Ring1"], equipped["Ring2"]]
@@ -163,7 +173,9 @@ def equipment(st: dict, model, picks) -> str:
             pos = 0 if slot == "Ring1" else 1
             goal = ring_goals[pos] or goal
             hits = RINGS[job][goal][pos]
-        if names is None:
+        if fixed.get(slot):
+            status, retained = "調律枠なし", "—"
+        elif names is None:
             status, retained = "未確認", "詳細を再取得"
             missing = True
         else:
@@ -171,8 +183,9 @@ def equipment(st: dict, model, picks) -> str:
             if goal not in names and not next_step:
                 next_step = f"{label}に{goal}"
             retained = "・".join(name for name in dict.fromkeys(keep) if name in names and name != goal) or "—"
+        people = f' <small>{hits}/{count}人</small>' if count else ''
         rows.append(
-            f'<tr><th scope="row">{label}</th><td>{goal} <small>{hits}/{count}人</small></td>'
+            f'<tr><th scope="row">{label}</th><td>{goal}{people}</td>'
             f'<td>{status}</td><td>{retained}</td></tr>'
         )
     summary = next_step or ("未確認の部位を更新" if missing else "14部位の重点効果を維持")
@@ -180,7 +193,8 @@ def equipment(st: dict, model, picks) -> str:
         f'<strong>{summary}</strong>{tip}<details><summary>14部位の候補と指輪の試算</summary>'
         '<div class="mix-table"><table><thead><tr><th>部位</th><th>重点効果・装着人数</th>'
         '<th>現在</th><th>残す候補</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table></div>'
-        f'<p>同職{count}人の公式装備（12月14日）。武器・補助武器・腕の戦闘速度は3職計17人全員が装着。'
+        + (f'<p>同職{count}人の公式装備（12月14日）。武器・補助武器・腕の戦闘速度は3職計17人全員が装着。' if count else
+           '<p>重点効果は mobalytics「Aion 2 Ranger PvE Build」（2026-11-07更新）の部位別おすすめ。同職の装着人数は集計していません。') +
         '現物の調律候補と残り枠を確認し、すぐ更新する装備への投資は控える。'
         '「—」の部位も、特化に必要なスキルLvや良い数値は維持。</p>'
         + details + '</details>'
@@ -308,6 +322,15 @@ def tactics(st: dict, picks) -> tuple[str, str]:
             '大地のローブのクリティカルにはMP50%以上、強化の恩恵の増幅にはMP25%以上が必要。'
             '炎の槍⑤の加算量は命中した槍の本数に依存するため、火力指数には未算入。',
         )
+    if job == "RANGER":
+        return (
+            f'{skill("必中の矢")} ／ {skill("標的の矢")}。標的の矢で精密（クリティカル+300）を付け、切らさずに必中の矢を3段まで溜めて放つ。'
+            '破裂の矢は精密中だけ使え、その後5秒（感応）に爆発の矢を重ねると威力が50%上がる。'
+            '狂風の矢は再使用ごとに使い、空きは狙撃 → 連射 → 螺旋の矢で埋める。',
+            f'集中の眼 Lv{levels["集中の眼"]} とハンターの決意 Lv{levels["ハンターの決意"]} はバイゼルの権能10・15で効果中1.5倍。'
+            '調律で出たらこの2つを優先して残す。祝福のボウ②（クリティカルに比例した攻撃力）と'
+            '狂風の矢④（対象が少ないほど強化）は増える量が公開されていないため、火力指数には未算入。',
+        )
     if job == "TEMPLAR":
         return (
             f'{skill("審判")}。シールド強打か破滅のシールドから5秒以内に開始。3秒以内の3連打で権能を得て、10秒間は正面から攻める。'
@@ -430,7 +453,7 @@ def home(states: dict) -> str:
     <span>ペット理解度<small data-pet-next="pve">にめいやのPvE目標を見る</small></span>{icon("next")}</a>
     <details id="pet-fourth" class="mix-compare">
     <summary class="tool"><span class="tool-symbol">{icon("chart")}</span>
-    <span>火力比較<small>特殊④の増幅と強打を5人で比較</small></span>{icon("down")}</summary>
+    <span>火力比較<small>特殊④の増幅と強打を6人で比較</small></span>{icon("down")}</summary>
     <div class="lab-body">
     <p>現装備と推奨ビルドに、通常4種の④と特殊④を同時に加えます。初期値は英雄上限の例です。手元の数値に替えて比較できます。</p>
     <div class="mix-lab">
@@ -441,7 +464,7 @@ def home(states: dict) -> str:
     </div>
     <div class="mix-table"><table><thead><tr><th>キャラ</th><th>増幅</th><th>強打</th><th>推奨</th></tr></thead>
     <tbody>{rows}</tbody>
-    <tfoot><tr data-fourth-avg><th scope="row">5人平均</th><td>—</td><td>—</td><td>—</td></tr></tfoot>
+    <tfoot><tr data-fourth-avg><th scope="row">6人平均</th><td>—</td><td>—</td><td>—</td></tr></tfoot>
     </table></div>
     <p data-fourth-note role="status"></p>
     <button type="button" class="btn" data-fourth-reset>上限の例に戻す</button>

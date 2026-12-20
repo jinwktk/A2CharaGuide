@@ -6,7 +6,9 @@ RAW = json.load(open('skills_lv2.json', encoding='utf-8'))
 RAW.update(json.load(open('skills_lv2_sorc.json', encoding='utf-8')))   # ソーサラー（2026-12-12 取得）
 PRAW = json.load(open('skills_lv.json', encoding='utf-8'))   # パッシブ（前回取得分）
 PRAW.update({k: v for k, v in json.load(open('skills_lv_sorc.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
-CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER'}
+RAW.update(json.load(open('skills_lv2_ranger.json', encoding='utf-8')))   # レンジャー（2026-12-20 取得）
+PRAW.update({k: v for k, v in json.load(open('skills_lv_ranger.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
+CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER', '14': 'RANGER'}
 TH = (5, 10, 15, 20)
 ASSUME = dict(chain=0.5, extra=0.2, debuff_up=0.8, cdnone=1.5, proc_up=0.8)  # 貫通砕だけは別（1.5倍）  # 数値が公開されていない効果の仮定
 # 苦痛の連鎖は10秒間／再使用20秒。②の延長は持続ダメージのみとする。
@@ -20,15 +22,17 @@ def series(rows, rx, grp=1, n=None):
     return out
 def pad(v, n=26): return (v + [v[-1]] * n)[:n]
 CHAIN = {'猛烈な一撃': ['会心の一撃', '必死の一撃'], '連続乱打': ['戒めの一撃'], '撃破砕': ['共鳴砕', '霹靂砕'], '百裂撃': ['破裂撃'],
-         '大地の裁き': ['雷電', '放電'], '審判の雷': ['天罰'], '炎の矢': ['炸裂', '烈火'], '氷鎖': ['冷気波動']}
+         '大地の裁き': ['雷電', '放電'], '審判の雷': ['天罰'], '炎の矢': ['炸裂', '烈火'], '氷鎖': ['冷気波動'],
+         '狙撃': ['連射', '螺旋の矢']}
 BYNAME = {(CLS[i[:2]], s['n']): (i, s) for i, s in RAW.items()}
 TICKS = {'神聖な気': 5}
 # ヒット数（gaming.tools の説明データ [[damage:min:固定:%:ヒット数]]。表示値は1ヒット分で、questlog の合計値＝表示値×ヒット数と一致）
-HITS = {'連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射': 4, '撃破砕': 2, '共鳴砕': 5, '百裂撃': 2, '破裂撃': 2, '波動撃': 2, '滅火': 3, '疾風乱舞': 4}
+HITS = {'支援射撃': 4, '連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射': 4, '撃破砕': 2, '共鳴砕': 5, '百裂撃': 2, '破裂撃': 2, '波動撃': 2, '滅火': 3, '疾風乱舞': 4}
 # 持続ダメージ（questlog のスキルデータ: 命中時の値に対する比。合計値として扱う）
 DOT = {'苦痛の連鎖': 1.25, '弱化の烙印': 1.25, '大地の懲罰': 1.0, '破滅の声': 2.6,
-       '冷気暴風': 1.0, '火の障壁': 1.0}   # ソーサラーの凍傷・残火は値が「?」のため、大地の懲罰と同じ1倍と仮定
-TCOST = {'霹靂': 2.0, '地獄の火炎': 2.0, '弱化の烙印': 1 / 1.3}  # 懲罰は即時化。弱化はモーションが30%高速化
+       '冷気暴風': 1.0, '火の障壁': 1.0,   # ソーサラーの凍傷・残火は値が「?」のため、大地の懲罰と同じ1倍と仮定
+       'グリフォンの矢': 1.0, '鋭穿の矢': 0.5}   # レンジャーの紅炎（10秒）・出血（6秒）も値が「?」。紅炎は1倍、短い出血は半分と仮定
+TCOST = {'霹靂': 2.0, '地獄の火炎': 2.0, '必中の矢': 2.0, '弱化の烙印': 1 / 1.3}  # 懲罰は即時化。弱化はモーションが30%高速化
 FLAG_DEFATK = 0.015             # 戦場の旗: 防御力の1.5%が攻撃力に（プレイヤー計測・確度低。Lv15の特化で×1.2）
 
 # 2026-12-16 日本語版「クラスの変更事項」。保存済みのシーズン1の威力に一度だけ適用する。
@@ -44,6 +48,15 @@ PVE_DAMAGE = {
 PVP_DAMAGE = {'審判': 1.10, '冬の束縛': 1.05, '氷結爆発': 1.15, '強化の恩恵': 1.50}
 COOLDOWNS = {'シールド強打': 7, '審判': 7, '庇護の一撃': 45, '破滅のシールド': 45, '冬の束縛': 45}
 FIXED_SUMMON = {'極寒の風', '冷気暴風', '火の障壁'}
+# レンジャー: 技を使うと付く自分の状態（精密・狂風・感応）を、効果時間÷再使用時間の割合で常時の効果として扱う。
+# 精密（標的の矢 10秒／再使用10秒）は掛け直しの遅れを見て8割、狂風（狂風の矢 10秒／20秒）は5割、感応（破裂の矢 5秒／15秒）は1/3。
+SKILL_ST = {
+    '標的の矢': {'crit': 300 * ASSUME['debuff_up'], 'amp': 5 * ASSUME['debuff_up']},
+    '狂風の矢': {'speed': 3.5, 'pveAmp': 3.5, 'pvpAmp': 1.75},
+    '破裂の矢': {'amp': 20 * 5 / 15},
+}
+# 条件つきの威力: 必中の矢は精密中+35%（精密を8割維持）、爆発の矢は感応中+50%（破裂の矢の直後に合わせて8割）。
+COND_MUL = {'必中の矢': 1 + 0.35 * ASSUME['debuff_up'], '爆発の矢': 1 + 0.5 * ASSUME['debuff_up']}
 WATER = {'氷鎖', '氷結', '氷結爆発', '冬の束縛', '極寒の風', '冷気暴風', '氷河強打', '冷気召喚'}
 
 
@@ -108,6 +121,17 @@ def spec_effect(skill, text):
     if t == '火属性増幅+5%(10s)': e['st'] = {'amp': 5}             # 烈火のたびに10s。連打でほぼ常時
     if t == '3s後に遅延ダメ': e['ex'] = ASSUME['extra']
     if t == '火属性の持続ダメ(10s)': e['ex'] = ASSUME['extra']
+    # レンジャー
+    if skill == '標的の矢':
+        if t == '精密+5s': e['st'] = {'crit': 300 * (1 - ASSUME['debuff_up']), 'amp': 5 * (1 - ASSUME['debuff_up'])}   # 15秒／再使用10秒で切れ目なし
+        if t == '精密中 完璧+10%': e['st'] = {'perfect': 10 * ASSUME['debuff_up']}
+        if t == '連続発動+1回': e['mul'] = 2.0
+    if skill == '狂風の矢':
+        if t == '狂風+5s': e['st'] = {'speed': 1.75, 'pveAmp': 1.75, 'pvpAmp': 0.875}     # 15秒／20秒
+        if t == 'CD-10s': e['st'] = {'speed': 3.15, 'pveAmp': 3.15, 'pvpAmp': 1.575}      # 10秒／10秒を掛け直しの遅れ込みで95%
+    if skill == '破裂の矢' and t == '感応+2s': e['st'] = {'amp': 20 * 2 / 15}
+    if t == '[鋭穿の矢]+1回': e['mul'] = 2.0
+    if t == '出血+2s': e['dotm'] = 8 / 6
     return e
 
 # ---- スティグマ: 個別の定義（火力に関わるものだけ）。st=効果中のステータス、spec=Lv5/10/15/20 の特化 ----
@@ -140,6 +164,19 @@ STIG_DEF = {
   '氷河強打': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), dict(cda=-30), {}, {}]),
   '神聖爆発': dict(dmg=1, spec=[{}, {}, {}, {}]), 'ルミエルの空間': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, {}, dict(cda=-30)]),
   '魂凍結': dict(dmg=1, spec=[{}, {}, {}, {}]), '強襲爆撃': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}])},
+ 'RANGER': {
+  'バイゼルの権能': dict(dur=r'^([\d.]+)s間', st=[('atkPct', r'攻撃力が([\d.]+)%')],
+                 spec=[dict(st=sst(perfect=10)), dict(pmul={'集中の眼': 1.5}), dict(pmul={'ハンターの決意': 1.5}), {}]),
+  '祝福のボウ': dict(dur=r'^([\d.]+)s間', st=[('crit', r'クリティカルを([\d.]+)')],
+              spec=[dict(st=sst(multi=50)), {}, dict(st=sst(critAmp=20)), dict(st=sst(hard=7))]),
+  'グリフォンの矢': dict(dmg=1, spec=[{}, dict(dotm=2.0), dict(mul=1 + ASSUME['extra']), dict(dotm=2.0)]),
+  # 感応中の再使用50%減は、破裂の矢に合わせて8割で起きるとして 25秒→15秒 相当
+  '爆発の矢': dict(dmg=1, spec=[dict(cda=-20), dict(mul=(1 + 1.0 * ASSUME['debuff_up']) / (1 + 0.5 * ASSUME['debuff_up'])), dict(crit=1), dict(cda=-10)]),
+  # 球体は攻撃の的中ごとに25%（0.5秒に1回まで）。15秒で4回当たる見込み。発動率+25%と持続+15秒はそれぞれ2倍
+  '支援射撃': dict(dmg=1, spec=[dict(mul=2.0), dict(mul=2.0), dict(cda=-30), dict(crit=1)]),
+  '矢嵐': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, {}, {}]), '奇襲蹴り': dict(dmg=1, spec=[{}, {}, {}, {}]),
+  '幻影の矢': dict(dmg=1, spec=[{}, {}, {}, dict(mul=2.0)]), '封印の矢': dict(dmg=1, spec=[{}, {}, {}, {}]),
+  '結縛の罠': dict(dmg=1, spec=[{}, {}, {}, dict(cda=-30)]), '強襲強打': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}])},
  'CLERIC': {
   '大地の懲罰': dict(dmg=1, spec=[dict(dotm=2.0), dict(st=sst(hard=10), up=10), dict(st=sst(atkPct=10), up=10), dict(upadd=10, dotm=2.0)]),
   '増幅の祈り': dict(dur=r'^([\d.]+)s間', st=[('atkPct', r'攻撃力が([\d.]+)%')],
@@ -156,7 +193,11 @@ PAS_RX = [(r'PvEダメージ増幅が([\d.]+)%', 'pveAmp'), (r'PvPダメージ�
           (r'対象のPvEダメージ耐性を([\d.]+)%', 'pveAmp'), (r'PvPダメージ耐性を([\d.]+)%減少', 'pvpAmp')]
 PROC = {'断罪の加護': 0.5 * ASSUME['proc_up'], '神の恩恵': 1.0 * ASSUME['proc_up'], '風の約束': 'crit',
         # ソーサラー（再発動1s・確率。火の印は火属性の的中ごと20%、冷気召喚は鈍化中の対象に50%、生気蒸発はHPが51%超の間）
-        '火の印': 0.2 * ASSUME['proc_up'], '冷気召喚': 0.5 * 0.5 * ASSUME['proc_up'], '強化の恩恵': 0.5 * ASSUME['proc_up'], '生気蒸発': 0.5 * ASSUME['proc_up']}
+        '火の印': 0.2 * ASSUME['proc_up'], '冷気召喚': 0.5 * 0.5 * ASSUME['proc_up'], '強化の恩恵': 0.5 * ASSUME['proc_up'], '生気蒸発': 0.5 * ASSUME['proc_up'],
+        # レンジャー（再発動1s）。集中砲火は持続ダメージ中の対象に50%（紅炎・出血をおよそ8割維持）、近接射撃は的中ごと25%、
+        # 束縛の眼は鈍化・束縛中の対象だけ（捕縛の矢の3秒／15秒）、ハンターの魂はクリティカル時50%
+        '集中砲火': 0.5 * 0.8 * ASSUME['proc_up'], '近接射撃': 0.25 * ASSUME['proc_up'],
+        '束縛の眼': 0.5 * 0.2 * ASSUME['proc_up'], 'ハンターの魂': 'crit'}
 
 # 自分にかけるバフの技: dur=効果時間の正規表現、st=(ステータス, 値, そのLvから), cd16=Lv16の特化⑤で再使用短縮
 SELFBUFF = {'SORCERER': {'集中の祈願': dict(dur=r'^([\d.]+)s間', cd=60, cd16=0,
@@ -185,6 +226,10 @@ def build(gd):
                      ch=[], sp=[], dot=DOT.get(name, 0), tc=TCOST.get(name, 1))
             if name == '苦痛の連鎖':
                 a['st'] = {'pveAmp': 5 * PAIN_UP, 'pvpAmp': 2.5 * PAIN_UP}
+            if name in SKILL_ST:
+                a['st'] = dict(SKILL_ST[name])
+            if name in COND_MUL:
+                a['F'] = [x * COND_MUL[name] for x in a['F']]; a['c'] = [x * COND_MUL[name] for x in a['c']]
             for cn in CHAIN.get(name, []):
                 cr_ = BYNAME[(cls, cn)][1]['rows']; hc = HITS.get(cn, 1)
                 a['ch'].append(season_values(cn, dict(F=pad([x * hc for x in series(cr_, DMG, 1)]),
@@ -230,6 +275,7 @@ def build(gd):
             g = dict(cd=float(cdm.group(1)), spec=d['spec'], tog=d.get('tog', 0), pet=d.get('pet', 0), dmg=d.get('dmg', 0), stc=d.get('stc', {}), up=d.get('up', 0),
                      dot=DOT.get(name, 0), defatk=d.get('defatk', 0))
             hs_ = HITS.get(name, 1)
+            hs_ *= COND_MUL.get(name, 1)
             if d.get('dmg') or d.get('pet'): g['F'] = pad([x * hs_ for x in series(rows, DMG, 1)], 25); g['c'] = pad([x * hs_ for x in series(rows, DMG, 2)], 25)
             if d.get('dur'): g['dur'] = pad(series(rows, d['dur']), 25)
             g['st'] = {key: pad(series(rows, rx), 25) for key, rx in d.get('st', [])}
@@ -260,6 +306,9 @@ def build(gd):
             gate['審判'] = {'シールド強打': 5, '破滅のシールド': 5}
         elif cls == 'CLERIC':
             gate['断罪'] = {'弱化の烙印': 2, '苦痛の連鎖': 3}
+        elif cls == 'RANGER':
+            # 破裂の矢・制圧の矢は精密状態（標的の矢から10秒）の間だけ使える
+            gate.update({n: {'標的の矢': 10} for n in ('破裂の矢', '制圧の矢') if n in act})
         FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, gate=gate, gate_lv1=0, unmapped=unmapped)
     return FX
 
