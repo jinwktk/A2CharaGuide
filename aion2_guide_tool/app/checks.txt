@@ -133,6 +133,33 @@ OK nimeiya 盤4 将来案の接続
 OK nimeiya 盤5 将来案の接続
 OK nimeiya 盤6 将来案の接続
 OK nimeiya 盤7 将来案の接続
+OK nimeia スキル結晶 現在使用383 = 申告383
+OK nimeia スキル結晶 推奨後383 ≤ 383
+OK nimeia スティグマ現在 バイゼルの権能 Lv15
+OK nimeia スティグマ現在 祝福のボウ Lv10
+OK nimeia スティグマ現在 グリフォンの矢 Lv10
+OK nimeia スティグマ現在 爆発の矢 Lv20
+OK nimeia スティグマ現在 支援射撃 Lv9
+OK nimeia スティグマ 推奨153 ≤ 所持153
+OK nimeia 通常結晶 現在414 = 申告414
+OK nimeia 通常結晶 現予算案414 = 現在414
+OK nimeia アスフェル 36 = 36
+OK nimeia アリエル 68 = 68
+OK nimeia マルクタン 0 = 0
+OK nimeia 盤1 現予算案の接続
+OK nimeia 盤2 現予算案の接続
+OK nimeia 盤3 現予算案の接続
+OK nimeia 盤4 現予算案の接続
+OK nimeia 盤5 現予算案の接続
+OK nimeia 盤6 現予算案の接続
+OK nimeia 盤7 現予算案の接続
+OK nimeia 盤1 将来案の接続
+OK nimeia 盤2 将来案の接続
+OK nimeia 盤3 将来案の接続
+OK nimeia 盤4 将来案の接続
+OK nimeia 盤5 将来案の接続
+OK nimeia 盤6 将来案の接続
+OK nimeia 盤7 将来案の接続
 OK nyr 追加1 盤2 r3c3 隣接
 OK nyr 追加2 盤2 r12c13 隣接
 OK nyr 追加3 盤2 r13c13 隣接
@@ -190,6 +217,24 @@ OK nimeiya 追加6 盤2 r13c12 隣接
 OK nimeiya 追加7 盤2 r13c13 隣接
 OK nimeiya 追加8 盤3 r4c13 隣接
 OK nimeiya 追加9 盤3 r3c13 隣接
+OK nimeia 追加1 盤1 r3c12 隣接
+OK nimeia 盤3 r4c13を外した後の接続
+OK nimeia 追加1 盤2 r7c10 隣接
+OK nimeia 追加2 盤2 r11c4 隣接
+OK nimeia 追加3 盤4 r7c12 隣接
+OK nimeia 追加4 盤2 r3c4 隣接
+OK nimeia 追加5 盤2 r6c3 隣接
+OK nimeia 追加6 盤2 r6c11 隣接
+OK nimeia 追加7 盤3 r4c6 隣接
+OK nimeia 追加8 盤3 r5c8 隣接
+OK nimeia 追加9 盤3 r6c7 隣接
+OK nimeia 追加10 盤3 r9c7 隣接
+OK nimeia 追加11 盤3 r13c9 隣接
+OK nimeia 追加12 盤3 r13c12 隣接
+OK nimeia 追加13 盤4 r3c11 隣接
+OK nimeia 追加14 盤4 r7c3 隣接
+OK nimeia 追加15 盤4 r7c11 隣接
+OK nimeia 追加16 盤4 r10c3 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -227,11 +272,19 @@ OK nimeiya 盤4 職共通データと一致
 OK nimeiya 盤5 職共通データと一致
 OK nimeiya 盤6 職共通データと一致
 OK nimeiya 盤7 職共通データと一致
+OK nimeia 盤1 職共通データと一致
+OK nimeia 盤2 職共通データと一致
+OK nimeia 盤3 職共通データと一致
+OK nimeia 盤4 職共通データと一致
+OK nimeia 盤5 職共通データと一致
+OK nimeia 盤6 職共通データと一致
+OK nimeia 盤7 職共通データと一致
 OK nyr 盤面ステータスの集計一致（10種）
 OK nime 盤面ステータスの集計一致（10種）
 OK azema 盤面ステータスの集計一致（10種）
 OK nimeya 盤面ステータスの集計一致（10種）
 OK nimeiya 盤面ステータスの集計一致（15種）
+OK nimeia 盤面ステータスの集計一致（15種）
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
@@ -292,7 +345,19 @@ OK nimeiya pvp 配置表に 鋼鉄のバリア
 OK nimeiya pvp 配置表に 氷雪の甲冑
 OK nimeiya pvp 配置表に 冬眠
 OK nimeiya pvp 配置は12枠
-OK 盤面の凡例に 白1・緑2・青3・橙4（5件）
+OK nimeia boss 配置表に 爆発の矢
+OK nimeia boss 配置表に バイゼルの権能
+OK nimeia boss 配置表に 祝福のボウ
+OK nimeia boss 配置表に グリフォンの矢
+OK nimeia boss 配置表に 支援射撃
+OK nimeia boss 配置は12枠
+OK nimeia pvp 配置表に バイゼルの権能
+OK nimeia pvp 配置表に 祝福のボウ
+OK nimeia pvp 配置表に グリフォンの矢
+OK nimeia pvp 配置表に 爆発の矢
+OK nimeia pvp 配置表に 支援射撃
+OK nimeia pvp 配置は12枠
+OK 盤面の凡例に 白1・緑2・青3・橙4（6件）
 OK 旧凡例の残りなし
 OK 凡例の置換: 中央の紋章＝開始
 OK 凡例の置換: vg>取得済み（琥珀枠）
@@ -318,7 +383,10 @@ OK nimeya 雑魚狩りの単独プリセットは無し
 OK nimeiya boss スキルカード
 OK nimeiya pvp スキルカード
 OK nimeiya 雑魚狩りの単独プリセットは無し
-OK キャラ詳細 5件
+OK nimeia boss スキルカード
+OK nimeia pvp スキルカード
+OK nimeia 雑魚狩りの単独プリセットは無し
+OK キャラ詳細 6件
 OK スキルアイコンはすべて画像
 OK にめーや将来案の追加 20（20以内）
 OK 表層PvPの注記を差し替え
@@ -327,6 +395,7 @@ OK nime 表層PvPの装着はすべて取得済み
 OK azema 表層PvPの装着はすべて取得済み
 OK nimeya 表層PvPの装着はすべて取得済み
 OK nimeiya 表層PvPの装着はすべて取得済み
+OK nimeia 表層PvPの装着はすべて取得済み
 OK 共通の資料の更新: Nyrneia（申告86点）とあーぜ…
 OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: にめ95点・にめーや75点は表示Lv…
@@ -341,8 +410,8 @@ OK 共通の資料の更新: 攻略の傾向: Inven…
 OK 公式データの取得日時を 2026-12-17 00:37 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（146件）
-OK ページ内リンク 122件（欠け []）
+OK id重複なし（163件）
+OK ページ内リンク 138件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク
@@ -355,4 +424,6 @@ OK nimeya 組み合わせ欄へのリンク
 OK nimeya 所持点内で5枠を装着
 OK nimeiya 組み合わせ欄へのリンク
 OK nimeiya 所持点内で5枠を装着
+OK nimeia 組み合わせ欄へのリンク
+OK nimeia 所持点内で5枠を装着
 OK 書き出し後に古い文言が残っていない

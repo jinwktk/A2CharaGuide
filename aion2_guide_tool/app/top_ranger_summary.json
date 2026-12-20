@@ -1,0 +1,1080 @@
+{
+ "source": "MetaBot Yustiel(Asia) 戦闘力上位100のうちレンジャー全員 → 公式キャラクター情報室API",
+ "fetched": "2026-12-20 14:29",
+ "players": 16,
+ "combatPower": {
+  "min": 281552,
+  "median": 305451,
+  "max": 395748
+ },
+ "stigmaNote": "used = スティグマLvが1以上（5枠に装着して育てているもの）。levels は used の人のLv分布。acquired = 公式APIの acquired、equipFlag = 公式APIの equip（装着枠とは一致しない）",
+ "stigmaUsedPerPlayer": [
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  6
+ ],
+ "stigmaPointsPerPlayer": [
+  70,
+  104,
+  268,
+  300,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  375,
+  376
+ ],
+ "stigmaPointsNote": "Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点として計算（Lv20=75点）",
+ "stigma": [
+  {
+   "name": "バイゼルの権能",
+   "used": 16,
+   "levels": {
+    "15": 2,
+    "20": 14
+   },
+   "avgLvUsed": 19.38,
+   "acquired": 16,
+   "equipFlag": 16
+  },
+  {
+   "name": "祝福のボウ",
+   "used": 16,
+   "levels": {
+    "10": 2,
+    "20": 14
+   },
+   "avgLvUsed": 18.75,
+   "acquired": 16,
+   "equipFlag": 16
+  },
+  {
+   "name": "グリフォンの矢",
+   "used": 14,
+   "levels": {
+    "5": 1,
+    "15": 1,
+    "20": 12
+   },
+   "avgLvUsed": 18.57,
+   "acquired": 15,
+   "equipFlag": 16
+  },
+  {
+   "name": "支援射撃",
+   "used": 13,
+   "levels": {
+    "11": 1,
+    "20": 12
+   },
+   "avgLvUsed": 19.31,
+   "acquired": 14,
+   "equipFlag": 15
+  },
+  {
+   "name": "爆発の矢",
+   "used": 13,
+   "levels": {
+    "10": 1,
+    "20": 12
+   },
+   "avgLvUsed": 19.23,
+   "acquired": 15,
+   "equipFlag": 16
+  },
+  {
+   "name": "奇襲蹴り",
+   "used": 1,
+   "levels": {
+    "20": 1
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 3,
+   "equipFlag": 10
+  },
+  {
+   "name": "封印の矢",
+   "used": 1,
+   "levels": {
+    "20": 1
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 2,
+   "equipFlag": 4
+  },
+  {
+   "name": "大自然の息吹",
+   "used": 1,
+   "levels": {
+    "20": 1
+   },
+   "avgLvUsed": 20.0,
+   "acquired": 11,
+   "equipFlag": 9
+  },
+  {
+   "name": "隠れ身",
+   "used": 1,
+   "levels": {
+    "16": 1
+   },
+   "avgLvUsed": 16.0,
+   "acquired": 4,
+   "equipFlag": 9
+  },
+  {
+   "name": "矢嵐",
+   "used": 1,
+   "levels": {
+    "1": 1
+   },
+   "avgLvUsed": 1.0,
+   "acquired": 14,
+   "equipFlag": 2
+  },
+  {
+   "name": "結縛の罠",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 2,
+   "equipFlag": 0
+  },
+  {
+   "name": "幻影の矢",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 3,
+   "equipFlag": 1
+  },
+  {
+   "name": "強襲強打",
+   "used": 0,
+   "levels": {},
+   "avgLvUsed": 0,
+   "acquired": 5,
+   "equipFlag": 0
+  }
+ ],
+ "passiveNote": "avgLv は公式の skillLevel（表示Lv）の平均",
+ "passive": [
+  {
+   "name": "集中の眼",
+   "avgLv": 24.06,
+   "min": 18,
+   "max": 28
+  },
+  {
+   "name": "ハンターの決意",
+   "avgLv": 22.19,
+   "min": 18,
+   "max": 29
+  },
+  {
+   "name": "ハンターの魂",
+   "avgLv": 16.62,
+   "min": 13,
+   "max": 21
+  },
+  {
+   "name": "近接射撃",
+   "avgLv": 14.94,
+   "min": 5,
+   "max": 18
+  },
+  {
+   "name": "集中砲火",
+   "avgLv": 14.62,
+   "min": 7,
+   "max": 18
+  },
+  {
+   "name": "束縛の眼",
+   "avgLv": 14.44,
+   "min": 5,
+   "max": 19
+  },
+  {
+   "name": "警戒の目",
+   "avgLv": 13.94,
+   "min": 8,
+   "max": 17
+  },
+  {
+   "name": "風の活力",
+   "avgLv": 12.81,
+   "min": 4,
+   "max": 16
+  },
+  {
+   "name": "蘇生の契約",
+   "avgLv": 10.94,
+   "min": 5,
+   "max": 17
+  },
+  {
+   "name": "抵抗の決意",
+   "avgLv": 9.69,
+   "min": 3,
+   "max": 17
+  }
+ ],
+ "active": [
+  {
+   "name": "必中の矢",
+   "avgLv": 20.75,
+   "min": 18,
+   "max": 23
+  },
+  {
+   "name": "鋭穿の矢",
+   "avgLv": 19.38,
+   "min": 16,
+   "max": 23
+  },
+  {
+   "name": "狂風の矢",
+   "avgLv": 19.38,
+   "min": 15,
+   "max": 22
+  },
+  {
+   "name": "破裂の矢",
+   "avgLv": 18.62,
+   "min": 15,
+   "max": 23
+  },
+  {
+   "name": "狙撃",
+   "avgLv": 18.0,
+   "min": 16,
+   "max": 22
+  },
+  {
+   "name": "速射",
+   "avgLv": 18.0,
+   "min": 15,
+   "max": 22
+  },
+  {
+   "name": "標的の矢",
+   "avgLv": 14.38,
+   "min": 12,
+   "max": 18
+  },
+  {
+   "name": "矢乱射",
+   "avgLv": 13.25,
+   "min": 2,
+   "max": 20
+  },
+  {
+   "name": "捕縛の矢",
+   "avgLv": 12.75,
+   "min": 2,
+   "max": 17
+  },
+  {
+   "name": "衝撃解除",
+   "avgLv": 10.31,
+   "min": 2,
+   "max": 17
+  },
+  {
+   "name": "爆発の罠",
+   "avgLv": 7.62,
+   "min": 1,
+   "max": 16
+  },
+  {
+   "name": "制圧の矢",
+   "avgLv": 6.44,
+   "min": 1,
+   "max": 13
+  }
+ ],
+ "boardsNote": "effects: 効果名ごとに、マスの数（nodes）、1マス以上開けている人数（players）、開けているマス数の平均（avgOpen）",
+ "boards": [
+  {
+   "board": "ネザカン",
+   "nodes": 89,
+   "avgOpenNodes": 64.38,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 9.38
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 9.19
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 7.62
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 6.31
+    },
+    {
+     "effect": "防御力",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 5.44
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 4.88
+    },
+    {
+     "effect": "戦闘速度",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "再使用時間減少",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の眼",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの決意",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 鋭穿の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 速射",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狙撃",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狂風の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 必中の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 破裂の矢",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中砲火",
+     "nodes": 2,
+     "players": 14,
+     "avgOpen": 1.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 矢乱射",
+     "nodes": 1,
+     "players": 14,
+     "avgOpen": 0.88
+    },
+    {
+     "effect": "スキル レベル上昇 - 警戒の目",
+     "nodes": 2,
+     "players": 13,
+     "avgOpen": 1.44
+    },
+    {
+     "effect": "スキル レベル上昇 - 風の活力",
+     "nodes": 2,
+     "players": 11,
+     "avgOpen": 1.25
+    },
+    {
+     "effect": "スキル レベル上昇 - 捕縛の矢",
+     "nodes": 1,
+     "players": 11,
+     "avgOpen": 0.69
+    },
+    {
+     "effect": "スキル レベル上昇 - 標的の矢",
+     "nodes": 1,
+     "players": 10,
+     "avgOpen": 0.62
+    },
+    {
+     "effect": "スキル レベル上昇 - 爆発の罠",
+     "nodes": 1,
+     "players": 9,
+     "avgOpen": 0.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 制圧の矢",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.31
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.31
+    }
+   ]
+  },
+  {
+   "board": "ジケル",
+   "nodes": 89,
+   "avgOpenNodes": 62.31,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 9.88
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 8.44
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 9,
+     "players": 16,
+     "avgOpen": 6.88
+    },
+    {
+     "effect": "防御力",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 6.81
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 5.31
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 4.12
+    },
+    {
+     "effect": "ダメージ増幅",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "ダメージ耐性",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 1.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 束縛の眼",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 1.94
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの魂",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 1.88
+    },
+    {
+     "effect": "スキル レベル上昇 - 必中の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狙撃",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 速射",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 破裂の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狂風の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 鋭穿の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 近接射撃",
+     "nodes": 2,
+     "players": 15,
+     "avgOpen": 1.75
+    },
+    {
+     "effect": "スキル レベル上昇 - 矢乱射",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 捕縛の矢",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 標的の矢",
+     "nodes": 1,
+     "players": 12,
+     "avgOpen": 0.75
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 2,
+     "players": 10,
+     "avgOpen": 1.06
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の決意",
+     "nodes": 2,
+     "players": 10,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 8,
+     "avgOpen": 0.5
+    },
+    {
+     "effect": "スキル レベル上昇 - 爆発の罠",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.38
+    },
+    {
+     "effect": "スキル レベル上昇 - 制圧の矢",
+     "nodes": 1,
+     "players": 4,
+     "avgOpen": 0.25
+    }
+   ]
+  },
+  {
+   "board": "バイゼル",
+   "nodes": 89,
+   "avgOpenNodes": 61.0,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 9.5
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 9.38
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 6.0
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 11,
+     "players": 16,
+     "avgOpen": 5.81
+    },
+    {
+     "effect": "防御力",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 5.38
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 10,
+     "players": 16,
+     "avgOpen": 4.69
+    },
+    {
+     "effect": "クリティカル ダメージ増幅",
+     "nodes": 2,
+     "players": 16,
+     "avgOpen": 2.0
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの決意",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 鋭穿の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狂風の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狙撃",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 必中の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの魂",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 速射",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 破裂の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の眼",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 捕縛の矢",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 近接射撃",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 標的の矢",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 束縛の眼",
+     "nodes": 1,
+     "players": 12,
+     "avgOpen": 0.75
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中砲火",
+     "nodes": 1,
+     "players": 12,
+     "avgOpen": 0.75
+    },
+    {
+     "effect": "スキル レベル上昇 - 矢乱射",
+     "nodes": 1,
+     "players": 12,
+     "avgOpen": 0.75
+    },
+    {
+     "effect": "スキル レベル上昇 - 警戒の目",
+     "nodes": 1,
+     "players": 11,
+     "avgOpen": 0.69
+    },
+    {
+     "effect": "クリティカル ダメージ耐性",
+     "nodes": 2,
+     "players": 10,
+     "avgOpen": 1.12
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 1,
+     "players": 9,
+     "avgOpen": 0.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の決意",
+     "nodes": 1,
+     "players": 9,
+     "avgOpen": 0.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 風の活力",
+     "nodes": 1,
+     "players": 8,
+     "avgOpen": 0.5
+    },
+    {
+     "effect": "スキル レベル上昇 - 制圧の矢",
+     "nodes": 1,
+     "players": 7,
+     "avgOpen": 0.44
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.38
+    },
+    {
+     "effect": "スキル レベル上昇 - 爆発の罠",
+     "nodes": 1,
+     "players": 3,
+     "avgOpen": 0.19
+    }
+   ]
+  },
+  {
+   "board": "トリニエル",
+   "nodes": 117,
+   "avgOpenNodes": 77.06,
+   "effects": [
+    {
+     "effect": "攻撃力",
+     "nodes": 14,
+     "players": 16,
+     "avgOpen": 12.94
+    },
+    {
+     "effect": "クリティカル",
+     "nodes": 15,
+     "players": 16,
+     "avgOpen": 11.81
+    },
+    {
+     "effect": "最大HP",
+     "nodes": 15,
+     "players": 16,
+     "avgOpen": 9.12
+    },
+    {
+     "effect": "最大MP",
+     "nodes": 15,
+     "players": 16,
+     "avgOpen": 8.38
+    },
+    {
+     "effect": "クリティカル抵抗",
+     "nodes": 15,
+     "players": 16,
+     "avgOpen": 7.62
+    },
+    {
+     "effect": "防御力",
+     "nodes": 14,
+     "players": 16,
+     "avgOpen": 6.38
+    },
+    {
+     "effect": "多段ヒット的中",
+     "nodes": 3,
+     "players": 16,
+     "avgOpen": 3.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 速射",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 破裂の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中の眼",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの決意",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 鋭穿の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狂風の矢",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - 狙撃",
+     "nodes": 1,
+     "players": 16,
+     "avgOpen": 1.0
+    },
+    {
+     "effect": "スキル レベル上昇 - ハンターの魂",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 標的の矢",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 必中の矢",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 警戒の目",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 近接射撃",
+     "nodes": 1,
+     "players": 15,
+     "avgOpen": 0.94
+    },
+    {
+     "effect": "スキル レベル上昇 - 束縛の眼",
+     "nodes": 1,
+     "players": 14,
+     "avgOpen": 0.88
+    },
+    {
+     "effect": "スキル レベル上昇 - 集中砲火",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 風の活力",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 矢乱射",
+     "nodes": 1,
+     "players": 13,
+     "avgOpen": 0.81
+    },
+    {
+     "effect": "スキル レベル上昇 - 捕縛の矢",
+     "nodes": 1,
+     "players": 9,
+     "avgOpen": 0.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 爆発の罠",
+     "nodes": 1,
+     "players": 8,
+     "avgOpen": 0.5
+    },
+    {
+     "effect": "多段ヒット抵抗",
+     "nodes": 3,
+     "players": 6,
+     "avgOpen": 0.56
+    },
+    {
+     "effect": "スキル レベル上昇 - 衝撃解除",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.38
+    },
+    {
+     "effect": "スキル レベル上昇 - 蘇生の契約",
+     "nodes": 1,
+     "players": 6,
+     "avgOpen": 0.38
+    },
+    {
+     "effect": "スキル レベル上昇 - 抵抗の決意",
+     "nodes": 1,
+     "players": 5,
+     "avgOpen": 0.31
+    },
+    {
+     "effect": "スキル レベル上昇 - 制圧の矢",
+     "nodes": 1,
+     "players": 2,
+     "avgOpen": 0.12
+    }
+   ]
+  }
+ ],
+ "arielAsphelNote": "points はマスの等級（ノーマル1・レア2・レジェンド3・ユニーク4）の合計",
+ "arielAsphel": [
+  {
+   "board": "アリエル",
+   "points": [
+    0,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180,
+    180
+   ],
+   "avgPoints": 168.75,
+   "avgOpenNodes": 106.94
+  },
+  {
+   "board": "アスフェル",
+   "points": [
+    22,
+    36,
+    86,
+    87,
+    99,
+    106,
+    106,
+    116,
+    116,
+    118,
+    119,
+    127,
+    128,
+    132,
+    146,
+    146
+   ],
+   "avgPoints": 105.62,
+   "avgOpenNodes": 64.06
+  },
+  {
+   "board": "マルクタン",
+   "points": [
+    0,
+    42,
+    43,
+    44,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   "avgPoints": 41.81,
+   "avgOpenNodes": 26.31
+  }
+ ]
+}

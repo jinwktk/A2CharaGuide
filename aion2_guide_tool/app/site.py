@@ -22,6 +22,7 @@ EMB = {  # 職の紋章（外部画像なし）
     'TEMPLAR': '<path d="M32 6 52 13v17c0 13-9 22-20 28C21 52 12 43 12 30V13z" class="e1"/><path d="M32 14 45 19v11c0 9-6 15-13 20-7-5-13-11-13-20V19z" class="e2"/><path d="M32 20v24M24 29h16" class="e3"/>',
     'CHANTER': '<circle cx="32" cy="32" r="22" class="e1"/><path d="M32 12 37 27 52 32 37 37 32 52 27 37 12 32 27 27z" class="e2"/><circle cx="32" cy="32" r="5" class="e3"/>',
     'SORCERER': '<path d="M32 6 38 26 58 32 38 38 32 58 26 38 6 32 26 26z" class="e1"/><circle cx="32" cy="32" r="9" class="e2"/><path d="M32 22c4 4 4 8 0 10-4-2-4-6 0-10z" class="e3"/>',
+    'RANGER': '<path d="M18 8c22 8 22 40 0 48" class="e1" fill="none"/><path d="M18 8v48" class="e2"/><path d="M10 32h44M46 25l8 7-8 7" class="e3" fill="none"/>',
     'CLERIC': '<path d="M32 8c6 8 18 10 24 8-2 16-10 30-24 40C18 46 10 32 8 16c6 2 18 0 24-8z" class="e1"/><path d="M32 18v30M22 28h20" class="e3"/>',
 }
 ICDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icons64')
@@ -420,7 +421,7 @@ def page():
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">
-<title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title>
+<title>AION2 ユスティエル 6キャラ ビルドガイド（2026-11-28）</title>
 <style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}</style>
 {growplan.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
 {topbar()}<main>{body}</main>
@@ -458,8 +459,8 @@ def _b64(filename):
 SYMS = {}
 for _g, _n in (('N', 'common'), ('R', 'rare'), ('L', 'legend'), ('U', 'unique')):
     SYMS[f'nd-{_g}'] = (_b64(f's_{_n}.webp'), 64); SYMS[f'nd-{_g}d'] = (_b64(f's_{_n}_disabled.webp'), 64)
-for _c in ('TEMPLAR', 'CHANTER', 'CLERIC', 'SORCERER'):
-    _f = f's_{_c.lower()}.webp'   # 画像が無い職（ソーサラー）はチャンターの中央画像で代用
+for _c in ('TEMPLAR', 'CHANTER', 'CLERIC', 'SORCERER', 'RANGER'):
+    _f = f's_{_c.lower()}.webp'   # 画像が無い職（ソーサラー・レンジャー）はチャンターの中央画像で代用
     SYMS[f'nd-{_c}'] = (_b64(_f if os.path.exists(os.path.join(NDIR, _f)) else 's_chanter.webp'), 96)
 SYM_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
             + ''.join(f'<symbol id="{i}" viewBox="0 0 {s} {s}"><image href="data:image/webp;base64,{d}" width="{s}" height="{s}"/></symbol>' for i, (d, s) in SYMS.items())

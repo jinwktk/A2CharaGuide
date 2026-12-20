@@ -102,6 +102,9 @@ class SynergyTest(unittest.TestCase):
         self.assertEqual(len({row[0] for row in synergy.GEAR}), 14)
         for _, _, _, counts in synergy.GEAR:
             for i, sample in synergy.SAMPLES.values():
+                if not sample:  # 同職の装備を集計していない職（レンジャー）は人数を出さない
+                    self.assertEqual(0, counts[i])
+                    continue
                 self.assertTrue(0 < counts[i] <= sample)
 
     def test_projection_skips_skills_already_on_both_rings(self):

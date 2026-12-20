@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # 公式データ（装備詳細・称号・基本/神ステータス・ディーヴァニオン）から火力計算用のステータスを集計する
 import json, os, re, collections
-KS = ['nyr', 'nime', 'azema', 'nimeya', 'nimeiya']
+KS = ['nyr', 'nime', 'azema', 'nimeya', 'nimeiya', 'nimeia']
 num = lambda v: float(re.sub(r'[^\d.\-]', '', str(v)) or 0)
 DESC = [  # ノード・称号の説明文 → キー
     (r'^追加攻撃力 \+([\d.]+)$', 'addAtk'), (r'^PvE攻撃力 \+([\d.]+)$', 'pveAtk'), (r'^ボス攻撃力 \+([\d.]+)$', 'bossAtk'), (r'^PvP攻撃力 \+([\d.]+)$', 'pvpAtk'),
