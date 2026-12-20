@@ -41,6 +41,10 @@ class RangerTest(unittest.TestCase):
             self.assertIn(name, known)
             self.assertTrue(1 <= level <= 20)
 
+    def test_bind_passive_is_not_counted_without_a_slow_in_the_rotation(self):
+        self.assertNotIn("捕縛の矢", str(builds.LAYOUT["RANGER"]["mob"]))
+        self.assertEqual(fx.PROC["束縛の眼"], 0.0)
+
     def test_portrait_exists(self):
         self.assertTrue((ROOT.parent / "art" / "nimeia.jpg").is_file())
 
