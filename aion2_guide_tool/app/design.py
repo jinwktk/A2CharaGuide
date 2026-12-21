@@ -5,7 +5,7 @@ sys.path.insert(0, '.')
 import gen as G
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS
 
-CLS_COLOR = {'TEMPLAR': 'tem', 'CHANTER': 'cha', 'CLERIC': 'cle', 'SORCERER': 'sor', 'RANGER': 'ran'}
+CLS_COLOR = {'TEMPLAR': 'tem', 'CHANTER': 'cha', 'CLERIC': 'cle', 'SORCERER': 'sor', 'RANGER': 'ran', 'FIGHTER': 'fig'}
 PICON = {'boss': '⚔', 'mob': '🌀', 'pvp': '🛡'}
 
 def lvb(lv, text=None):
@@ -198,8 +198,8 @@ def page():
     rules = bx(G.rules_section())
     boxes = ''.join(bx(f) for f in (G.gust_section(), G.compare_section(), G.ranking_section(), G.sources_section()))
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AION2 ユスティエル 6キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
-<header class="hero" id="top"><h1>AION2 ユスティエル 6キャラ ビルドガイド</h1>
+<title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
+<header class="hero" id="top"><h1>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド</h1>
 <p>日本版（Global・AS）・PvE中心｜公式プロフィール確認 2026-11-28 20:31（日本時間）｜キャラ → 用途で開いてください</p>
 <div class="cards">{cards}</div></header>
 <nav class="toc">{toc}</nav>

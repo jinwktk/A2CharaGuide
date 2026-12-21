@@ -17,8 +17,11 @@ CSS = (APP / "synergy.css").read_text(encoding="utf-8")
 
 # 2026-12-14 公式プロフィール再集計。列順はテンプラー5・チャンター6・クレリック6。
 # この17人は用途の異なる比較例。出現確率、全プレイヤーの採用率とは区別する。
-# レンジャーは同職の装備の集計が無いので人数は出さず、mobalytics の部位別おすすめを重点効果にする。
-SAMPLES = {"TEMPLAR": (0, 5), "CHANTER": (1, 6), "CLERIC": (2, 6), "RANGER": (3, 0)}
+# レンジャーは同職の装備の集計が無いので人数を出さず、mobalytics の部位別おすすめを使う。
+# ファイターも集計はなく、育成装備の間は重点効果自体を提案しない。
+# 装備の比較資料がない職は、人数0の列を共有する。equipment() では職ごとの
+# 状態に応じた案内を出し、他職の重点効果を流用しない。
+SAMPLES = {"TEMPLAR": (0, 5), "CHANTER": (1, 6), "CLERIC": (2, 6), "RANGER": (3, 0), "FIGHTER": (3, 0)}
 GEAR = (
     ("MainHand", "武器", "戦闘速度", (5, 6, 6, 0)),
     ("SubHand", "補助武器", "戦闘速度", (5, 6, 6, 0)),
@@ -46,20 +49,27 @@ RINGS = {
                "大地の裁き": (2, 2), "稲妻乱射": (0, 1)},
     # mobalytics の指輪おすすめ（必中の矢・狂風の矢・鋭穿の矢・速射）。人数の集計は無い。
     "RANGER": {"必中の矢": (0, 0), "鋭穿の矢": (0, 0), "狂風の矢": (0, 0), "速射": (0, 0)},
+    "FIGHTER": {},
 }
 KEEP = {
     "TEMPLAR": ("ガード", "激昂", "侮辱の咆哮", "鉄壁防御"),
     "CHANTER": ("攻撃準備", "風の約束", "岩撃砕"),
     "CLERIC": ("神の恩恵", "大地の恩恵", "治癒力強化"),
     "RANGER": ("集中の眼", "ハンターの決意", "ハンターの魂", "クリティカル", "正確"),
+    "FIGHTER": (),
 }
-GUIDES = {"RANGER": "ranger", "SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}
+GUIDES = {
+    job: f"https://aion2maps.com/guides/{slug}/"
+    for job, slug in {"RANGER": "ranger", "SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}.items()
+}
+GUIDES["FIGHTER"] = "https://metabot.gg/ja_JP/aion-2/guides/brawler-guide"
 PATCH_URL = "https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255"
 REASONS = {
     "TEMPLAR": "審判のPvE威力が約30%上昇。懲罰は即時発動に変わった。破滅のシールド15を保ち、挑発15で再使用を5秒短縮。次は戦場の旗15で攻撃力への換算を強化する。",
     "CHANTER": "岩撃砕・貫通砕・回転撃のPvE威力が約20%上昇。2人でスティグマ5枠とクイックスロット12枠、マクロを共通化。左2の集中防御はLv5で連続発動が1回増える。右4の滅火は敵をまとめた時に手動で使う。",
     "CLERIC": "神聖な気はPvEで約60%、大地の裁きと断罪は約50%強化。大地の懲罰20で持続ダメージの間隔を半減し、持続を10秒延長。ユスティエルの権能5でHP10%のバリアを取る。",
     "RANGER": "シーズン2でレンジャーに威力の変更はありません。上位16人と同じ5枠（バイゼルの権能・祝福のボウ・グリフォンの矢・爆発の矢・支援射撃）を使い、バイゼルの権能20を最優先。次にグリフォンの矢15で紅炎を強化する。",
+    "FIGHTER": "PvEの候補は激怒・全力・破砕・分身・集中ガード。火力指数は暴走や闘気による上乗せを除いた通常時の目安です。",
     "SORCERER": "炎の槍・炎爆発のPvE威力が約20%上昇。5枠を維持して炎系を優先。約250%強化された冬の束縛と冬の幻影は④⑤で30秒ごとに使う。詠唱中に倒れる時は氷河強打を鋼鉄のバリアに替える。",
 }
 
@@ -146,6 +156,16 @@ def ring_advice(st: dict, model, rings: list[set[str] | None], picks) -> tuple[s
 def equipment(st: dict, model, picks) -> str:
     char = st["C"]
     job = char["cls"]
+    if job == "FIGHTER":
+        profile = st.get("info", {}).get("profile", {})
+        level = profile.get("characterLevel")
+        equipped = st.get("eq", {}).get("equipment", {}).get("equipmentList", [])
+        level_text = f"Lv{level}・" if isinstance(level, int) and level > 0 else ""
+        heading = "育成装備のため調律は保留" if level and level < 45 else "ファイターの調律候補は未集計"
+        return (
+            f'<strong>{heading}</strong>'
+            f'<p>{level_text}装備{len(equipped)}部位。同職の上位装備との比較や、指輪のスキルLvの試算はまだありません。</p>'
+        )
     index, count = SAMPLES[job]
     ids = {i["slotPosName"]: i["id"] for i in st["eq"]["equipment"]["equipmentList"]}
     rows = []
@@ -313,6 +333,20 @@ def tactics(st: dict, picks) -> tuple[str, str]:
         symbols = "".join("①②③④⑤"[i - 1] for i in chosen)
         return f"{name} Lv{lv} {symbols}"
 
+    if job == "FIGHTER":
+        rotation = [f'{skill("連撃").strip()}で怒りをためる。']
+        if "連環拳" in levels:
+            rotation.append("クリティカル後に連環拳。")
+        if "暴走" in levels:
+            setup = [n for n in ("全力", "激怒") if n in st["C"].get("equip", {}).get("boss", [])]
+            rotation.append("怒りがたまったら" + " → ".join(setup + ["暴走"]) + "。")
+        burst = [n for n in ("爆裂拳", "昇天打") if n in levels]
+        if burst and "地面強打" in levels:
+            rotation.append("地面強打で闘気を得て、効果中に" + "・".join(burst) + "を当てる。")
+        if "台風連打" in levels:
+            rotation.append("グロッキー時は台風連打。")
+        return "".join(rotation), "交換予定の装備は調律を控え、主力技のLvが上がる装備は残しておく。"
+
     if job == "SORCERER":
         return (
             f'{skill("炎の槍")} ／ {skill("冬の束縛")}。元素強化・集中の祈願を先に使い、'
@@ -365,6 +399,8 @@ def tactics(st: dict, picks) -> tuple[str, str]:
 def marchutan_hint(st: dict, model) -> str:
     """現在開いているマスは保ち、専用結晶あたりのPvE上昇が最大の経路を示す。"""
     key = st["C"]["k"]
+    if 7 not in st["C"].get("open_boards", (7,)):
+        return ""
     pick = boardopt.best_add(model, model.B, st["S1"], float("inf"), boards=(7,))
     if not pick:
         return ""
@@ -387,6 +423,13 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
     reason = REASONS[job]
+    if job == "FIGHTER" and not levels:
+        if not char.get("stig_slots", 5):
+            reason = "スティグマの装着枠は未解放です。Lv22を目安に、まずは通常技で進めます。" + reason
+        elif any(s["category"] == "Dp" and s.get("acquired") for s in st["eq"]["skill"]["skillList"]):
+            reason = "取得済みのスティグマは未配分です。育成プランで余りポイントを入力してください。" + reason
+        else:
+            reason = "スティグマは未取得です。取得後にデータを更新してください。" + reason
     if job == "CHANTER" and "集中防御" not in levels:
         reason = "集中防御を取得するまでは左2に暴風の呪文。効果中は自身の治癒増幅が0%になるため、回復の必要がない時に使う。"
     spare = selection["budget"] - selection["used"]
@@ -406,17 +449,24 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
                 '<a href="#pets-both">兼用</a> ／ <a href="#pets-pvp">通常PvP　<span data-pet-next="pvp">目標を見る</span> ›</a>')
     else:
         gear = equipment(st, model, picks)
-        pets = ('<strong>④ PvEダメージ増幅 ／ 特殊④ ダメージ増幅</strong>'
-                '<p>ボス優先。⑦はPvEダメージ耐性、特殊⑦はダメージ耐性。③⑥⑨はミスが出たらPvE命中、'
-                '命中が十分なら上限までクリティカル。①⑤は最大攻撃力、②⑧はHP増加。</p>'
-                '<small>同じサーバーの他キャラとも共有。にめいや用の強打が良品なら残し、別プリセットで比較。</small>')
-    pvp = "・".join(map(escape, char["equip"]["pvp"]))
+        if job == "FIGHTER" and char.get("locked"):
+            pets = ('<strong>育成中は取得済み効果を維持</strong>'
+                    '<p>種族理解度は同じサーバーのキャラで共有されます。装備と回しが固まってから、'
+                    '特殊④のダメージ増幅と強打を同じ条件で比較します。</p>')
+        else:
+            pets = ('<strong>④ PvEダメージ増幅 ／ 特殊④ ダメージ増幅</strong>'
+                    '<p>ボス優先。⑦はPvEダメージ耐性、特殊⑦はダメージ耐性。③⑥⑨はミスが出たらPvE命中、'
+                    '命中が十分なら上限までクリティカル。①⑤は最大攻撃力、②⑧はHP増加。</p>'
+                    '<small>同じサーバーの他キャラとも共有。にめいや用の強打が良品なら残し、別プリセットで比較。</small>')
+    pvp = "・".join(map(escape, char["equip"]["pvp"])) or "現在は通常技だけの配置案です。"
+    equipped = f'    <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>' if chips else ""
+    points = f'{selection["used"]} / {selection["budget"]} 点' if char.get("stig_slots", 5) else "通常技"
     return f"""
     <section class="pn mix" id="{key}-combo">
     <div class="pnb">
     <div class="mix-heading"><h3>{escape(char["name"])}の組み合わせ</h3>
-    <span>PvE兼用　{selection["used"]} / {selection["budget"]} 点</span></div>
-    <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>
+    <span>PvE兼用　{points}</span></div>
+{equipped}
     <p class="season-note"><a href="{PATCH_URL}" target="_blank" rel="noopener noreferrer">シーズン2 ↗</a>　{reason}</p>
 {marchutan_hint(st, model)}
 {party}
@@ -431,13 +481,14 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
 {compare(st, model, selection)}
     <div class="mix-links"><a href="#{key}-board">盤面</a><a href="#{key}-edit">条件を変えて試算</a>
     <a href="#pet-fourth">特殊④を比較</a>
-    <a href="https://aion2maps.com/guides/{GUIDES[job]}/" target="_blank" rel="noopener noreferrer">職別資料 ↗</a>
+    <a href="{GUIDES[job]}" target="_blank" rel="noopener noreferrer">職別資料 ↗</a>
     <a href="https://aion2data.com/guides/pets" target="_blank" rel="noopener noreferrer">理解度の効果表 ↗</a>
     <a href="https://aion2maps.com/guides/abyss/" target="_blank" rel="noopener noreferrer">表層の仕様 ↗</a></div>
     </div></section>"""
 
 
 def home(states: dict) -> str:
+    count = len(states)
     rows = "".join(
         f'<tr data-fourth-k="{k}"><th scope="row"><a href="#{k}-combo">{escape(states[k]["C"]["name"])}</a></th>'
         '<td>—</td><td>—</td><td>—</td></tr>'
@@ -453,7 +504,7 @@ def home(states: dict) -> str:
     <span>ペット理解度<small data-pet-next="pve">にめいやのPvE目標を見る</small></span>{icon("next")}</a>
     <details id="pet-fourth" class="mix-compare">
     <summary class="tool"><span class="tool-symbol">{icon("chart")}</span>
-    <span>火力比較<small>特殊④の増幅と強打を6人で比較</small></span>{icon("down")}</summary>
+    <span>火力比較<small>特殊④の増幅と強打を{count}人で比較</small></span>{icon("down")}</summary>
     <div class="lab-body">
     <p>現装備と推奨ビルドに、通常4種の④と特殊④を同時に加えます。初期値は英雄上限の例です。手元の数値に替えて比較できます。</p>
     <div class="mix-lab">
@@ -464,7 +515,7 @@ def home(states: dict) -> str:
     </div>
     <div class="mix-table"><table><thead><tr><th>キャラ</th><th>増幅</th><th>強打</th><th>推奨</th></tr></thead>
     <tbody>{rows}</tbody>
-    <tfoot><tr data-fourth-avg><th scope="row">6人平均</th><td>—</td><td>—</td><td>—</td></tr></tfoot>
+    <tfoot><tr data-fourth-avg><th scope="row">{count}人平均</th><td>—</td><td>—</td><td>—</td></tr></tfoot>
     </table></div>
     <p data-fourth-note role="status"></p>
     <button type="button" class="btn" data-fourth-reset>上限の例に戻す</button>

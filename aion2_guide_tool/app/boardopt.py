@@ -11,6 +11,7 @@ REMOVABLE: dict[str, list[str]] = {
     'CLERIC': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
     'SORCERER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
     'RANGER': ['MP +50', '追加防御力 +30', 'クリティカル抵抗 +5'],
+    'FIGHTER': ['追加防御力 +30', 'クリティカル抵抗 +5'],
 }
 FUTURE_EXTRA = 20; CRIT_BASE = 0.25  # 計画時の前提: クリティカル率は25%付近（0%にも上限50%にも張り付いていない）
 BOARDS = (1, 2, 3, 4)
@@ -53,7 +54,16 @@ class Model:
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
         # 付け替え前の基準値は、推奨に含まれない現在装着中の効果も反映する。
         self.equip = [name for name, level in stig_cur.items() if level > 0]
+        self.enemy = F['enemy']
         self.crit0 = self.ev(S0, stg=stig_cur, shift=None, detail=True)['critval']
+        self.crit_res = max(0, round(self.crit0 - CRIT_BASE * F['params']['critDiv']))
+        if cls == 'FIGHTER':
+            # 育成序盤の攻撃を高防御のボスで下限に張り付かせない。調整タブにも同じ敵を渡す。
+            self.enemy = {mode: dict(values) for mode, values in F['enemy'].items()}
+            for mode in ('boss', 'pve'):
+                self.enemy[mode]['critRes'] = self.crit_res
+                if X.get('leveling'):
+                    self.enemy[mode].update({'def': 0, 'res': 0})
         self.equip = equip
     def bstats(self, S):
         m = {}
@@ -68,7 +78,8 @@ class Model:
         return m
     def ev(self, S, mode='boss', stg=None, shift='c0', detail=False):
         return FXM.evaluate(self.X, self.base, self.bstats(S), skill_bonus(self.B, S), self.skbase, self.stg if stg is None else stg, self.equip, mode,
-                            F['params'], F['enemy'][mode], F['defaults']['seal'], crit_shift=(self.crit0 if shift == 'c0' else None), detail=detail)
+                            F['params'], self.enemy[mode], F['defaults']['seal'],
+                            crit_shift=(self.crit0 if shift == 'c0' and self.cls != 'FIGHTER' else None), detail=detail)
     def dps(self, S, mode='hyb', detail=False):
         if mode != 'hyb' or detail:
             r = self.ev(S, 'boss' if mode == 'hyb' else mode, detail=detail)
@@ -102,13 +113,14 @@ def minimum_paths(nodes, distances, target):
                 yield prefix + [target]
 
 
-def best_add(M, B, S, maxcost, boards=BOARDS):
+def best_add(M, B, S, maxcost, boards=BOARDS, excluded=()):
     base = M.dps(S)
     best = None
     for b in boards:
         N = B[b]; D, prev = dist_from(N, S[b])
         for p, n in N.items():
-            if p in S[b] or n['type'] == 'Start' or p not in D: continue
+            if p in S[b] or n['type'] == 'Start' or p not in D or (b, p) in excluded:
+                continue
             paths = minimum_paths(N, D, p) if b == 7 else (M.auto_path(b, prev, S[b], p),)
             for pth in paths:
                 c = D[p]
@@ -122,34 +134,59 @@ def best_add(M, B, S, maxcost, boards=BOARDS):
                 if best is None or key > best[0]:
                     best = (key, b, pth, c, gain)
     return best
-def removable(cls, B, S, protect):
+def removable(cls, B, S, protect, boards=BOARDS):
     out = []
     for pref in REMOVABLE[cls]:
-        for b in BOARDS:
+        for b in boards:
             for p in sorted(S[b]):
                 n = B[b][p]
                 if n['type'] == 'Start' or (b, p) in protect or eff(n) != pref: continue
                 if connected(B[b], S[b] - {p}): out.append((b, p))
     return out
-def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None, prio=()):
+def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None, prio=(), open_boards=BOARDS):
+    # 現予算の付け替えだけを解放済みの通常盤に限る。将来案は4盤解放後の試算。
+    current_boards = tuple(b for b in BOARDS if b in open_boards)
     M = Model(k, B, cls, X, stg, equip, stig_cur); S = {b: set(opened(B[b])) for b in B}; S0 = {b: set(s) for b, s in S.items()}
     d0 = M.dps(S); added = []; removed = []; protect = set()
     while True:  # 現予算: 外せるマスの分だけ付け替える
         # 外せる総数の上限を求める（1つずつ外して数える）
-        T = {b: set(s) for b, s in S.items()}; cap = 0; seq = []
+        T = {b: set(s) for b, s in S.items()}
+        cap = 0
         while True:
-            r = removable(cls, B, T, protect)
+            r = removable(cls, B, T, protect, current_boards)
             if not r: break
-            b, p = r[0]; T[b].discard(p); seq.append((b, p)); cap += COST[B[b][p]['grade']]
-        cand = best_add(M, B, S, cap)
-        if not cand: break
-        _, b, pth, c, gain = cand
-        for q in pth: S[b].add(q); protect.add((b, q)); added.append((len(added) + 1, b, q))
-        need = c
-        while need > 0:
-            r = [x for x in removable(cls, B, S, protect) if COST[B[x[0]][x[1]]['grade']] <= need]
-            assert r, (k, need)
-            rb, rp = r[0]; S[rb].discard(rp); removed.append((rb, rp)); need -= COST[B[rb][rp]['grade']]
+            b, p = r[0]
+            T[b].discard(p)
+            cap += COST[B[b][p]['grade']]
+        # 追加経路が元の末端を通ると、そのマスはもう外せない。等価交換できた案だけを採用する。
+        skipped = set()
+        while True:
+            cand = best_add(M, B, S, cap, boards=current_boards, excluded=skipped)
+            if not cand:
+                break
+            _, b, pth, need, _ = cand
+            trial = {i: set(s) for i, s in S.items()}
+            trial[b].update(pth)
+            keep = protect | {(b, q) for q in pth}
+            refund = []
+            while need:
+                choices = removable(cls, B, trial, keep, current_boards)
+                choice = next(((i, p) for i, p in choices if COST[B[i][p]['grade']] <= need), None)
+                if not choice:
+                    break
+                rb, rp = choice
+                trial[rb].remove(rp)
+                refund.append(choice)
+                need -= COST[B[rb][rp]['grade']]
+            if not need:
+                break
+            skipped.add((b, pth[-1]))
+        if not cand:
+            break
+        S, protect = trial, keep
+        removed.extend(refund)
+        for q in pth:
+            added.append((len(added) + 1, b, q))
     for b in B: assert connected(B[b], S[b]), (k, b)
     addcost = sum(COST[B[b][q]['grade']] for _, b, q in added); rmcost = sum(COST[B[b][p]['grade']] for b, p in removed)
     assert addcost == rmcost, (k, addcost, rmcost)

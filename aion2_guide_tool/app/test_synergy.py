@@ -59,6 +59,50 @@ class SynergyTest(unittest.TestCase):
         self.assertIn("Lv5で連続発動", synergy.REASONS["CHANTER"])
         self.assertIn("スティグマ5枠とクイックスロット12枠、マクロ", synergy.REASONS["CHANTER"])
         self.assertIn("炎系を優先", synergy.REASONS["SORCERER"])
+        self.assertIn("通常時の目安", synergy.REASONS["FIGHTER"])
+        self.assertIn("激怒・全力・破砕・分身・集中ガード", synergy.REASONS["FIGHTER"])
+
+    def test_fighter_uses_current_progress_without_borrowing_another_jobs_gear(self):
+        state = {
+            "C": {"cls": "FIGHTER", "k": "azeyma"},
+            "info": {"profile": {"characterLevel": 5}},
+            "eq": {"equipment": {"equipmentList": [{"slotPosName": "MainHand", "id": 1}]}},
+            "skills": [{"name": "連撃", "d1": 1}],
+        }
+        gear = synergy.equipment(state, None, None)
+        self.assertIn("Lv5・装備1部位", gear)
+        self.assertIn("育成装備のため調律は保留", gear)
+        self.assertNotIn("mobalytics", gear)
+        use, note = synergy.tactics(state, lambda priority, level: [])
+        self.assertIn("連撃 Lv1", use)
+        self.assertNotIn("爆裂拳", use)
+        self.assertIn("交換予定", note)
+
+    def test_home_uses_the_actual_number_of_characters(self):
+        states = {
+            "nimeiya": {"C": {"name": "にめいや"}},
+            "azeyma": {"C": {"name": "Azeyma"}},
+        }
+        html = synergy.home(states)
+        self.assertIn("特殊④の増幅と強打を2人で比較", html)
+        self.assertIn('scope="row">2人平均', html)
+        self.assertEqual(html.count("data-fourth-k="), 2)
+
+    def test_zero_stigma_progress_still_has_a_comparison(self):
+        class Model(SimpleNamespace):
+            def ev(self, board, mode, stg):
+                return 100 + board + sum(self.base.values())
+
+        model = Model(stig_cur={}, stg={}, equip=[], base={})
+        state = {
+            "S0": 0,
+            "S1": 0,
+            "eq": {"skill": {"skillList": []}},
+        }
+        html = synergy.compare(state, model, {"stg": {}, "opt": {"stg": {}}})
+        self.assertIn("現在", html)
+        self.assertIn("推奨", html)
+        self.assertIn("対ボス 100.00 ／ 雑魚 100.00", html)
 
     def test_tactics_keep_guard_and_skip_the_ice_combo(self):
         def picks(priority, level):
@@ -194,13 +238,20 @@ class GeneratedCombinationTest(unittest.TestCase):
                 self.assertIn(f'href="#{key}-combo"', home)
                 self.assertIn(f'id="{key}-combo"', html)
                 self.assertIn('同じ装備で比較', html)
-                self.assertEqual(len(selection["stg"]), 5)
+                if state["C"]["cls"] == "FIGHTER":
+                    self.assertLessEqual(len(selection["stg"]), state["C"]["stig_slots"])
+                else:
+                    self.assertEqual(len(selection["stg"]), 5)
                 self.assertLessEqual(selection["used"], selection["budget"])
                 self.assertEqual(before, (model.equip, model.skbase, model.base))
                 if key == "nimeiya":
                     self.assertIn("data-conditions", html)
                     self.assertIn('href="#pets-pve"', html)
                     self.assertIn('data-tu-next', html)
+                elif state["C"]["cls"] == "FIGHTER":
+                    self.assertIn("同職の上位装備との比較", html)
+                    if state["C"]["locked"]:
+                        self.assertIn("育成中は取得済み効果を維持", html)
                 else:
                     self.assertIn("14部位", html)
                     self.assertIn("指輪A", html)

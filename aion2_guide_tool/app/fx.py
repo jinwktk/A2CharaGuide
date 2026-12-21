@@ -8,7 +8,9 @@ PRAW = json.load(open('skills_lv.json', encoding='utf-8'))   # パッシブ（�
 PRAW.update({k: v for k, v in json.load(open('skills_lv_sorc.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
 RAW.update(json.load(open('skills_lv2_ranger.json', encoding='utf-8')))   # レンジャー（2026-12-20 取得）
 PRAW.update({k: v for k, v in json.load(open('skills_lv_ranger.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
-CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER', '14': 'RANGER'}
+RAW.update(json.load(open('skills_lv2_fighter.json', encoding='utf-8')))  # ファイター（2026-12-21 取得）
+PRAW.update({k: v for k, v in json.load(open('skills_lv_fighter.json', encoding='utf-8')).items() if int(k[2:5]) >= 700})
+CLS = {'12': 'TEMPLAR', '18': 'CHANTER', '17': 'CLERIC', '15': 'SORCERER', '14': 'RANGER', '19': 'FIGHTER'}
 TH = (5, 10, 15, 20)
 ASSUME = dict(chain=0.5, extra=0.2, debuff_up=0.8, cdnone=1.5, proc_up=0.8)  # 貫通砕だけは別（1.5倍）  # 数値が公開されていない効果の仮定
 # 苦痛の連鎖は10秒間／再使用20秒。②の延長は持続ダメージのみとする。
@@ -23,16 +25,19 @@ def series(rows, rx, grp=1, n=None):
 def pad(v, n=26): return (v + [v[-1]] * n)[:n]
 CHAIN = {'猛烈な一撃': ['会心の一撃', '必死の一撃'], '連続乱打': ['戒めの一撃'], '撃破砕': ['共鳴砕', '霹靂砕'], '百裂撃': ['破裂撃'],
          '大地の裁き': ['雷電', '放電'], '審判の雷': ['天罰'], '炎の矢': ['炸裂', '烈火'], '氷鎖': ['冷気波動'],
-         '狙撃': ['連射', '螺旋の矢']}
+         '狙撃': ['連射', '螺旋の矢'], '連撃': ['重撃', '強撃']}
 BYNAME = {(CLS[i[:2]], s['n']): (i, s) for i, s in RAW.items()}
 TICKS = {'神聖な気': 5}
 # ヒット数（gaming.tools の説明データ [[damage:min:固定:%:ヒット数]]。表示値は1ヒット分で、questlog の合計値＝表示値×ヒット数と一致）
-HITS = {'支援射撃': 4, '連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射': 4, '撃破砕': 2, '共鳴砕': 5, '百裂撃': 2, '破裂撃': 2, '波動撃': 2, '滅火': 3, '疾風乱舞': 4}
+HITS = {'支援射撃': 4, '連続乱打': 3, '神の懲罰': 3, '閃光乱舞': 4, '稲妻乱射': 4, '撃破砕': 2, '共鳴砕': 5, '百裂撃': 2, '破裂撃': 2, '波動撃': 2, '滅火': 3, '疾風乱舞': 4,
+        '連撃': 3, '重撃': 2, '強撃': 2, '飛脚': 3, '回転脚': 2, '台風連打': 4,
+        '破砕': 2, '血流遮断': 2}
 # 持続ダメージ（questlog のスキルデータ: 命中時の値に対する比。合計値として扱う）
 DOT = {'苦痛の連鎖': 1.25, '弱化の烙印': 1.25, '大地の懲罰': 1.0, '破滅の声': 2.6,
        '冷気暴風': 1.0, '火の障壁': 1.0,   # ソーサラーの凍傷・残火は値が「?」のため、大地の懲罰と同じ1倍と仮定
        'グリフォンの矢': 1.0, '鋭穿の矢': 0.5}   # レンジャーの紅炎（10秒）・出血（6秒）も値が「?」。紅炎は1倍、短い出血は半分と仮定
-TCOST = {'霹靂': 2.0, '地獄の火炎': 2.0, '必中の矢': 2.0, '弱化の烙印': 1 / 1.3}  # 懲罰は即時化。弱化はモーションが30%高速化
+TCOST = {'霹靂': 2.0, '地獄の火炎': 2.0, '必中の矢': 2.0, '爆裂拳': 2.0, '昇天打': 2.0,
+         '弱化の烙印': 1 / 1.3}  # 懲罰は即時化。弱化はモーションが30%高速化
 FLAG_DEFATK = 0.015             # 戦場の旗: 防御力の1.5%が攻撃力に（プレイヤー計測・確度低。Lv15の特化で×1.2）
 
 # 2026-12-16 日本語版「クラスの変更事項」。保存済みのシーズン1の威力に一度だけ適用する。
@@ -84,12 +89,17 @@ def spec_effect(skill, text):
     t = text; e = {}
     if re.search(r'多段ヒット\+50%', t): e['mp'] = 0.5
     elif re.search(r'必ず多段ヒット|無視の多段ヒット', t): e['mp'] = 1.0
-    if re.search(r'確定クリティカル|無視のクリ', t): e['crit'] = 1
+    # 「暴走中のみ」は暴走維持率が分からないため、通常時の無条件クリティカルにしない。
+    if '暴走中のみ' not in t and re.search(r'確定クリティカル|無視のクリ', t):
+        e['crit'] = 1
     m = re.search(r'少ないほど最大\+(\d+)%', t)
     if m: e['mul'] = 1 + int(m.group(1)) / 100; e['m'] = ['boss', 'pvp']
     m = re.search(r'多いほど最大\+(\d+)%', t)
     if m: e['mul'] = 1 + int(m.group(1)) / 100; e['m'] = ['pve']
-    if re.search(r'免疫対象にダメ\+100%', t): e['mul'] = 2.0; e['m'] = ['boss']
+    m = re.search(r'免疫対象にダメ\+(\d+)%', t)
+    if m:
+        e['mul'] = 1 + int(m.group(1)) / 100
+        e['m'] = ['boss']
     m = re.fullmatch(r'CD-(\d+)s', t)
     if m: e['cda'] = -int(m.group(1))
     if re.fullmatch(r'CDなし|CD削除', t): e['cdnone'] = ASSUME['cdnone']
@@ -132,6 +142,13 @@ def spec_effect(skill, text):
     if skill == '破裂の矢' and t == '感応+2s': e['st'] = {'amp': 20 * 2 / 15}
     if t == '[鋭穿の矢]+1回': e['mul'] = 2.0
     if t == '出血+2s': e['dotm'] = 8 / 6
+    # ファイター。暴走の維持時間と闘気を主力へ合わせられる割合は未計測のため、ここでは数えない。
+    if skill in ('地面強打', '震脚') and t == '連続発動+1回':
+        e['mul'] = 2.0
+    if skill == '爆裂拳' and t == '前方ダメージ増幅+10%（10秒）':
+        e['st'] = {'dirAmp': 10}
+    if skill == '連環拳' and t == '正面でダメージ+20%':
+        e['mul'] = 1.2
     return e
 
 # ---- スティグマ: 個別の定義（火力に関わるものだけ）。st=効果中のステータス、spec=Lv5/10/15/20 の特化 ----
@@ -177,6 +194,27 @@ STIG_DEF = {
   '矢嵐': dict(dmg=1, spec=[dict(mul=1.2, m=['pve']), {}, {}, {}]), '奇襲蹴り': dict(dmg=1, spec=[{}, {}, {}, {}]),
   '幻影の矢': dict(dmg=1, spec=[{}, {}, {}, dict(mul=2.0)]), '封印の矢': dict(dmg=1, spec=[{}, {}, {}, {}]),
   '結縛の罠': dict(dmg=1, spec=[{}, {}, {}, dict(cda=-30)]), '強襲強打': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}])},
+ 'FIGHTER': {
+  # 怒りの実測回復量がないため、激怒は公開されている効果時間内の増幅だけを平均する。
+  '激怒': dict(dur=r'.*?([\d.]+)s間',
+             st=[('pveAmp', r'PvEダメージ増幅が([\d.]+)%'), ('pvpAmp', r'PvPダメージ増幅が([\d.]+)%')],
+             spec=[{}, dict(st=sst(crit=100)), {}, dict(cda=-30)]),
+  '空破斬': dict(dmg=1, spec=[{}, {}, {}, dict(crit=1)]),
+  '震脚': dict(dmg=1, spec=[{}, {}, {}, dict(mul=2.0)]),
+  # 破砕は「8回的中ごと」の成立回数が未計測。1回の発動につき公開値の2ヒットを1組だけ数える。
+  '破砕': dict(dmg=1, spec=[{}, {}, {}, dict(mul=1.2)]),
+  '血流遮断': dict(dmg=1, spec=[{}, {}, {}, {}]),
+  # 分身の発動率は公開値どおりだが、10.5秒間の攻撃回数が実測できないため召喚ダメージは数えない。
+  '分身': dict(spec=[{}, dict(st=sst(hard=7), up=10.5), {}, dict(cda=-30)]),
+  '集中ガード': dict(spec=[{}, {}, {}, {}]),
+  '阻止不可': dict(spec=[{}, {}, {}, {}]),
+  # 全力の威力幅は消費怒りで変わる。通常の抽出処理が取る下限値を使い、最大怒りを仮定しない。
+  '全力': dict(dmg=1, spec=[{}, {}, dict(cda=-30), {}]),
+  '強襲打撃': dict(dmg=1, spec=[dict(st=sst(atkPct=20), up=5), {}, {}, {}]),
+  # 斬影拳は公開係数を個別に取り込めるまで加算しない。
+  '拳気放出': dict(dmg=1, spec=[{}, {}, dict(crit=1), {}]),
+  'エリア召喚': dict(dmg=1, spec=[{}, {}, {}, {}]),
+  '瞬歩': dict(dmg=1, spec=[{}, {}, dict(crit=1), {}])},
  'CLERIC': {
   '大地の懲罰': dict(dmg=1, spec=[dict(dotm=2.0), dict(st=sst(hard=10), up=10), dict(st=sst(atkPct=10), up=10), dict(upadd=10, dotm=2.0)]),
   '増幅の祈り': dict(dur=r'^([\d.]+)s間', st=[('atkPct', r'攻撃力が([\d.]+)%')],
@@ -198,7 +236,10 @@ PROC = {'断罪の加護': 0.5 * ASSUME['proc_up'], '神の恩恵': 1.0 * ASSUME
         # 束縛の眼は鈍化・束縛中の対象だけ。おすすめのPvEの回しに鈍化・束縛の技（捕縛の矢など）が無いので 0（火力に数えない）、
         # ハンターの魂はクリティカル時50%
         '集中砲火': 0.5 * 0.8 * ASSUME['proc_up'], '近接射撃': 0.25 * ASSUME['proc_up'],
-        '束縛の眼': 0.0, 'ハンターの魂': 'crit'}
+        '束縛の眼': 0.0, 'ハンターの魂': 'crit',
+        # 正面突破は前方攻撃時25%。立ち位置と再発動の遅れを既存の成立率で調整する。
+        # 衝撃打（衝撃系・グロッキー中）と軽量化（対象HP50%以上）は成立時間が未計測なので数えない。
+        '正面突破': 0.25 * ASSUME['proc_up']}
 
 # 自分にかけるバフの技: dur=効果時間の正規表現、st=(ステータス, 値, そのLvから), cd16=Lv16の特化⑤で再使用短縮
 SELFBUFF = {'SORCERER': {'集中の祈願': dict(dur=r'^([\d.]+)s間', cd=60, cd16=0,
@@ -225,6 +266,9 @@ def build(gd):
             h_ = HITS.get(name, 1)
             a = dict(F=pad([float(m[-1][0]) * h_ for m in ms]), c=pad([float(m[-1][1]) * h_ for m in ms]), cd=float(cdm.group(1)) if cdm else 0, t=TICKS.get(name, 1),
                      ch=[], sp=[], dot=DOT.get(name, 0), tc=TCOST.get(name, 1))
+            if cls == 'FIGHTER' and name == '連環拳':
+                # 通常状態ではクリティカル時だけ使用可能。暴走の維持時間は未計測なので常時使用にはしない。
+                a['availability'] = 'crit'
             if name == '苦痛の連鎖':
                 a['st'] = {'pveAmp': 5 * PAIN_UP, 'pvpAmp': 2.5 * PAIN_UP}
             if name in SKILL_ST:
@@ -257,6 +301,12 @@ def build(gd):
             elif s['n'] == '煌めく加護':
                 # 攻撃を継続できる時間だけ全属性増幅を見込む。
                 st['amp'] = [0.3 * level * ASSUME['proc_up'] for level in range(1, 27)]
+            elif cls == 'FIGHTER' and s['n'] == '正面突破':
+                # ダメージ行とは別の固定主効果。命中は火力式へ入らないためクリティカルだけを反映する。
+                st['crit'] = [100] * 26
+            elif cls == 'FIGHTER' and s['n'] == '暴走増幅':
+                # 暴走維持率は未計測なので、通常状態の公開値だけを使う。
+                st['atkPct'] = pad(series(R, r'\[通常状態\].*?攻撃力が([\d.]+)%'), 26)
             if st: pas[s['n']] = st
             if s['n'] in PROC:
                 ms = [re.search(DMG, r) for r in R]
@@ -310,7 +360,15 @@ def build(gd):
         elif cls == 'RANGER':
             # 破裂の矢・制圧の矢は精密状態（標的の矢から10秒）の間だけ使える
             gate.update({n: {'標的の矢': 10} for n in ('破裂の矢', '制圧の矢') if n in act})
-        FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, gate=gate, gate_lv1=0, unmapped=unmapped)
+        limits = []
+        if cls == 'FIGHTER':
+            limits = ['暴走の維持時間と暴走中の即時化・再使用短縮は未計測のため未算入',
+                      '闘気中の爆裂拳・昇天打のダメージ増加は、3秒内に合わせる割合が未計測のため未算入',
+                      '衝撃打・軽量化の条件付き追加ダメージは成立時間が未計測のため未算入',
+                      '分身・拳気放出の斬影拳は発動回数・個別係数をモデルへ取り込めるまで未算入',
+                      '爆裂拳・昇天打・全力は公開値の下限を使用。Lvごとの伸びが不明なパッシブはLv1の効果で固定']
+        FX[cls] = dict(act=act, pas=pas, proc=proc, stig=stig, rot=rot, pref=pref, gate=gate, gate_lv1=0,
+                       unmapped=unmapped, limits=limits)
     return FX
 
 def picks(pref, lv):
@@ -430,6 +488,9 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
                 if e.get('cdnone'): cd = e['cdnone']
             CDE[n] = cd
     rt = {n: 1 / CDE[n] for n in CDE}; fl = [n for n in names if n not in CDE]
+    for n in CDE:
+        if X['act'][n].get('availability') == 'crit':
+            rt[n] *= cr
     busy = sum(rt[n] * TC[n] for n in rt) + sum(s['r'] for s in sdm); rest0 = max(0.25, 1 - busy)
     for n in fl: rt[n] = rest0 / len(fl)
     for n in names:

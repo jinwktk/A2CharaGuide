@@ -53,6 +53,7 @@ class MarchutanBoardTests(unittest.TestCase):
         self.assertEqual(77, fetch.BOARDS["CLERIC"][6])
         self.assertEqual(87, fetch.BOARDS["CHANTER"][6])
         self.assertEqual(67, fetch.BOARDS["SORCERER"][6])
+        self.assertEqual(97, fetch.BOARDS["FIGHTER"][6])
         self.assertEqual("マルクタン", bd.BN[7])
 
     def test_board_validation_rejects_wrong_or_partial_responses(self):
@@ -212,7 +213,7 @@ class MarchutanBoardTests(unittest.TestCase):
                 current = bd.opened(board)
                 self.assertTrue(bd.connected(board, current))
                 opened_counts[key] = len(current) - 1  # 中央の開始点を除く
-        self.assertEqual({"nyr": 0, "nime": 0, "azema": 0, "nimeya": 0, "nimeiya": 5, "nimeia": 0}, opened_counts)
+        self.assertEqual({"nyr": 0, "nime": 0, "azema": 0, "nimeya": 0, "nimeiya": 5, "nimeia": 0, "azeyma": 0}, opened_counts)
 
     def test_all_saved_boards_have_the_expected_id_and_15_by_15_shape(self):
         for key, state in gen.STATE.items():

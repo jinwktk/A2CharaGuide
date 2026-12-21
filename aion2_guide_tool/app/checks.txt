@@ -160,6 +160,28 @@ OK nimeia 盤4 将来案の接続
 OK nimeia 盤5 将来案の接続
 OK nimeia 盤6 将来案の接続
 OK nimeia 盤7 将来案の接続
+OK azeyma スキル結晶 現在使用20 = 申告20
+OK azeyma スキル結晶 推奨後20 ≤ 20
+OK azeyma スティグマ 推奨0 ≤ 所持0
+OK azeyma 通常結晶 現在0 = 申告0
+OK azeyma 通常結晶 現予算案0 = 現在0
+OK azeyma アスフェル 0 = 0
+OK azeyma アリエル 0 = 0
+OK azeyma マルクタン 0 = 0
+OK azeyma 盤1 現予算案の接続
+OK azeyma 盤2 現予算案の接続
+OK azeyma 盤3 現予算案の接続
+OK azeyma 盤4 現予算案の接続
+OK azeyma 盤5 現予算案の接続
+OK azeyma 盤6 現予算案の接続
+OK azeyma 盤7 現予算案の接続
+OK azeyma 盤1 将来案の接続
+OK azeyma 盤2 将来案の接続
+OK azeyma 盤3 将来案の接続
+OK azeyma 盤4 将来案の接続
+OK azeyma 盤5 将来案の接続
+OK azeyma 盤6 将来案の接続
+OK azeyma 盤7 将来案の接続
 OK nyr 追加1 盤2 r3c3 隣接
 OK nyr 追加2 盤2 r12c13 隣接
 OK nyr 追加3 盤2 r13c13 隣接
@@ -235,6 +257,21 @@ OK nimeia 追加13 盤4 r3c11 隣接
 OK nimeia 追加14 盤4 r7c3 隣接
 OK nimeia 追加15 盤4 r7c11 隣接
 OK nimeia 追加16 盤4 r10c3 隣接
+OK azeyma 追加1 盤1 r7c8 隣接
+OK azeyma 追加2 盤1 r7c7 隣接
+OK azeyma 追加3 盤1 r7c6 隣接
+OK azeyma 追加4 盤1 r7c5 隣接
+OK azeyma 追加5 盤2 r8c9 隣接
+OK azeyma 追加6 盤2 r7c9 隣接
+OK azeyma 追加7 盤2 r7c10 隣接
+OK azeyma 追加8 盤2 r7c11 隣接
+OK azeyma 追加9 盤2 r7c12 隣接
+OK azeyma 追加10 盤2 r7c13 隣接
+OK azeyma 追加11 盤1 r7c4 隣接
+OK azeyma 追加12 盤3 r7c8 隣接
+OK azeyma 追加13 盤4 r9c8 隣接
+OK azeyma 追加14 盤2 r6c13 隣接
+OK azeyma 追加15 盤2 r5c13 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -279,12 +316,20 @@ OK nimeia 盤4 職共通データと一致
 OK nimeia 盤5 職共通データと一致
 OK nimeia 盤6 職共通データと一致
 OK nimeia 盤7 職共通データと一致
+OK azeyma 盤1 職共通データと一致
+OK azeyma 盤2 職共通データと一致
+OK azeyma 盤3 職共通データと一致
+OK azeyma 盤4 職共通データと一致
+OK azeyma 盤5 職共通データと一致
+OK azeyma 盤6 職共通データと一致
+OK azeyma 盤7 職共通データと一致
 OK nyr 盤面ステータスの集計一致（10種）
 OK nime 盤面ステータスの集計一致（10種）
 OK azema 盤面ステータスの集計一致（10種）
 OK nimeya 盤面ステータスの集計一致（10種）
 OK nimeiya 盤面ステータスの集計一致（15種）
 OK nimeia 盤面ステータスの集計一致（15種）
+OK azeyma 盤面ステータスの集計一致（0種）
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
@@ -357,7 +402,9 @@ OK nimeia pvp 配置表に グリフォンの矢
 OK nimeia pvp 配置表に 爆発の矢
 OK nimeia pvp 配置表に 支援射撃
 OK nimeia pvp 配置は12枠
-OK 盤面の凡例に 白1・緑2・青3・橙4（6件）
+OK azeyma boss 配置は12枠
+OK azeyma pvp 配置は12枠
+OK 盤面の凡例に 白1・緑2・青3・橙4（7件）
 OK 旧凡例の残りなし
 OK 凡例の置換: 中央の紋章＝開始
 OK 凡例の置換: vg>取得済み（琥珀枠）
@@ -386,7 +433,10 @@ OK nimeiya 雑魚狩りの単独プリセットは無し
 OK nimeia boss スキルカード
 OK nimeia pvp スキルカード
 OK nimeia 雑魚狩りの単独プリセットは無し
-OK キャラ詳細 6件
+OK azeyma boss スキルカード
+OK azeyma pvp スキルカード
+OK azeyma 雑魚狩りの単独プリセットは無し
+OK キャラ詳細 7件
 OK スキルアイコンはすべて画像
 OK にめーや将来案の追加 20（20以内）
 OK 表層PvPの注記を差し替え
@@ -396,6 +446,7 @@ OK azema 表層PvPの装着はすべて取得済み
 OK nimeya 表層PvPの装着はすべて取得済み
 OK nimeiya 表層PvPの装着はすべて取得済み
 OK nimeia 表層PvPの装着はすべて取得済み
+OK azeyma 表層PvPの装着はすべて取得済み
 OK 共通の資料の更新: Nyrneia（申告86点）とあーぜ…
 OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: にめ95点・にめーや75点は表示Lv…
@@ -407,11 +458,11 @@ OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
 OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-17 00:37 に更新
+OK 公式データの取得日時を 2026-12-21 22:15 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（163件）
-OK ページ内リンク 138件（欠け []）
+OK id重複なし（180件）
+OK ページ内リンク 154件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク
@@ -426,4 +477,6 @@ OK nimeiya 組み合わせ欄へのリンク
 OK nimeiya 所持点内で5枠を装着
 OK nimeia 組み合わせ欄へのリンク
 OK nimeia 所持点内で5枠を装着
+OK azeyma 組み合わせ欄へのリンク
+OK azeyma 所持点内で0枠を装着
 OK 書き出し後に古い文言が残っていない

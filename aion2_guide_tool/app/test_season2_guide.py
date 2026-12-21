@@ -34,8 +34,8 @@ class SeasonGuideTest(unittest.TestCase):
                     placed = {skill for slot in slots for skill in slot[2]}
                     self.assertEqual(12, len(slots))
                     self.assertTrue(all(len(slot[2]) <= 6 for slot in slots))
-                    # 氷結成功時だけ撃てる技を通常の期待値には含めない。
-                    attacks = placed.intersection(model["act"]) - {"氷結爆発"}
+                    # 氷結・グロッキー・ガード・回避などに依存する技は通常時の指数から除く。
+                    attacks = placed.intersection(model["act"]) - {"氷結爆発", "台風連打", "回転脚", "鉄山靠"}
                     self.assertEqual(attacks, set(model["rot"][mode]))
 
     def test_marchutan_compares_equal_cost_paths_without_touching_normal_boards(self):

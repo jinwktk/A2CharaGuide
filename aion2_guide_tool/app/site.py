@@ -19,6 +19,7 @@ import tuning
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG
 
 EMB = {  # 職の紋章（外部画像なし）
+    'FIGHTER': '<path class="e1" d="M11 27V17l9-4 9-5 10 3 9 4 5 14-7 13-2 13H20l-2-12-8-8z"/><path class="e2" d="M19 43h27l-2 12H20z"/><path class="e3" d="M20 14v11m9-16v15m10-12v14M12 26l19-2 6 6-11 4 6 8m-11 8h22"/>',
     'TEMPLAR': '<path d="M32 6 52 13v17c0 13-9 22-20 28C21 52 12 43 12 30V13z" class="e1"/><path d="M32 14 45 19v11c0 9-6 15-13 20-7-5-13-11-13-20V19z" class="e2"/><path d="M32 20v24M24 29h16" class="e3"/>',
     'CHANTER': '<circle cx="32" cy="32" r="22" class="e1"/><path d="M32 12 37 27 52 32 37 37 32 52 27 37 12 32 27 27z" class="e2"/><circle cx="32" cy="32" r="5" class="e3"/>',
     'SORCERER': '<path d="M32 6 38 26 58 32 38 38 32 58 26 38 6 32 26 26z" class="e1"/><circle cx="32" cy="32" r="9" class="e2"/><path d="M32 22c4 4 4 8 0 10-4-2-4-6 0-10z" class="e3"/>',
@@ -139,6 +140,10 @@ def stig_desc_rows(cls, n):
 
 def stig_cards(k, pur):
     st = STATE[k]; C = st['C']; cls = C['cls']; out = []
+    if not C['equip'][pur]:
+        if not C.get('stig_slots', 5):
+            return '<p class="note">装着枠は未解放です。Lv22を目安に最初の枠が開きます。</p>'
+        return '<p class="note">現在の装着候補はありません。取得後に更新し、余った点は育成プランに入力してください。</p>'
     for n in C['equip'][pur]:
         lv = 20 if pur == 'pvp' else C['stig_plan'].get(n, 0)
         cur = st['stig_cur'].get(n, 0)
@@ -209,6 +214,11 @@ def preset(k, pur, label):
     links = ''.join(f'<a href="#{key}-{section}"><i>{i}</i>{text}</a>'
                     for i, (section, text) in enumerate([('changes', '変更点'), ('skills', 'スキル'), ('hotbar', 'クイックスロット')], 1))
     intro = f'<nav class="steps" aria-label="{label}の設定手順">{links}</nav>'
+    if C.get('locked'):
+        upcoming = sorted(C['locked'].items(), key=lambda item: item[1])
+        roadmap = '　'.join(f'Lv{lv} {E(name)}' for name, lv in upcoming)
+        intro += (f'<details class="reason"><summary>これから習得する技（次はLv{upcoming[0][1]}）</summary>'
+                  f'<p class="rnote">{roadmap}</p></details>')
     if note:
         intro += f'<details class="reason"><summary>この構成を選んだ理由と試算</summary><p class="rnote">{E(note)}</p></details>'
     body = (panel(label, intro, 'intro')
@@ -310,6 +320,7 @@ def char_page(k):
                  f'<p class="rnote">{E(C["board_rule"])}</p></details>' + board)
         if st['pnow']:
             board = board.replace('</h5>', f' <span class="gain">火力指数 {C["now_gain"]:+.2f}%</span></h5>', 1)
+    board_tip = 'スキルのLvを上げる前に、盤面のマスを開いてください。' if any(b <= 4 for b in C.get('open_boards', (1,))) else ''
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
     rp = sys.modules.get("research_patch")
@@ -325,7 +336,7 @@ def char_page(k):
 {growplan.panel(k, C["name"])}
 {pending_char(k)}
 {panel("キャラクター情報", D.char_head(k) + '<p class="note">素Lv・スティグマLv・ディーヴァニオン盤はPvEと表層PvPで共通です。</p>' + summ, "char-info")}
-{panel("ディーヴァニオン", '<p class="note">スキルのLvを上げる前に、盤面のマスを開いてください。マスをタップすると、位置や効果を盤の下に表示します。盤を選んで左右キーでも確認できます。</p>' + board, "bdp", f"{k}-board")}
+{panel("ディーヴァニオン", '<p class="note">' + board_tip + 'マスをタップすると、位置や効果を盤の下に表示します。盤を選んで左右キーでも確認できます。</p>' + board, "bdp", f"{k}-board")}
 <nav class="ptabs" id="{k}-tabs" aria-label="プリセットと調整">{tabs}</nav>
 {"".join(preset(k, pu, label) for pu, label in PURP2)}
 {edit}
@@ -421,7 +432,7 @@ def page():
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">
-<title>AION2 ユスティエル 6キャラ ビルドガイド（2026-11-28）</title>
+<title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title>
 <style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}</style>
 {growplan.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
 {topbar()}<main>{body}</main>
@@ -462,6 +473,7 @@ for _g, _n in (('N', 'common'), ('R', 'rare'), ('L', 'legend'), ('U', 'unique'))
 for _c in ('TEMPLAR', 'CHANTER', 'CLERIC', 'SORCERER', 'RANGER'):
     _f = f's_{_c.lower()}.webp'   # 画像が無い職（ソーサラー・レンジャー）はチャンターの中央画像で代用
     SYMS[f'nd-{_c}'] = (_b64(_f if os.path.exists(os.path.join(NDIR, _f)) else 's_chanter.webp'), 96)
+SYMS['nd-FIGHTER'] = (_ICSS[ICON[('FIGHTER', '連撃')]], 64)
 SYM_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
             + ''.join(f'<symbol id="{i}" viewBox="0 0 {s} {s}"><image href="data:image/webp;base64,{d}" width="{s}" height="{s}"/></symbol>' for i, (d, s) in SYMS.items())
             + '</defs></svg>')
@@ -531,7 +543,7 @@ svg.lgi{width:20px;height:20px;vertical-align:-5px;margin:0 4px 0 8px;border-rad
 if __name__ == '__main__':
     chk('function svg(b){\n    const cur=new Set(C.plans.cur[b]),O=S.open[b],N=BD[b]' in ED.JS and "sym='nd-'+C.cls" in ED.JS, '調整タブの盤面を画像マスに置換')
     chk(_OLD_LG not in ED.JS and 'lgg' in ED.JS, '調整タブの凡例を画像に置換')
-    chk(len(SYMS) == 11, f'盤面画像 {len(SYMS)}種（等級4×取得/未取得＋職3）')
+    chk(len(SYMS) == 8 + len(EMB), f'盤面画像 {len(SYMS)}種（等級4×取得/未取得＋職{len(EMB)}）')
     chk("U:'橙'" in ED.JS and 'lgg' in ED.JS, '調整タブの等級表示・凡例')
     chk(all(G.COST[g] == c for g, c in (('Common', 1), ('Rare', 2), ('Legend', 3), ('Unique', 4))), '結晶数 白1・緑2・青3・橙4')
     out = post(page())

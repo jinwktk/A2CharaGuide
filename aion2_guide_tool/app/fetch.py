@@ -20,6 +20,7 @@ BOARDS = {
     'CHANTER': range(81, 88),
     'SORCERER': range(61, 68),
     'RANGER': range(31, 38),
+    'FIGHTER': range(91, 98),
 }
 API = 'https://aion2.plaync.com/api/character/'
 TMP = '_new'
@@ -58,6 +59,58 @@ def validate_board(data, expected_id):
     return data
 
 
+def validate_character(data, equipment, char, character_id, server_id):
+    """生成に必要なプロフィール・解放状況・装備・技が揃うまで成功扱いにしない。"""
+    if not isinstance(data, dict) or not isinstance(equipment, dict):
+        raise ValueError('公式の応答が想定と違います')
+    profile = data.get('profile')
+    equip_list = equipment.get('equipment', {}).get('equipmentList')
+    skill_list = equipment.get('skill', {}).get('skillList')
+    if not isinstance(profile, dict) or not profile or not isinstance(equip_list, list) or not isinstance(skill_list, list):
+        raise ValueError('公式の応答が想定と違います')
+    if char['cls'] != 'FIGHTER':
+        return data, equipment
+    if (profile.get('characterId') != character_id or profile.get('serverId') != server_id
+            or profile.get('className') != char.get('clsj')):
+        raise ValueError('別のキャラクターまたはクラスのプロフィールが返りました')
+    level = profile.get('characterLevel')
+    if not isinstance(level, int) or isinstance(level, bool) or level < 1:
+        raise ValueError('キャラクターLvが不正です')
+    stats = data.get('stat', {}).get('statList') or []
+    item_level = next((s.get('value') for s in stats if s.get('type') == 'ItemLevel'), None)
+    if not isinstance(profile.get('combatPower'), int) or not isinstance(item_level, int):
+        raise ValueError('戦闘力またはアイテムLvを確認できません')
+    if not isinstance(data.get('title', {}).get('titleList'), list):
+        raise ValueError('称号の一覧を確認できません')
+
+    if not equip_list or not skill_list:
+        raise ValueError('装備またはスキルの一覧が空です')
+    required_item = ('id', 'enchantLevel', 'slotPos', 'slotPosName')
+    if any(not isinstance(item, dict) or any(field not in item for field in required_item) for item in equip_list):
+        raise ValueError('装備の一覧に必要な項目がありません')
+    if not any(item['slotPosName'] == 'MainHand' and item.get('name') for item in equip_list):
+        raise ValueError('メイン武器を確認できません')
+    required_skill = ('id', 'name', 'category', 'skillLevel', 'acquired', 'icon')
+    if any(not isinstance(skill, dict) or any(field not in skill for field in required_skill) for skill in skill_list):
+        raise ValueError('スキルの一覧に必要な項目がありません')
+    if not any(skill['name'] == '連撃' and skill['category'] == 'Active' for skill in skill_list):
+        raise ValueError('ファイターの基本技を確認できません')
+
+    # 盤の解放状況を表示・推奨範囲の判定に使う。
+    board_list = data.get('daevanion', {}).get('boardList')
+    expected = set(BOARDS['FIGHTER'])
+    if not isinstance(board_list, list) or len(board_list) != len(expected):
+        raise ValueError('ファイターのディーヴァニオン一覧が不完全です')
+    found = []
+    for board in board_list:
+        if not isinstance(board, dict) or board.get('id') not in expected or board.get('open') not in (0, 1):
+            raise ValueError('ファイターのディーヴァニオン一覧が不正です')
+        found.append(board['id'])
+    if set(found) != expected:
+        raise ValueError('ファイターのディーヴァニオン一覧に重複または欠落があります')
+    return data, equipment
+
+
 def run(argv=None, getter=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     only = [arg for arg in argv if not arg.startswith('-')]
@@ -91,8 +144,7 @@ def run(argv=None, getter=None):
                 print(f'{char["name"]}: プロフィール・装備', flush=True)
                 info = pool.submit(getter, API + 'info?' + query).result()
                 equipment = pool.submit(getter, API + 'equipment?' + query).result()
-                if not info.get('profile') or not equipment.get('equipment') or not equipment.get('skill'):
-                    raise ValueError('公式の応答が想定と違います')
+                validate_character(info, equipment, char, character_id, server_id)
                 with open(f'{TMP}/{key}_info.json', 'w', encoding='utf-8') as file:
                     json.dump(info, file, ensure_ascii=False)
                 with open(f'{TMP}/{key}_equip.json', 'w', encoding='utf-8') as file:
@@ -163,10 +215,18 @@ def run(argv=None, getter=None):
         return 0
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
-    old = open('fetched.txt', encoding='utf-8').read().strip() if os.path.exists('fetched.txt') else now
+    if os.path.exists('fetched.txt'):
+        with open('fetched.txt', encoding='utf-8') as file:
+            old = file.read().strip()
+    else:
+        old = now
     with open('fetched.txt', 'w', encoding='utf-8') as file:
         file.write(now)
-    fetched = json.load(open('fetched.json', encoding='utf-8')) if os.path.exists('fetched.json') else {}
+    if os.path.exists('fetched.json'):
+        with open('fetched.json', encoding='utf-8') as file:
+            fetched = json.load(file)
+    else:
+        fetched = {}
     fetched = {**{char['k']: old for char in builds.CHARS}, **fetched}
     with open('fetched.json', 'w', encoding='utf-8') as file:
         json.dump({**fetched, **{key: now for key in keys}}, file, ensure_ascii=False)

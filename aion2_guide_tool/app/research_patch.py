@@ -16,6 +16,12 @@ def _gear(k):
     return c
 for _C in builds.CHARS:
     _k = _C['k']; _eq = _j.load(open(f'{_k}_equip.json', encoding='utf-8'))['skill']['skillList']
+    if _C['cls'] == 'FIGHTER':
+        with open(f'{_k}_info.json', encoding='utf-8') as _source:
+            _info = _j.load(_source)
+        _C['locked'], _C['stig_slots'] = builds.fighter_progress(_info['profile']['characterLevel'], _eq)
+        _C['open_boards'] = [b['id'] - 90 for b in _info.get('daevanion', {}).get('boardList', [])
+                             if 91 <= b['id'] <= 97 and b['open']]
     _C['stig_now'] = {SS.stigma_name(x): x['skillLevel'] for x in _eq if x['category'] == 'Dp' and x['skillLevel'] > 0}
     _used = sum(gdata.STIG_COST[min(20, v)] for v in _C['stig_now'].values())
     _B = {b: _ld(_k, b) for b in range(1, 8)}; _S = {b: _op(_B[b]) for b in _B}
@@ -104,6 +110,7 @@ SEASON_HTML = '''<section class="pn" id="season2"><h3 class="pnh">シーズン2�
 <li><b>あーぜま</b>　弱化の烙印から2秒、苦痛の連鎖から3秒だけ断罪を使えます。大地の懲罰はLv5で持続ダメージの間隔半減、Lv20で持続を10秒延長。治癒力強化はLv1で15.4%、以降は1Lvごとに+0.4ポイント。回復量やバリアの価値は個人火力に入れていません。</li>
 <li><b>支援効果</b>　不敗のマントラと保護の光はLv1でPvE増幅・耐性5.5%、以降+0.5ポイント。PvPではその半分です。重複分は加算しません。疾風の権能の速度上昇は本人20%、味方10%です。</li>
 <li><b>悪夢のソロモード</b>　全職で背後ダメージ増幅の半分が前方ダメージ増幅に加算され、クレリックはさらにPvEダメージ増幅が15ポイント増えます。通常のボス・雑魚の指数には含めません。</li>
+<li><b>Azeyma</b>　連撃で怒りをため、暴走中は飛脚と連環拳を使います。習得の目安は<a href="https://shugo.gg/ja/skills/fighter" target="_blank" rel="noopener noreferrer">ファイターのスキル表</a>、装着枠は<a href="https://aion2maps.com/guides/skills-and-stigma/" target="_blank" rel="noopener noreferrer">スティグマの解放条件</a>を参照。<a href="https://metabot.gg/ja_JP/aion-2/guides/brawler-guide" target="_blank" rel="noopener noreferrer">MetaBotの育成案</a>にガード用の1枠を加えた暫定案です。火力指数には暴走の維持時間や闘気中の追加ダメージを含めていません。</li>
 <li><b>マルクタン盤</b>　遠征報酬で育てる7枚目は専用の結晶で管理します。「調整」で所持数を変えると、今の装備で次に開ける候補を比較できます。</li>
 </ul>
 <p>日本公式で数値を確認できない効果のうち、<a href="https://xn--ok0b896b9wh.kr/wiki/skills/sorcerer/15110000" target="_blank" rel="noopener noreferrer">冬の束縛</a>③の持続10秒・冬の幻影の基本威力比1.2倍と、<a href="https://xn--ok0b896b9wh.kr/wiki/skills/chanter/18160000" target="_blank" rel="noopener noreferrer">暴風の呪文</a>の再使用45秒は韓国版データを使った仮定です。日本版の実測値とは異なる可能性があります。</p>
@@ -163,6 +170,16 @@ FX['SORCERER']['optional_pve'] = ['氷鎖', '氷結', '氷結爆発']
 for _mode in ('boss', 'pve'):
     _sorc = FX['SORCERER']
     _sorc['rot'][_mode] = [n for n in _sorc['rot'][_mode] if n not in _sorc['optional_pve']]
+for _char in builds.CHARS:
+    if _char.get('locked'):
+        _model = FX[_char['cls']]
+        _model['leveling'] = True
+        _model['limits'].append('通常技・パッシブの習得中は、PvEで防御力とダメージ耐性が0の相手を想定')
+        for _pool in ('pas', 'proc'):
+            for _name in _char['locked']:
+                _model[_pool].pop(_name, None)
+        for _mode, _rotation in _model['rot'].items():
+            _model['rot'][_mode] = [n for n in _rotation if n not in _char['locked']]
 ROT = {c: FX[c]['rot'] for c in FX}
 _nn = {C['k']: C['declared']['normal'] for C in builds.CHARS}
 EXTRA = {'nimeya': max(20, _nn['nime'] - _nn['nimeya'])}  # にめーやは にめ と同じ結晶数にそろえた時の案
@@ -187,7 +204,8 @@ def _opt(k):
         C = next(C for C in builds.CHARS if C['k'] == k)
         boards, cur = _model_inputs(k)
         _OPT[k] = BO.optimize(k, C['cls'], boards, EXTRA.get(k, BO.FUTURE_EXTRA), X=FX[C['cls']],
-                              stg={**{n: 0 for n in cur}, **C['stig_plan']}, equip=C['equip']['boss'], stig_cur=cur, prio=RB.TOP_NODES.get(C['cls'], ()))
+                              stg={**{n: 0 for n in cur}, **C['stig_plan']}, equip=C['equip']['boss'], stig_cur=cur,
+                              prio=RB.TOP_NODES.get(C['cls'], ()), open_boards=C.get('open_boards', BO.BOARDS))
     return _OPT[k]
 def _build_all():
     for C in builds.CHARS: PL.PLANS[C['k'] + '_now'] = _opt(C['k'])[0]
@@ -220,6 +238,9 @@ for _cls in FX:
         P[_cls][_n] = (_h, _h, _pv)
     # 使わない方が火力が上がる技を、回し（火力計算）から外す。CDなしの連打技は少しでも上がれば、CD技は+2%を超えたら外す
     UNUSED[_cls] = {}
+    # 通常時だけの指数では怒りの回収・暴走中の効用を評価できない。
+    if _cls == 'FIGHTER':
+        continue
     while True:
         _base = _sc(); _best = None
         for _n in sorted(set(_X['rot']['boss']) | set(_X['rot']['pve'])):
@@ -243,8 +264,11 @@ SHARED = {c: [n for n in ACQUIRED[v[0]['k']] if all(n in ACQUIRED[x['k']] for x 
 for C in builds.CHARS:
     _acq = ACQUIRED[C['k']]
     _bud = max(C['declared']['stig'], sum(gdata.STIG_COST[min(20, v)] for v in C['stig_now'].values()))
-    _plan = RB.plan(C['cls'], _bud, _acq, gdata.STIG_COST)
+    _plan = RB.plan(C['cls'], _bud, _acq, gdata.STIG_COST, C.get('stig_slots', 5))
     _allowed = SHARED.get(C['cls'])
+    if C['cls'] == 'FIGHTER':
+        # 13種すべてを総当たりせず、解放済みの推奨枠内で配分を比較する。
+        _allowed = list(_plan)
     if '集中防御' in _plan and _allowed is not None:
         _allowed = [n for n in _acq if n in _plan]
     _M2 = _current_model(C)
@@ -265,6 +289,14 @@ for C in builds.CHARS:
     lv = '・'.join(f'{n}{r["stg"][n]}' for n in order)
     drop = '、'.join(r['dropped']) or 'なし'
     _rf = RB.REF[C['cls']]; _o = r['opt']; _olv = '・'.join(f'{n}{_o["stg"][n]}' for n in sorted(_o['stg'], key=lambda n: -_o['stg'][n]))
+    if C['cls'] == 'FIGHTER':
+        _allocation = f'{lv}に{r["used"]}点を配分します。' if order else '今は通常スキルで戦います。'
+        _capacity = (f'解放の目安は現在{C["stig_slots"]}枠です。' if C['stig_slots'] else '装着枠はまだ開いていません。')
+        _why = (f'{_allocation}{_capacity}'
+                f'育成方針は{_rf["rule"]}。{_rf["src"]}です。'
+                '火力指数は通常状態の目安です。' + '。'.join(_X2['limits']) + '。')
+        C['notes'] = {'boss': _why, 'mob': _why}
+        continue
     _personal = ''
     if '集中防御' in order:
         _personal = 'ガードを確保するため、5枠目は集中防御を残します。敵の攻撃に合わせて手動で使います。'
@@ -285,7 +317,10 @@ for C in builds.CHARS:
     C['notes'] = {**C.get('notes', {}), 'boss': txt, 'mob': txt}
 for _c, _v in SAME.items():
     _shared_slots = [set(SEL[x['k']]['stg']) for x in _v]
-    assert all(len(s) == 5 for s in _shared_slots), ('装着は5枠', _c, _shared_slots)
+    for _mate, _slots_for_char in zip(_v, _shared_slots):
+        _available = ACQUIRED[_mate['k']]
+        _expected = min(_mate['stig_slots'], len(_available), SEL[_mate['k']]['budget']) if _c == 'FIGHTER' else 5
+        assert len(_slots_for_char) == _expected and _slots_for_char.issubset(_available), (_mate['k'], _shared_slots)
     # 集中防御が未取得の人だけ暴風の呪文で代用できる。それ以外は装着をそろえる。
     if _c == 'CHANTER':
         for _char, _slots_for_char in zip(_v, _shared_slots):
@@ -299,6 +334,9 @@ BOARD_RULE = ('盤面の推奨は火力計算（対ボスと雑魚狩りの平�
 for C in builds.CHARS:
     now, fut, _m = _opt(C['k']); C['board_now'] = C['k'] + '_now'
     C['board_rule'] = BOARD_RULE.format(top='・'.join(x.rstrip(' +') for x in RB.TOP_NODES[C['cls']]), ex=EXTRA.get(C['k'], BO.FUTURE_EXTRA), rm='・'.join(x.split(' ')[0] for x in BO.REMOVABLE[C['cls']]))
+    if C['cls'] == 'FIGHTER':
+        C['board_rule'] = ('ファイターの上位者の盤面は未集計です。将来案は通常4盤を開放した場合に、'
+                           '今の装備と習得済みの技で、経路を含む1結晶あたりの火力指数の伸びから選びます。')
     C['optional_pve'] = _m.X.get('optional_pve', [])
     if C['optional_pve']:
         C['board_rule'] = '炎系を優先します。氷鎖・氷結・氷結爆発を新たに開ける経路と、そのための迂回は提案しません。' + C['board_rule']
@@ -391,7 +429,49 @@ def _slots(L, macs, R):
         name, how = R[i] if i < len(R) else ('', '')
         out.append((f'右{i + 1}', '手動', [name] if name else [], name or '（空き）', how))
     return out
+
+def fighter_preset(C, pu, acquired):
+    """習得済みの通常技と、解放枠に収まるスティグマだけを配置する。"""
+    locked = C['locked']
+    if pu == 'pvp':
+        priority = ['激怒', '血流遮断', '阻止不可', '空破斬', '瞬歩']
+        equip = [n for n in dict.fromkeys(priority + list(acquired)) if n in acquired][:C['stig_slots']]
+    else:
+        equip = C['equip'][pu]
+    rows = [r for r in builds.LAYOUT['FIGHTER'][pu] if r[1] not in locked]
+    left = [(n, how) for pos, n, _, _, how in rows if pos.startswith('左')]
+    right = [(n, how) for pos, n, _, _, how in rows if pos.startswith('右')]
+    manual = {'集中ガード': '敵の大技に合わせて防ぐ', '阻止不可': '相手の妨害に合わせて使う',
+              '瞬歩': '追撃や離脱に使う', '全力': '怒りをため、暴走の前に使う'}
+    for n, how in manual.items():
+        if n in equip and len(right) < 4:
+            right.append((n, how))
+    macros = []
+    for pos, title in (('中1', '通常攻撃'), ('中2', '飛脚')):
+        group = [(n, how) for p, n, _, _, how in rows if p == pos]
+        if group:
+            macros.append((title, [n for n, _ in group], '0.1s', '。'.join(how for _, how in group)))
+    reactions = {n: how for n, how in builds.FIGHTER_CONDITIONAL.items() if n not in locked}
+    if reactions:
+        macros.append(('条件付き', list(reactions), '0.1s', '。'.join(f'{n}は{how}' for n, how in reactions.items())))
+    rest = [n for n in equip if n not in dict(right)]
+    if rest:
+        macros.append(('スティグマ', rest, '0.1s', '習得した技の発動条件に合わせて使う。Lv1の攻撃技は装着のみ'))
+    note = ('表層PvPで使う際の配置案です。取得済みの技から、接近と妨害を優先します。'
+            if pu == 'pvp' else C['notes'][pu])
+    tips = ['左と右の各4枠は手動、中央4枠はマクロです。']
+    if '連環拳' not in locked and '疾風撃' not in locked:
+        tips += builds.MACROS['FIGHTER'][pu]
+    if '昇天打' not in locked:
+        tips.append('地面強打などで闘気を得たら、効果中に爆裂拳と昇天打を当てます。')
+    return dict(L=left, m=macros, R=right, equip=equip, mac=tips, note=note)
+
+
 def make_lay(C, pu):
+    if C['cls'] == 'FIGHTER':
+        preset = fighter_preset(C, pu, ACQUIRED[C['k']])
+        slots = _slots(preset['L'], preset['m'], preset['R'])
+        return dict(slots=slots, off=[], mac=preset['mac'])
     cls = C['cls']; eq = C['equip'][pu]; r = SEL[C['k']]; i = 1 if pu == 'boss' else 2; pl = PLAN[cls]; un = UNUSED[cls]
     L_ = lambda n: SLIB.get(n, ('C スティグマ', '再使用ごとに', '再使用ごとに', 'atk'))
     kind = lambda n: L_(n)[3]
@@ -455,6 +535,10 @@ def make_lay(C, pu):
     return dict(slots=slots, off=off, mac=mac + _TAIL[(cls, pu)])
 for C in builds.CHARS:
     _lb = make_lay(C, 'boss')
+    if C['cls'] == 'FIGHTER':
+        C['lay'] = {'boss': _lb, 'mob': make_lay(C, 'mob')}
+        _lb['mac'] += C['lay']['mob']['mac'][1:2]
+        continue
     _lb['mac'] = _lb['mac'] + ['雑魚の群れを狩る時: ' + t for t in _TAIL[(C['cls'], 'mob')]]
     C['lay'] = {'boss': _lb, 'mob': make_lay(C, 'mob')}
     _hm = [n for n, v in HYB[C['cls']].items() if v == '雑魚狩り向け']
@@ -503,11 +587,14 @@ PVP['nimeia'] = dict(equip=['バイゼルの権能', '祝福のボウ', 'グリ�
    mac=[_MC['RANGER'], '手動: バフマクロ → 標的の矢 → 拘束マクロC → 必中の矢。破裂の矢の後5秒は爆発の矢の威力が上がります。衝撃解除は拘束を受けたら即押し。'],
    note='表層PvPはLv20に正規化され、装備の能力値差は出ません。取得済みのスティグマがPvEと同じ5つ（バイゼルの権能・祝福のボウ・グリフォンの矢・爆発の矢・支援射撃）だけなので、装着は替えません。対人向けの封印の矢・隠れ身・大自然の息吹は未取得です。')
 for C in builds.CHARS:
+    if C['cls'] == 'FIGHTER':
+        PVP[C['k']] = fighter_preset(C, 'pvp', ACQUIRED[C['k']])
     pv = PVP[C['k']]; C['equip'] = {**C['equip'], 'pvp': pv['equip']}
     _sl = _slots(pv['L'], pv['m'], pv['R']); _pl = {n for x in _sl for n in x[2]}
     # 通常PvPの回しも実際の配置から作る。氷結の成功率が必要な追撃は含めない。
     _job = C['cls']
-    FX[_job]['rot']['pvp'] = [n for n in FX[_job]['act'] if n in _pl and n != '氷結爆発']
+    _conditional = builds.FIGHTER_CONDITIONAL if _job == 'FIGHTER' else {'氷結爆発'}
+    FX[_job]['rot']['pvp'] = [n for n in FX[_job]['act'] if n in _pl and n not in _conditional]
     for n in pv['equip']: assert n in _pl, (C['k'], n)
     C['lay'] = {**C['lay'], 'pvp': dict(slots=_sl, off=[], mac=['並べ方: 左の4つと右の4つは手動、真ん中の4つがマクロです。'] + pv['mac'][1:])}
     C['notes'] = {**C['notes'], 'pvp': pv['note']}

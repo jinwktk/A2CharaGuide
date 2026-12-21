@@ -63,7 +63,7 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     observer.observe(ub,{attributes:true,attributeFilter:['disabled']});sync()}
   else q('upd').hidden=true;
   if(!api){out.innerHTML='<p class="note">このキャラクターは計算の準備ができていません。</p>';return}
-  const a=api(),C=a.C,BD=a.BD,bl=a.gBoards('normal'),KEY='aion2guide:v1:'+k+':grow';
+  const a=api(),C=a.C,BD=a.BD,bl=a.gBoards('normal').filter(b=>C.openBoards.includes(b)),KEY='aion2guide:v1:'+k+':grow';
   let sv={};try{sv=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
   const V={dv:Math.max(0,C.budget.normal-a.curUsed(bl)),sk:0,st:Math.max(0,C.budget.stig-a.stigUsed0())};
   for(const f in V){if(Number.isFinite(sv[f])&&sv.ft===root.dataset.ft)V[f]=sv[f];q(f).value=V[f]}   // 入力は、同じ取得日時のデータにだけ引き継ぐ
@@ -78,7 +78,7 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
       if(!best)break;up[best.n]=best.t-C.skRaw[best.n];left-=best.c;base=best.d}
     return {up,left,gain:(base/b0-1)*100}}
   function compute(){return a.official(()=>{
-    const stg=C.stig_plan,eq=a.eqOf(stg),u0=a.curUsed(bl),R=V.dv>0?a.recOpen(bl,u0+V.dv):{O:{},add:[],rm:[],u:u0};   // 余り0なら重い道順の計算を省く
+    const stg=C.stig_plan,eq=a.eqOf(stg),u0=a.curUsed(bl),R=V.dv>0&&bl.length?a.recOpen(bl,u0+V.dv):{O:{},add:[],rm:[],u:u0};
     const of=O=>b=>O[b]||cur(b),dps=O=>a.calc(a.boardStats(of(O)),a.skillSum(of(O)),stg,eq).dps,b0=dps({});
     const sT=a.stigRoute(a.stigUsed0()+V.st),sU=C.stigs.reduce((t,x)=>t+D.stigCost[sT[x.n]||0],0);
     const sb=a.skillSum(cur),sk=skills(V.sk,a.boardStats(cur),sb,stg,eq);
@@ -92,6 +92,7 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     const use=r.R.u-r.u0;let h='';
     if(r.R.add.length){h='<ol>'+r.R.add.slice(0,12).map(x=>{const n=BD[x[0]][x[1]];return '<li>'+esc(D.bn[x[0]])+' '+n[0]+'行'+n[1]+'列 <b>'+esc(n[5]||'通り道')+'</b> <small>'+a.cost(x[0],x[1])+'結晶</small></li>'}).join('')+'</ol>'
       +(r.R.add.length>12?'<p>ほか '+(r.R.add.length-12)+' マス。</p>':'')+'<p>上から順に開けます（道のりのマスも含む）。'+use+' 個使用・余り '+(V.dv-use)+' 個。盤面で確かめるなら <a href="#'+k+'-edit">調整</a> タブへ。</p>'}
+    else if(!bl.length)h='<p>通常盤は未解放です。解放後に更新すると、開けるマスが表示されます。</p>';
     else h='<p>'+(V.dv>0?'この数では開けられるおすすめのマスがありません（次のマスに届きません）。':'余りが 0 なので、新しく開けるマスはありません。')+'今のマスの付け替えは「まだゲームに反映していない変更」と「このプリセットで変えること」を見てください。</p>';
     let o=card('ディーヴァニオン',r.R.add.length?'<span class="g">火力指数 '+pct(r.dvGain)+'</span>':'<span class="z">変更なし</span>',h);
     // スキル
@@ -99,10 +100,13 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     if(sn.length){h='<ul>'+sn.map(n=>{const f=C.skRaw[n],t=f+r.sk.up[n],dl=(C.skBase[n]||0)+(r.sb[n]||0);return '<li><b>'+esc(n)+'</b> 素Lv '+f+'→'+t+' <small>表示Lv '+dl+'→'+(dl+t-f)+'・'+(SC[t]-SC[f])+'点</small></li>'}).join('')+'</ul>'
       +'<p>'+(V.sk-r.sk.left)+' 点使用・余り '+r.sk.left+' 点。'+(r.sk.left>0?'余りは火力に効く上げ先がありません（回復・防御のスキルへ）。':'')+'</p>'}
     else h='<p>'+(V.sk>0?'この点数で火力が伸びるスキルはありません（回復・防御のスキルへ回してください）。':'余りが 0 なので、上げるスキルはありません。')+'</p>';
+    if(D.fx[C.cls].leveling)h+='<p>育成中の火力指数は、暴走していない状態で、防御力・ダメージ耐性が0の相手に対する試算です。</p>';
     o+=card('スキル',sn.length?'<span class="g">火力指数 '+pct(r.sk.gain)+'</span>':'<span class="z">変更なし</span>',h);
     // スティグマ
     const sd=C.stigs.map(x=>[x.n,C.stig_cur[x.n]||0,r.sT[x.n]||0]).filter(x=>x[1]!==x[2]).sort((x,y)=>y[2]-x[2]);
     if(sd.length)h='<ul>'+sd.map(x=>'<li><b>'+esc(x[0])+'</b> Lv '+x[1]+'→'+x[2]+(x[2]===0?' <small>外す</small>':x[1]===0?' <small>新しく装着</small>':'')+'</li>').join('')+'</ul><p>合計 '+r.sU+' 点（今使っている '+a.stigUsed0()+' ＋ 余り '+V.st+' のうち）。</p>';
+    else if(!C.stigSlots)h='<p>装着枠は未解放です。Lv22が最初の枠の目安です。</p>';
+    else if(!C.stigs.some(x=>x.a))h='<p>スティグマを取得したら、プロフィールを更新してください。</p>';
     else h='<p>今の配分のままがおすすめです。</p>';
     o+=card('スティグマ',sd.length?'<span class="g">'+sd.length+' 件</span>':'<span class="z">変更なし</span>',h);
     // 特化

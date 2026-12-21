@@ -22,6 +22,9 @@ class Character(TypedDict, total=False):
     future_note: str
     now_gain: float
     optional_pve: list[str]
+    locked: dict[str, int]
+    stig_slots: int
+    open_boards: list[int]
     notes: dict[str, str]
     lay: dict[str, dict]
 
@@ -96,10 +99,56 @@ CHARS: list[Character] = [
                  mob=['バイゼルの権能', '祝福のボウ', 'グリフォンの矢', '爆発の矢', '支援射撃'],
                  pvp=['バイゼルの権能', '祝福のボウ', 'グリフォンの矢', '爆発の矢', '支援射撃']),
       board_now=None, board_future=[], future_note=''),
+ dict(k='azeyma', name='Azeyma', cls='FIGHTER', clsj='ファイター', role='サブ・火力（近距離）',
+      url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDvyDS2GWTAZAsey4uqoCgbP0%3D?region=as',
+      declared=dict(skill=0, stig=0, normal=0, asfel=0),
+      base_change={}, stig_now={}, stig_plan={},
+      equip=dict(boss=[], mob=[], pvp=[]),
+      board_now=None, board_future=[], future_note=''),
 ]
 
+# 情報室では未解放の技も一律で習得Lv1と返るため、Global版の習得表と突き合わせる。
+# https://shugo.gg/ja/skills/fighter
+FIGHTER_LEVELS = {
+    '連撃': 1, '飛脚': 1, '暴走': 1, '疾風撃': 3, '連環拳': 4, '台風連打': 5,
+    '回転脚': 7, '地面強打': 8, '鉄山靠': 10, '爆裂拳': 12, '昇天打': 14, '衝撃解除': 16,
+    '精神転換': 1, '戦線維持': 6, '正面突破': 9, '威勢': 11, '暴走増幅': 13,
+    '衝撃的中': 15, '衝撃打': 17, '巨大な怒り': 21, '蘇生の契約': 23, '軽量化': 25,
+}
+
+
+def fighter_progress(level: int, skills: list[dict]) -> tuple[dict[str, int], int]:
+    """未解放技と装着枠の目安。実際に振られているLvを優先する。"""
+    trained = {s['name'] for s in skills if s['skillLevel'] > 1}
+    locked = {n: lv for n, lv in FIGHTER_LEVELS.items() if lv > level and n not in trained}
+    # https://aion2maps.com/guides/skills-and-stigma/
+    slots = sum(level >= threshold for threshold in (22, 27, 32, 37, 45))
+    used = sum(s['category'] == 'Dp' and s['skillLevel'] > 0 for s in skills)
+    return locked, min(5, max(used, slots))
+
+
+FIGHTER_CONDITIONAL = {
+    '台風連打': 'グロッキー中のみ。爆裂拳と昇天打の再使用を短縮',
+    '回転脚': 'ガード成功後の反撃。命中で闘気を得る',
+    '鉄山靠': '緊急回避後か飛行中に距離を詰める',
+}
+
+
 # スキル配置（キー, スキル, 列, 優先, 押し方）
+# 条件が揃う時だけ使う台風連打・回転脚・鉄山靠は、通常の火力計算から外す。
+_FIGHTER_ROTATION = [
+    ('中1', '連環拳', 'A 連打', 1, 'クリティカル後。暴走中は条件なし'),
+    ('中1', '連撃', 'A 連打', 2, '怒りをためる'),
+    ('中2', '飛脚', 'A 連打', 3, '暴走中に連環拳の再使用を短縮'),
+    ('左1', '疾風撃', 'B 接近', 1, '離されたら距離を詰める'),
+    ('左2', '地面強打', 'B 起点', 2, '命中で闘気を得る'),
+    ('左3', '爆裂拳', 'B 火力', 3, '通常時は最大まで溜め、暴走中は即時発動'),
+    ('左4', '昇天打', 'B 火力', 4, '闘気が残っている間に当てる'),
+    ('右1', '暴走', 'C 強化', 1, '怒りをためてから手動で発動'),
+    ('右2', '衝撃解除', 'D 手動', 1, '拘束された直後に使う'),
+]
 LAYOUT = {
+ 'FIGHTER': {mode: _FIGHTER_ROTATION for mode in ('boss', 'mob', 'pvp')},
  'CHANTER': {
   'boss': [
    ('右クリック', 'マクロA（岩撃砕→打撃砕→岩撃砕→百裂撃）', 'A 連打', 1, '押しっぱなし。岩撃砕の使用可能時間を逃さない'),
@@ -328,6 +377,11 @@ LAYOUT = {
 }
 
 MACROS = {
+ 'FIGHTER': {
+  'boss': ['通常時は連撃で怒りをため、クリティカルが出たら連環拳を使います。'],
+  'mob': ['敵を正面にまとめ、連撃と飛脚を複数の敵に当てます。'],
+  'pvp': ['疾風撃で距離を詰め、相手の動きに合わせて攻撃します。'],
+ },
  'CHANTER': {
   'boss': ['マクロA（右クリック・列A）: ①岩撃砕 → 遅延0.1s → ②打撃砕 → 0.1s → ③岩撃砕 → 0.1s → ④百裂撃。押しっぱなし。打撃砕／マルクタン／回転撃の後2〜3sだけ岩撃砕が使えるので、その窓で岩撃砕を2回入れる狙い。',
            'グロッキー時（手動）: 疾風の権能（直前）→ 滅火 → 回転撃 → マクロA。疾風乱舞は今回は登録しない（下の検証を参照）。'],

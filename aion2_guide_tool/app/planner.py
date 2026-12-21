@@ -43,8 +43,14 @@ def build_data():
         C['boardCur'] = {a: round(v, 2) for a, v in board.items()}  # 公式の現在の盤面ぶん（検算用）
         C['budget']['stig'] = max(STATE[k]['C']['declared']['stig'], STATE[k]['st0'])
         C['skBase'] = RP._opt(k)[2].skbase
-        C['skRaw'] = {s['name']: s['base0'] for s in STATE[k]['skills']}   # 素Lv（育成プランのスキルポイント配分用）
-        C['critRes0'] = max(0, round(RP._opt(k)[2].crit0 - 250))  # クリティカル率が25%になる相手の抵抗（盤面の推奨と同じ前提）
+        char = STATE[k]['C']
+        C['skRaw'] = {s['name']: s['base0'] for s in STATE[k]['skills']}
+        C['openBoards'] = char.get('open_boards', list(range(1, 8)))
+        C['stigSlots'] = char.get('stig_slots', 5)
+        model = RP._opt(k)[2]
+        C['critRes0'] = model.crit_res
+        if C['cls'] == 'FIGHTER':
+            C['enemy'] = model.enemy
         C['nowGain'] = round(RP._opt(k)[0]['gain'], 4) if RP._opt(k)[0] else 0
         for s in C['stigs']: s['ic'] = SITE.ICON.get((C['cls'], s['n']), '')
         # 検算: データの盤面集計と、マス単位の集計が一致すること
@@ -56,9 +62,10 @@ def build_data():
         chk(cur == C['boardCur'], f'{k} 盤面ステータスの集計一致（{len(cur)}種）')
     D['fx'] = {cls: {k_: v for k_, v in X.items() if k_ != 'unmapped'} for cls, X in RP.FX.items()}
     for k, C in D['chars'].items():
-        # PvE兼用と育成プランは公式の推奨と同じ5枠・同じ育成順を使う。
+        # 序盤でまだ点を振っていない場合も、余りの入力後に取得済みの技を選べるようにする。
         steps = RP.RB.steps_for(C['cls'], RP.ACQUIRED[k])
-        C['refSteps'] = [(n, lv) for n, lv in steps if n in RP.SEL[k]['stg']]
+        eligible = RP.ACQUIRED[k] if C['cls'] == 'FIGHTER' else RP.SEL[k]['stg']
+        C['refSteps'] = [(n, lv) for n, lv in steps if n in eligible]
         Cb = STATE[k]['C']; C['equipCur'] = [n for n in Cb['stig_now'] if Cb['stig_now'][n] > 0]; C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
     D['skillCost'] = [0] + [gdata.SKILL_COST[i] for i in range(1, 11)]
     D['sdesc'] = {}
@@ -190,7 +197,7 @@ document.querySelectorAll('.ed').forEach(root=>{
   }
   function defaults(){const b=C.base,d=F.defaults||{};return {wMin:b.wMin||0,wMax:b.wMax||0,baseAtk:b.baseAtk||0,addAtk:b.addAtk||0,atkPct:b.atkPct||0,wAmp:b.wAmp||0,seal:d.seal!=null?d.seal:10,
     amp:b.amp||0,pveAmp:b.pveAmp||0,bossAmp:b.bossAmp||0,pvpAmp:b.pvpAmp||0,pveAtk:b.pveAtk||0,bossAtk:b.bossAtk||0,pvpAtk:b.pvpAtk||0,crit:b.crit||0,critPct:b.critPct||0,critAmp:b.critAmp||0,
-    hard:b.hard||0,perfect:b.perfect||0,multi:b.multi||0,speed:b.speed||0,cdr:b.cdr||0,pierce:b.pierce||0,critAtk:b.critAtk||0,sealAdd:b.sealAdd||0,defense:b.defense||0,addDef:b.addDef||0,enemy:(e=>{e.boss.critRes=C.critRes0;e.pve.critRes=C.critRes0;return e})(JSON.parse(JSON.stringify(F.enemy)))}}
+    hard:b.hard||0,perfect:b.perfect||0,multi:b.multi||0,speed:b.speed||0,cdr:b.cdr||0,pierce:b.pierce||0,critAtk:b.critAtk||0,sealAdd:b.sealAdd||0,defense:b.defense||0,addDef:b.addDef||0,enemy:(e=>{e.boss.critRes=C.critRes0;e.pve.critRes=C.critRes0;return e})(JSON.parse(JSON.stringify(C.enemy||F.enemy)))}}
   // ---------- 盤面の計算 ----------
   const idxMap={};for(const b in BD){idxMap[b]={};BD[b].forEach((n,i)=>idxMap[b][n[0]+','+n[1]]=i)}
   const nbs=(b,i)=>{const n=BD[b][i];return[[n[0]-1,n[1]],[n[0]+1,n[1]],[n[0],n[1]-1],[n[0],n[1]+1]].map(q=>idxMap[b][q[0]+','+q[1]]).filter(x=>x!==undefined)};
@@ -316,6 +323,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       H[n]=hs.reduce((t,x)=>t+x,0)/nact*mul*(1+ex)*(a.t*tm+ta)*factor(a);
       if(a.cd){cd=Math.max(1,cd);for(const e of es)if(e.cdnone)cd=e.cdnone;CDE[n]=cd}}
     const rt={};for(const n in CDE)rt[n]=1/CDE[n];const fl=names.filter(n=>!(n in CDE));
+    for(const n in CDE)if(X.act[n].availability==='crit')rt[n]*=cr;
     const sS=sdm.reduce((t,s)=>t+s.r,0);let busy=sS;for(const n in CDE)busy+=rt[n]*TC[n];const rest0=Math.max(0.25,1-busy);fl.forEach(n=>rt[n]=rest0/fl.length);
     for(const n of names)for(const e of eff[n])if(e.cdo&&(e.cdo[0] in CDE))rt[e.cdo[0]]=rt[e.cdo[0]]*(1+e.cdo[1]*e.cdo[2]*rt[n]);
     for(const [tgt,r] of rst)if(tgt in CDE)rt[tgt]+=r;
@@ -399,7 +407,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     return {O,add,rm,u}}
   function refRoute(points){
     const levels=Object.fromEntries(C.stigs.map(x=>[x.n,0]));
-    const names=[...new Set(C.refSteps.map(([n])=>n))].slice(0,5);
+    const names=[...new Set(C.refSteps.map(([n])=>n))].slice(0,C.stigSlots);
     for(const n of names)if(points>=D.stigCost[1]){levels[n]=1;points-=D.stigCost[1]}
     for(const [n,goal] of C.refSteps){
       if(!levels[n])continue;
@@ -425,7 +433,7 @@ document.querySelectorAll('.ed').forEach(root=>{
         for(const t of ts){const c=D.stigCost[lv]-D.stigCost[t];if(c<=0)continue;const s2=Object.assign({},stg);s2[n]=t;const d=val(s2),k=(cur-d)/c;if(!best||k<best.k)best={k,n,t,c,d}}}
       if(!best)break;stg[best.n]=best.t;u-=best.c;cur=best.d}
     for(let g=0;g<200&&u<v;g++){let best=null; // 上げる
-      for(const n of names){const lv=stg[n];if(lv>=20||(lv===0&&cnt(stg)>=5))continue;const ts=[...new Set([lv+1,TH.find(t=>t>lv&&t<=20)])].filter(Boolean);
+      for(const n of names){const lv=stg[n];if(lv>=20||(lv===0&&cnt(stg)>=C.stigSlots))continue;const ts=[...new Set([lv+1,TH.find(t=>t>lv&&t<=20)])].filter(Boolean);
         for(const t of ts){const c=D.stigCost[t]-D.stigCost[lv];if(u+c>v)continue;const s2=Object.assign({},stg);s2[n]=t;const d=val(s2),k=(d-cur)/c;if(!best||k>best.k)best={k,n,t,c,d}}}
       if(!best||best.k<=1e-9)break;stg[best.n]=best.t;u+=best.c;cur=best.d}
     return stg}
@@ -536,6 +544,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     const pl=g==='normal'?`${C.plans.now?'<button data-a="bd-now">現予算案</button>':''}<button data-a="bd-fut">将来案</button>`:'';
     return `<div class="card"><h4>ディーヴァニオン<span class="saved sp">${S.saved[g]?'✓ '+GROUPS.find(x=>x[0]===g)[1]+'を記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
       <div class="btab">${tabs}</div>
+      ${C.openBoards.includes(b)?'':'<p class="note">この盤は未解放です。以下は解放後の試算です。</p>'}
       <div class="bud"><b>${gl}</b><span>所持 <span class="numb"><button data-a="bb" data-d="-1" aria-label="所持結晶を減らす">−</button><input type="number" data-bud="${g}" value="${bud}" aria-label="所持結晶"><button data-a="bb" data-d="1" aria-label="所持結晶を増やす">＋</button></span></span>
         <span><b class="${left<0?'dn':''}">使用 ${u}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,bud?u/bud*100:0)}%"></i></span>
         <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="${g}" value="${Math.max(0,bud-curUsed(gBoards(g)))}" aria-label="結晶の余り"></span> 個 <span class="mut">（今使っている ${curUsed(gBoards(g))} ＋ 余り ＝ 所持）</span></span>
@@ -555,6 +564,7 @@ document.querySelectorAll('.ed').forEach(root=>{
         <h5 style="margin:12px 0 0">${GROUPS.find(x=>x[0]===g)[1]}：公式の現在との差</h5>${items.length?`<ul class="diff">${items.join('')}</ul>`:'<p class="note">変更なし</p>'}</div></div></div></div>`;
   }
   function stigAdvice(){ // 所持点数に合わせた「こう変えるとよい」
+    if(!C.stigSlots||!C.stigs.some(x=>x.a))return '<div class="adv"><p>装着枠とスティグマがそろうと、自動配分を利用できます。</p></div>';
     const rec=stigRoute(S.stigBudget),items=[];let use=0;
     C.stigs.forEach(x=>{const a=C.stig_cur[x.n]||0,b=rec[x.n]||0;if(a===b)return;const d=D.stigCost[b]-D.stigCost[a];use+=d;
       const op=x.sp.slice(0,4).map((t,i)=>b>=TH[i]&&a<TH[i]?t:null).filter(Boolean),cl=x.sp.slice(0,4).map((t,i)=>a>=TH[i]&&b<TH[i]?t:null).filter(Boolean);
@@ -564,7 +574,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     for(const m of modes){S.mode=m;g+=calc(bsN,sbN,rec,eqOf(rec)).dps/calc(bsN,sbN,C.stig_cur,eqOf(C.stig_cur)).dps}S.mode=keep;g=(g/modes.length-1)*100;
     const tot=C.stigs.reduce((t,x)=>t+D.stigCost[rec[x.n]||0],0),same=C.stigs.every(x=>(rec[x.n]||0)===(S.stig[x.n]||0));
     return `<div class="adv"><h5>所持 ${S.stigBudget} 点でのおすすめ <span class="${g>0.004?'up':g<-0.004?'dn':''}">火力指数 ${g>=0?'+':''}${g.toFixed(2)}%</span> <span class="mut">（今のLvから。${tot}点使用・余り${S.stigBudget-tot}点）</span></h5>
-      <p class="note">${keep==='hyb'?'組み合わせ欄と同じ育成順で5枠を優先します。':'この用途だけの試算です。推奨の5枠内で火力指数を優先して点数を調整します。'}</p>
+      <p class="note">取得済みの技から最大${C.stigSlots}枠を使います。${keep==='hyb'?'組み合わせ欄と同じ育成順で配分します。':'この用途の火力指数を優先して点数を調整します。'}</p>
       ${items.length?`<ol class="advl">${items.map(x=>x.h).join('')}</ol><p class="note">下げるもの（点が戻る）を先に、上げるものを後に行います。</p>`:'<p class="note">今のLvのままがおすすめです。</p>'}
       <button data-a="st-rec" ${same?'disabled':''}>${same?'✓ このおすすめを表示中':'このおすすめにする'}</button></div>`}
   function stigHTML(){
@@ -579,14 +589,15 @@ document.querySelectorAll('.ed').forEach(root=>{
         <div class="row"><button data-a="st" data-ix="${ix}" data-d="-1" aria-label="${esc(s.n)}のLvを下げる" ${lv<=0?'disabled':''}>−</button><input type="range" min="0" max="20" step="1" value="${lv}" data-st="${ix}" aria-label="${esc(s.n)}のLv"><button data-a="st" data-ix="${ix}" data-d="1" aria-label="${esc(s.n)}のLvを上げる" ${lv>=20?'disabled':''}>＋</button></div>
         <div class="ticks"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span></div>
         <div class="nx">${D.stigCost[lv]}点${lv!==cur?`（公式の現在 Lv${cur}・${D.stigCost[lv]-D.stigCost[cur]>=0?'+':''}${D.stigCost[lv]-D.stigCost[cur]}点）`:''}${next?`　次：Lv${next}の特化まで あと${D.stigCost[next]-D.stigCost[lv]}点`:''}</div></div>`}).join('');
-    return `<div class="card"><h4>スティグマ<span class="saved sp">${S.stigSaved?'✓ 記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
+    const preview=C.stigs.some(x=>!x.a&&S.stig[x.n]>0);
+    return `<div class="card"><h4>スティグマ<span class="saved sp">${preview?'未取得分は一時試算':S.stigSaved?'✓ 記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
       <div class="bud"><span>所持 <span class="numb"><button data-a="stb" data-d="-1" aria-label="所持スティグマポイントを減らす">−</button><input type="number" data-bud="stig" value="${S.stigBudget}" aria-label="所持スティグマポイント"><button data-a="stb" data-d="1" aria-label="所持スティグマポイントを増やす">＋</button></span></span>
       <span><b class="${left<0?'dn':''}">使用 ${tot}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,S.stigBudget?tot/S.stigBudget*100:0)}%"></i></span>
       <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="stig" value="${Math.max(0,S.stigBudget-stigUsed0())}" aria-label="スティグマの余りポイント"></span> 点 <span class="mut">（今使っている ${stigUsed0()} ＋ 余り ＝ 所持）</span></span>
       <button data-a="st-cur">公式の現在に戻す</button><button data-a="st-plan">推奨にする</button></div>
       ${stigAdvice()}
       <div class="slb"><div class="slr"><b>スティグマの点数</b><button data-a="ssl" data-d="-1" aria-label="点数を1減らしておすすめ配分">−</button><input type="range" min="0" max="${STIG_MAX}" value="${Math.min(STIG_MAX,S.stigBudget)}" data-sl="s" aria-label="スティグマの点数"><button data-a="ssl" data-d="1" aria-label="点数を1増やしておすすめ配分" ${S.stigBudget>=STIG_MAX?'disabled':''}>＋</button><span class="slv"><b data-slv="s">${S.stigBudget}</b> 点</span></div>
-      <p class="note">スライダーか −／＋ で配分を変更できます。PvE兼用ではキャラごとの育成順で5枠に配分し、他の用途では火力指数の伸びを優先します。「所持」は点数だけを変えます。</p></div>
+      <p class="note">自動配分は解放済みの枠と取得済みの技が対象です。「所持」は点数だけを変えます。個別のLvは将来の装着も試せます。未取得の技の変更は再読み込みで解除されます。</p></div>
       <p class="note">スライダーか −／＋ でLvを変えます。Lv5・10・15・20で特化が1つずつ開きます（番号の付いた行が明るくなります）（点数：Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点）。Lv1以上のスティグマ（6つ以上ならLvの高い5つ）を装着しているものとして、火力指数に反映します。指数100の基準は「今Lvが入っているスティグマを装着した状態」です。</p>
       <div class="sgs">${cards}</div></div></div>`;
   }
@@ -718,7 +729,9 @@ def main(path):
     for k in STATE:
         chk(f'id="{k}-combo"' in out and f'href="#{k}-combo"' in out, f'{k} 組み合わせ欄へのリンク')
         sel = RP.SEL[k]
-        chk(len(sel['stg']) == 5 and sel['used'] <= sel['budget'], f'{k} 所持点内で5枠を装着')
+        slots = STATE[k]['C'].get('stig_slots', 5)
+        expected = min(slots, len(RP.ACQUIRED[k]), sel['budget']) if STATE[k]['C']['cls'] == 'FIGHTER' else 5
+        chk(len(sel['stg']) == expected and sel['used'] <= sel['budget'], f'{k} 所持点内で{expected}枠を装着')
     open(path, 'w', encoding='utf-8').write(out)
     chk('未取得のスティグマ（下表の※）' not in out, '書き出し後に古い文言が残っていない')
     open('checks.txt', 'w', encoding='utf-8').write('\n'.join(CHECKS))

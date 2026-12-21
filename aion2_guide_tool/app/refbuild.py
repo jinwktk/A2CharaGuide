@@ -10,6 +10,11 @@ from __future__ import annotations
 Step = tuple[str, int]
 
 REF: dict[str, dict] = {
+    'FIGHTER': dict(
+        src='MetaBot「ファイター攻略」（2026-12-17）とGlobal版のスキル効果。5枠目の集中ガードと育成順はこのガイドの暫定案',
+        rule='激怒で怒りを補い、全力の再使用短縮と破砕の発動回数を優先。集中ガードは大技に合わせる',
+        steps=[('激怒', 10), ('全力', 15), ('破砕', 10), ('分身', 10), ('集中ガード', 5),
+               ('激怒', 20), ('集中ガード', 15), ('破砕', 20), ('分身', 20), ('全力', 20), ('集中ガード', 20)]),
     'CHANTER': dict(
         src='ユスティエル上位チャンター6人の公式データ（2026-12-12取得: 不敗20が6/6、マルクタン20と疾風20が5/6、旧・疾走は3/6、守護の祝福6/6。疾走は12月16日に同一IDの暴風の呪文へ置換）／inven「스킬 특화 · 스티그마 우선 순위 (모든 클래스)」（2026-12-11更新）／inven 하구「호법성 PVE 종합 가이드」',
         rule='不敗のマントラ20と疾風の権能15を先に確保。集中防御5で連続発動を1回増やし、マルクタンの怒りと滅火を5→10へ。次は疾風20の攻撃力強化を狙う',
@@ -52,6 +57,7 @@ TOP_NODES: dict[str, list[str]] = {
     'SORCERER': ['冷気のローブ +', 'ダメージ耐性 +', 'クリティカル ダメージ耐性 +'],
     # 2026-12-20: 上位16人のほぼ全員が2マスとも開けていて、にめいあは1マスだけ
     'RANGER': ['束縛の眼 +'],
+    'FIGHTER': [],  # 上位者の共通マスは未集計。
 }
 
 
@@ -74,12 +80,15 @@ def allocate(steps: list[Step], budget: int, allowed: set[str], cost: dict[int, 
 
 
 def steps_for(cls: str, allowed: list[str]) -> list[Step]:
-    """集中防御が未取得のときだけ暴風の呪文を手動枠に置く。"""
+    """未取得の優先技がある間は、取得済みの代替候補を使う。"""
     steps = REF[cls]['steps']
     if cls == 'CHANTER' and '集中防御' not in allowed:
         return [('暴風の呪文' if name == '集中防御' else name, target) for name, target in steps]
+    if cls == 'FIGHTER':
+        alternatives = ('拳気放出', '空破斬', '震脚', '強襲打撃', 'エリア召喚', '瞬歩', '血流遮断', '阻止不可')
+        return steps + [(n, 20) for n in alternatives if n in allowed]
     return steps
 
 
-def plan(cls: str, budget: int, allowed: list[str], cost: dict[int, int]) -> dict[str, int]:
-    return allocate(steps_for(cls, allowed), budget, set(allowed), cost)
+def plan(cls: str, budget: int, allowed: list[str], cost: dict[int, int], slots: int = 5) -> dict[str, int]:
+    return allocate(steps_for(cls, allowed), budget, set(allowed), cost, slots)

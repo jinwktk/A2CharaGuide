@@ -153,6 +153,7 @@ main { padding-bottom: 72px }
 [data-cls=TEMPLAR] { --job: #93c2ff; --aura: #3364a0 }
 [data-cls=CHANTER] { --job: #f6c685; --aura: #975a32 }
 [data-cls=CLERIC] { --job: #78ddc4; --aura: #267d72 }
+[data-cls=FIGHTER] { --job: #ffad91; --aura: #a64438 }
 .bc { position: relative; border: 1px solid #303649; border-radius: 16px; background: var(--card); transition: border-color .2s, box-shadow .2s; min-width: 0 }
 .bc:hover,.bc:focus-within { border-color: color-mix(in srgb, var(--job) 65%, var(--line)); box-shadow: 0 10px 25px #0002 }
 .bc a:hover { text-decoration: none }

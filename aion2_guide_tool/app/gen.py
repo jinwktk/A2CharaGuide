@@ -82,7 +82,9 @@ for C in CHARS:
     bb0 = board_bonus(k, S0, B); bb1 = board_bonus(k, S1, B); bmax = board_max(B)
     skills = []
     for s in eq['skill']['skillList']:
-        if s['category'] == 'Dp': continue
+        # 情報室は習得レベル前の技にもLv1を返す。現在の内訳・チェック・育成の対象から除く。
+        if s['category'] == 'Dp' or s['name'] in C.get('locked', {}):
+            continue
         n = s['name']; d0 = s['skillLevel']; g = gb.get(n, 0); b0 = bb0.get(n, 0)
         base0 = d0 - b0 - g
         base1 = C['base_change'].get(n, (base0, base0))[1]
@@ -174,6 +176,8 @@ def char_summary(k):
         ch = s['base1'] != s['base0'] or s['b1'] != s['b0']
         rows.append(f'<tr{" class=chg" if ch else ""}><td>{E(s["name"])}</td><td>{"A" if s["cat"]=="Active" else "P"}</td><td>{s["base0"]}</td><td>+{s["b0"]}</td><td>+{s["g"]}</td><td><b>{s["d0"]}</b></td><td>{s["base1"]}</td><td>+{s["b1"]}</td><td><b>{s["d1"]}</b></td></tr>')
     stg = ''.join(f'<tr><td>{E(n)}</td><td>{st["stig_cur"].get(n,0)}</td><td>{C["stig_plan"].get(n, st["stig_cur"].get(n,0))}</td></tr>' for n in sorted(set(C['stig_now']) | set(C['stig_plan'])))
+    if not stg:
+        stg = '<tr><td colspan="3">まだポイントを振っていません。</td></tr>'
     p = st['info']['profile']
     eqs = st['eq']['equipment']['equipmentList']
     wep = next(x for x in eqs if x['slotPosName'] == 'MainHand')
@@ -282,7 +286,9 @@ def layout_table(k, pur):
 
 def board_section(k):
     st = STATE[k]; C = st['C']; out = ['<h4>ディーヴァニオン（通常結晶）</h4>']
-    if st['pnow']:
+    if not any(b <= 4 for b in C.get('open_boards', (1, 2, 3, 4))):
+        out.append('<h5>通常盤は未解放です</h5><p>以下は通常4盤が解放された後の参考例です。</p>')
+    elif st['pnow']:
         out.append(f'<h5>現予算案（{C["declared"]["normal"]}点のまま付け替え）</h5>')
         out.append(plan_table(k, st['pnow'], st['S0']))
         out.append(boards_html(k, st['pnow'], st['S0'], '現予算'))
@@ -297,9 +303,12 @@ def board_section(k):
     out.append(plan_table(k, f, st['S1']))
     out.append(boards_html(k, f, st['S1'], '将来'))
     out.append(LEGEND)
+    if 'open_boards' in C and not any(b > 4 for b in C['open_boards']):
+        out.append('<p class="note">アリエル・アスフェル・マルクタンの各盤は未解放です。調整タブで解放後の効果を試せます。</p>')
+        return ''.join(out)
     board, current, target = st['B'][6], st['S0'][6], (8, 15)
     note = f'アスフェルは{C["declared"]["asfel"]}点、アリエルは{st["ariel"]}点を使用中です。'
-    if target in board:
+    if target in board and 6 in C.get('open_boards', (6,)):
         effect = E(bd.eff(board[target]))
         if target in current:
             note += f'アスフェルの8行15列（{effect}）は開放済みです。'
@@ -308,10 +317,13 @@ def board_section(k):
             if target in costs:
                 steps = len(bd.path(prev, current, target))
                 note += f'アスフェルの8行15列（{effect}）へはあと{steps}マス・{costs[target]}結晶です。'
-    if not st['ariel']:
+    if not st['ariel'] and 5 in C.get('open_boards', (5,)):
         note += 'アリエルは開始点に近いPvEダメージ増幅・ボスダメージ増幅を優先します。'
-    note += (f'マルクタンは独立した結晶で、現在{st["marchutan"]}点を使用中です。'
-             '調整タブでは現在の開放分を火力指数へ含め、所持数に合わせた次の候補を1結晶あたりの伸び順で表示します。')
+    if 7 in C.get('open_boards', (7,)):
+        note += (f'マルクタンは独立した結晶で、現在{st["marchutan"]}点を使用中です。'
+                 '調整タブでは現在の開放分を火力指数へ含め、所持数に合わせた次の候補を1結晶あたりの伸び順で表示します。')
+    else:
+        note += 'マルクタン盤は未解放です。'
     out.append(f'<p class="note">{note}</p>')
     return ''.join(out)
 
@@ -455,8 +467,8 @@ def page():
     quick = ''.join(f'<li><b>{E(STATE[k]["C"]["name"])}</b>（{STATE[k]["C"]["clsj"]}）: ' + '・'.join(f'<a href="#{k}-{p}">{l}</a>' for p, l in PURP) + f'・<a href="#{k}-board">盤面</a></li>' for k in STATE)
     body = ''.join(char_page(k) for k in STATE)
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AION2 ユスティエル 5キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
-<h1 id="top">AION2 ユスティエル 5キャラ ビルドガイド</h1>
+<title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title><style>{CSS}</style></head><body><main>
+<h1 id="top">AION2 ユスティエル {len(STATE)}キャラ ビルドガイド</h1>
 <p class="note">日本版（Global・AS）／PvE中心。公式プロフィール確認 2026-11-28 20:31（日本時間）。キャラ→用途で開いてください。</p>
 <nav class="toc">{toc}</nav>
 <ul>{quick}</ul>
