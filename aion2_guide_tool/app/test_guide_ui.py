@@ -1,5 +1,6 @@
 """単一HTMLのナビゲーションと、端末に保存した設定の互換性。"""
 from base64 import b64decode
+import re
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -8,6 +9,63 @@ from planner import SITE, STATE
 
 
 class GuideUiTest(unittest.TestCase):
+    def test_fire_rotation_follows_equipped_levels_even_if_the_plan_is_different(self):
+        skills = {s["name"]: s for s in STATE["nimeiya"]["skills"]}
+        for lv, stage, spec in [(11, "before", "③"), (15, "before", "③④"),
+                                (16, "after", "④⑤"), (19, "after", "④⑤"), (20, "after", "③④⑤")]:
+            with self.subTest(level=lv), patch.dict(skills["炎の矢"], d0=lv, d1=20 if lv < 16 else 15):
+                html = SITE.preset("nimeiya", "boss", "PvE")
+                self.assertEqual(1, html.count('id="nimeiya-boss-rotation"'))
+                self.assertEqual(1, html.count('aria-current="step"'))
+                self.assertIn(f'data-phase="{stage}" aria-current="step"', html)
+                self.assertLess(html.index(f'data-phase="{stage}"'), html.rindex('data-phase='))
+                self.assertIn(f"炎の矢 Lv{lv} {spec}", html)
+                self.assertIn("Lv15以下", html)
+                self.assertIn("Lv16以上", html)
+                self.assertIn("炎の矢 → 炸裂 → 烈火", html)
+                self.assertIn("火の印", html)
+                self.assertNotIn("元素強化の直後", html)
+
+    def test_fire_explosion_and_checkboxes_have_their_own_breakpoints(self):
+        skills = {s["name"]: s for s in STATE["nimeiya"]["skills"]}
+        for arrow, explosion, a, b in [(15, 16, "34", "35"), (16, 15, "45", "34"), (20, 20, "345", "345")]:
+            with self.subTest(arrow=arrow, explosion=explosion), \
+                    patch.dict(skills["炎の矢"], d0=arrow, d1=arrow), \
+                    patch.dict(skills["炎爆発"], d0=explosion, d1=explosion):
+                html = SITE.preset("nimeiya", "boss", "PvE")
+                for name, numbers in (("炎の矢", a), ("炎爆発", b)):
+                    self.assertEqual(numbers, "".join(re.findall(f'data-c="a:{name}:([1-5])"', html)))
+                    if "5" in numbers:
+                        self.assertIn(f'data-c="a:{name}:lv" data-target="', html)
+                self.assertEqual(explosion >= 16, "命中ごとに集中の祈願の残り時間を3秒短縮" in html)
+        for key, mode in [("nimeiya", "pvp"), ("nime", "boss")]:
+            other = SITE.preset(key, mode, mode)
+            self.assertNotIn("boss-rotation", other)
+            self.assertNotIn("data-phase=", other)
+
+    def test_sorting_display_numbers_preserves_existing_saved_checks(self):
+        skills = {s["name"]: s for s in STATE["nimeiya"]["skills"]}
+        with patch.dict(skills["炎の槍"], d1=20), patch.dict(skills["冬の束縛"], d1=15):
+            cards = SITE.skill_cards("nimeiya", "boss")
+        self.assertIn('data-c="a:炎の槍:lv" data-target="s2-20-452"', cards)
+        self.assertIn('data-c="a:冬の束縛:lv" data-target="s2-15-43"', cards)
+        self.assertEqual(["2", "4", "5"], re.findall('data-c="a:炎の槍:([1-5])"', cards))
+
+    def test_missing_current_level_does_not_highlight_a_planned_level(self):
+        for rows in ([], [{"name": "炎の矢", "d1": 16}, {"name": "炎爆発", "d0": None}]):
+            html = SITE.sorcerer.rotation(rows, SITE.picks, SITE.ico)
+            self.assertNotIn('aria-current="step"', html)
+            self.assertIn("表示Lvを確認", html)
+            self.assertNotIn('LvNone', html)
+
+    def test_fire_pair_calls_out_missing_cooldown_specializations(self):
+        skills = STATE["nimeiya"]["skills"]
+        prayer = next(s for s in skills if s["name"] == "集中の祈願")
+        with patch.dict(prayer, d0=15, d1=20):
+            html = SITE.sorcerer.rotation(skills, SITE.picks, SITE.ico)
+        self.assertIn("再使用が間に合う時だけ", html)
+        self.assertNotIn("さらに10秒縮めます", html)
+
     def test_storm_spell_uses_the_new_icon_and_timed_buff_description(self):
         for key in ("nime", "nimeya"):
             for mode in ("boss", "pvp"):

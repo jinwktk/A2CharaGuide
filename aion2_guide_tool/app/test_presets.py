@@ -57,25 +57,20 @@ class PresetTests(unittest.TestCase):
         self.assertEqual("氷鎖", right[1])
         self.assertEqual([], plan["m2"])
         boss_note = "".join(presets._TAIL[("SORCERER", "boss")])
-        self.assertIn("遅延爆発の4秒", boss_note)
-        self.assertIn("冬の束縛④から冬の幻影", boss_note)
+        self.assertIn("冬の束縛 → 冬の幻影 → 遅延爆発 → 地獄の火炎", boss_note)
+        self.assertIn("炎の槍 → 集中の祈願", boss_note)
         self.assertIn("火気の7秒", boss_note)
-        self.assertIn("地獄の火炎（3段溜め）", boss_note)
-        self.assertIn("長期戦は氷鎖②④、短期戦だけ②③", boss_note)
-        self.assertIn("炎の矢系と氷鎖系で等分", boss_note)
+        self.assertIn("+150%", boss_note)
+        self.assertIn("キャンセル", boss_note)
+        self.assertNotIn("等分", boss_note)
 
         generated = character("nimeiya")["lay"]["boss"]
-        guidance = [
-            line
-            for line in generated["mac"]
-            if line.startswith(("戦い方:", "ボスの開幕（手動）:"))
-        ]
-        self.assertEqual(1, len(guidance))
-        self.assertIn(
-            "元素強化 → 集中の祈願 → 冬の束縛 → 遅延爆発 → 地獄の火炎（3段溜め）",
-            guidance[0],
-        )
-        self.assertNotIn("戦い方: 元素強化 → 遅延爆発", "\n".join(generated["mac"]))
+        guidance = "\n".join(generated["mac"])
+        self.assertEqual(1, guidance.count("元素強化 → 冬の束縛"))
+        self.assertLess(guidance.index("地獄の火炎"), guidance.index("集中の祈願"))
+        self.assertNotIn("元素強化 → 集中の祈願", guidance)
+        self.assertIn("1発目", generated["slots"][1][-1])
+        self.assertIn("2発目", generated["slots"][5][-1])
 
     def test_sorcerer_adds_manual_ice_chain_without_replacing_fire_rotation(self):
         row = character("nimeiya")

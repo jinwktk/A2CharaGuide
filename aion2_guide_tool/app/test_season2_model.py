@@ -48,6 +48,48 @@ class SeasonDamageDataTest(unittest.TestCase):
         self.assertEqual(model["SORCERER"]["act"]["冬の束縛"]["pve"], 3.50)
         self.assertEqual(model["SORCERER"]["act"]["冬の束縛"]["pvp"], 1.05)
 
+    def test_december_23_sorcerer_pve_multipliers(self):
+        sorcerer = built()["SORCERER"]["act"]
+        active_expected = {
+            "地獄の火炎": 0.80,
+            "極寒の風": 0.80,
+            "氷結": 1.20,
+            "炎の矢": 1.05,
+        }
+        for name, multiplier in active_expected.items():
+            with self.subTest(skill=name):
+                self.assertEqual(sorcerer[name]["pve"], multiplier)
+                self.assertNotIn("pvp", sorcerer[name])
+
+        delayed_blast = built()["SORCERER"]["stig"]["遅延爆発"]
+        self.assertEqual(delayed_blast["pve"], 1.10)
+        self.assertNotIn("pvp", delayed_blast)
+
+        fire_arrow = sorcerer["炎の矢"]
+        self.assertNotIn("pve", fire_arrow["ch"][0], "炸裂へ二重適用しない")
+        self.assertNotIn("pve", fire_arrow["ch"][1], "烈火へ二重適用しない")
+
+    def test_sorcerer_fire_specialization_breakpoints_keep_pvp_unchanged(self):
+        model = built()["SORCERER"]
+        fire_arrow = model["pref"]["boss"]["炎の矢"]
+        fire_explosion = model["pref"]["boss"]["炎爆発"]
+        self.assertEqual(fire_arrow, model["pref"]["pve"]["炎の矢"])
+        self.assertEqual(fire_explosion, model["pref"]["pve"]["炎爆発"])
+        self.assertEqual([4, 3], fx.picks(fire_arrow, 15))
+        self.assertEqual([4, 5], fx.picks(fire_arrow, 16))
+        self.assertEqual([4, 5, 3], fx.picks(fire_arrow, 20))
+        self.assertEqual([3, 4], fx.picks(fire_explosion, 15))
+        self.assertEqual([3, 5], fx.picks(fire_explosion, 16))
+        self.assertEqual([3, 5, 4], fx.picks(fire_explosion, 20))
+        self.assertEqual([3, 4, 5], fx.picks(model["pref"]["pvp"]["炎の矢"], 20))
+        self.assertEqual([3, 4, 5], fx.picks(model["pref"]["pvp"]["炎爆発"], 20))
+
+    def test_fire_arrow_activation_wording_keeps_the_amplification_model(self):
+        effect = fx.spec_effect("炎の矢", gdata.SPEC["SORCERER"]["炎の矢"][3])
+        self.assertEqual({"amp": 5}, effect["st"])
+        cooldown = fx.spec_effect("炎爆発", gdata.SPEC["SORCERER"]["炎爆発"][4])
+        self.assertEqual(["集中の祈願", 3, 1], cooldown["cdo"])
+
     def test_templar_reduction_is_limited_to_the_second_combo_skill(self):
         attack = built()["TEMPLAR"]["act"]["連続乱打"]
         self.assertNotIn("pve", attack)

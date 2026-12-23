@@ -327,6 +327,31 @@ details[open]>summary .ui-down { transform: rotate(180deg) }
 .steps a { display: inline-flex; align-items: center; min-height: 40px; gap: 8px; padding: 6px 14px 6px 7px; color: #d7d2ff; background: var(--op); border-radius: 9px; font-size: .9rem; font-weight: 600 }
 .steps a:hover { background: #353c52; text-decoration: none }
 .steps i { display: grid; place-items: center; border-radius: 6px; background: #383656; color: #d7d2ff; font-size: .8rem; width: 26px; height: 26px; font-style: normal }
+.fire-now,.fire-stages h4 { display: flex; align-items: center; gap: 10px }
+.fire-now strong { margin-right: 1em }
+.fire strong { color: var(--amb) }
+.fire-stages { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,370px),1fr)); gap: 12px; margin: 14px 0 20px }
+.fire-stages section { background: var(--hd); border: 1px solid var(--line); border-radius: 12px; padding: 15px }
+.fire-stages [aria-current] { border-color: var(--add); background: #102529 }
+.fire-stages h4 span { font-size: .8rem; color: var(--add); background: #163e3b; padding: 3px 10px; border-radius: 6px }
+.fire-stages p { margin: 6px 0 0; color: #c7d0e4; font-size: .93rem }
+.fire-stages .fire-spec { color: var(--amb); font-weight: 650 }
+.fire-stages .fire-route { color: var(--fg); font-weight: 650; margin-top: 12px }
+.fire-skills { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; margin: 10px 0 }
+.fire-skills>div { display: flex; align-items: center; gap: 9px; padding: 9px; background: var(--hd); border-radius: 9px; font-weight: 600; font-size: .88rem }
+.fire-skills .ico { width: 30px; height: 30px }
+.fire-skills small { display: block; color: #c7d0e4; font-size: .82rem }
+@media(max-width:1000px) { .fire-skills { grid-template-columns: repeat(3,minmax(0,1fr)) } }
+@media(max-width:620px) {
+  .fire-skills { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px }
+  .fire-skills>div { padding: 6px; gap: 7px }
+  .fire-skills .ico { width: 25px; height: 25px }
+  .fire-now strong { display: block }
+}
+.fire ol { padding-left: 1.6em; margin: 12px 0 }
+.fire li+li { margin-top: 8px }
+.fire li::marker { color: var(--acc); font-weight: 700 }
+.fire .reason { color: var(--mut); font-size: .87rem }
 .reason { font-size: .9rem; margin-top: 12px }
 .reason summary { display: list-item; color: var(--acc); padding-block: 6px }
 .bdp p.rnote,.pn.intro p.rnote { margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--acc); background: var(--hd); border-radius: 4px; font-size: .91rem }

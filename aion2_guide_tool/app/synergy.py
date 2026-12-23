@@ -9,6 +9,7 @@ from pathlib import Path
 
 import boardopt
 import gdata
+import sorcerer
 from guide_art import icon
 
 APP = Path(__file__).resolve().parent
@@ -70,7 +71,7 @@ REASONS = {
     "CLERIC": "神聖な気はPvEで約60%、大地の裁きと断罪は約50%強化。大地の懲罰20で持続ダメージの間隔を半減し、持続を10秒延長。ユスティエルの権能5でHP10%のバリアを取る。",
     "RANGER": "シーズン2でレンジャーに威力の変更はありません。上位16人と同じ5枠（バイゼルの権能・祝福のボウ・グリフォンの矢・爆発の矢・支援射撃）を使い、バイゼルの権能20を最優先。次にグリフォンの矢15で紅炎を強化する。",
     "FIGHTER": "PvEの候補は激怒・全力・破砕・分身・集中ガード。火力指数は暴走や闘気による上乗せを除いた通常時の目安です。",
-    "SORCERER": "炎の槍・炎爆発のPvE威力が約20%上昇。スティグマ5枠と炎系主力を維持し、冬の束縛後や主力の再使用待ちに氷鎖を手動で使う。氷鎖は長期戦②④、短期戦②③。約250%強化された冬の束縛と冬の幻影は④⑤で30秒ごとに使う。詠唱中に倒れる時は氷河強打を鋼鉄のバリアに替える。",
+    "SORCERER": "炎の矢を烈火までつなぎます。炎爆発がLv16以上なら⑤で集中の祈願を早く戻します。氷鎖はキャンセルで挟める時だけ。氷結・氷結爆発はボスの回しから外し、雑魚の足止めが必要な時に使います。",
 }
 
 
@@ -349,12 +350,9 @@ def tactics(st: dict, picks) -> tuple[str, str]:
 
     if job == "SORCERER":
         return (
-            f'{skill("炎の槍")} ／ {skill("冬の束縛")} ／ {skill("氷鎖")}。元素強化・集中の祈願を先に使い、'
-            '冬の束縛 → 冬の幻影 → 遅延爆発 → 地獄の火炎。炎の槍で再使用を短縮し、火気の7秒以内にもう一度撃てる時だけ狙う。'
-            '氷鎖は冬の束縛の後や主力の再使用待ちに手動で使う。長期戦は②④、短期戦だけ②③。氷結・氷結爆発は任意の足止め用。',
+            sorcerer.summary(st["skills"], picks),
             f'炎のローブ Lv{levels["炎のローブ"]} と強化の恩恵 Lv{levels["強化の恩恵"]} は元素強化中に強まる。'
-            '大地のローブのクリティカルにはMP50%以上、強化の恩恵の増幅にはMP25%以上が必要。'
-            '火力指数はCD主力後の空き時間を炎の矢系と氷鎖系で等分する前提。炎の槍⑤の加算量は命中した槍の本数に依存するため、火力指数には未算入。',
+            '大地のローブのクリティカルにはMP50%以上、強化の恩恵の増幅にはMP25%以上が必要。',
         )
     if job == "RANGER":
         return (
@@ -450,6 +448,8 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     use, link = tactics(st, picks)
     party = party_swap(levels, {s["name"] for s in st["eq"]["skill"]["skillList"] if s.get("acquired")})
     main = key == "nimeiya"
+    tactics_link = (f'<a href="#{key}-boss-rotation">炎の矢のLv別特化と回し ›</a>' if main
+                    else f'<a href="#{key}-boss">スキルと回し ›</a>')
     if main:
         gear = '<a href="#tuning"><strong data-tu-next>調律の交換候補を見る</strong> ›</a>'
         pets = ('<a href="#pets-pve"><strong data-pet-next="pve">PvE目標を見る</strong> ›</a>'
@@ -480,7 +480,7 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
 {party}
 {'<div data-conditions></div>' if main else ''}
     <div class="mix-grid">
-    <div><h4><a href="#{key}-boss">スキルと回し ›</a></h4><p>{use}</p></div>
+    <div><h4>{tactics_link}</h4><p>{use}</p></div>
     <div><h4>装備調律</h4>{gear}<p>{link}</p></div>
     <div><h4>ペット理解度</h4>{pets}</div>
     </div>

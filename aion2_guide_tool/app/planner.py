@@ -708,6 +708,10 @@ document.querySelectorAll('.ed').forEach(root=>{
   const pct=(a,b)=>{const d=(a/b-1)*100;return `<span class="${d>0.004?'up':d<-0.004?'dn':''}">${d>=0?'+':''}${d.toFixed(2)}%</span>`};
   function dpsHTML(){
     const c0=calc(boardStats(curOf),skillSum(curOf),C.stig_cur,C.equipCur),c1=calcOf(nowOf);
+    const fire=k==='nimeiya' && S.mode!=='pvp';
+    const specText=sp=>(fire?sp.slice().sort((a,b)=>a-b):sp).map(i=>NUM[i-1]).join('');
+    const arrow=fire && c1.det.find(o=>o.n==='炎の矢');
+    const rotation=arrow?`<p class="note" data-fire-preview>調整中の炎の矢 Lv${arrow.L} ${specText(arrow.sp)}。${arrow.sp.includes(5)?'烈火が命中したら炎爆発を再使用します。':'炎爆発は再使用が明けたら撃ちます。'}火力指数には烈火から祈願までの再使用短縮の連鎖と火気の増加分を含みません。<a href="#nimeiya-boss-rotation">Lv別の回しを見る</a></p>`:'';
     const modes=[['hyb','PvE兼用'],['boss','対ボスだけ'],['pve','雑魚狩りだけ'],['pvp','通常PvP（装備反映）']].map(([m,l])=>`<button data-a="mode" data-m="${m}" aria-pressed="${S.mode===m}" class="${S.mode===m?'on':''}">${l}</button>`).join('');
     const inputs=KEYS.map(([key,lab])=>`<label class="${C.base[key]==null&&!['seal','coef'].includes(key)?'est':''}">${lab}<input type="number" step="any" data-in="${key}" value="${S.inp[key]}"></label>`).join('')+EKEYS.map(([key,lab])=>`<label>${lab}（${({boss:'対ボス',pve:'雑魚狩り',pvp:'PvP'})[EM()]}）<input type="number" step="any" data-en="${key}" value="${S.inp.enemy[EM()][key]}"></label>`).join('');
     const bs=boardStats(nowOf),bl={addAtk:'追加攻撃力',addDef:'追加防御力',wAmp:'武器ダメージ増幅%',crit:'クリティカル',amp:'ダメージ増幅%',critAmp:'クリダメ増幅%',speed:'戦闘速度%',cdr:'再使用時間減少%',multi:'多段ヒット%',pveAtk:'PvE攻撃力',bossAtk:'ボス攻撃力',pveAmp:'PvE増幅%',bossAmp:'ボス増幅%',pvpAtk:'PvP攻撃力',pvpAmp:'PvP増幅%',pvpCrit:'PvPクリティカル'};
@@ -720,7 +724,8 @@ document.querySelectorAll('.ed').forEach(root=>{
 
       <div class="kp"><small>速さ（戦闘速度・再使用）</small><b>×${c1.rate.toFixed(3)}</b> ${pct(c1.rate,c0.rate)}</div></div>
       ${c1.cr<=0?'<p class="msg err">クリティカル率が0%です（相手のクリティカル抵抗のほうが高い設定）。この状態ではクリティカルのマスは火力に数えません。下の「計算の前提」に、キャラクター画面のクリティカル値を入れてください。</p>':c1.cr>=F.params.critCap?'<p class="msg">クリティカル率が上限の50%に届いています。これ以上のクリティカルは火力に数えません。</p>':''}
-      <div class="tw" style="margin-top:8px"><table class="skt"><thead><tr><th>スキル</th><th>Lv</th><th><span class="long">1回の期待ダメージ</span><span class="compact">期待値/回</span>${S.mode==='hyb'?'（対ボス）':''}</th><th><span class="long">火力に占める</span>割合</th></tr></thead><tbody>${c1.det.slice().sort((x,y)=>y.v-x.v).map(o=>{const o0=c0.det.find(z=>z.n===o.n);return `<tr><td>${esc(o.n)}${o.sp&&o.sp.length?` <span class="mut">${o.sp.map(i=>NUM[i-1]).join('')}</span>`:''}</td><td class="c">${o.L}${o0&&o0.L!==o.L?` <span class="${o.L>o0.L?'up':'dn'}">(${o.L>o0.L?'+':''}${o.L-o0.L})</span>`:''}</td><td>${Math.round(o.h).toLocaleString()}</td><td><span class="sbar"><i style="width:${(o.v/c1.hit*100).toFixed(1)}%"></i></span>${(o.v/c1.hit*100).toFixed(1)}%</td></tr>`}).join('')}</tbody></table></div>
+      ${rotation}
+      <div class="tw" style="margin-top:8px"><table class="skt"><thead><tr><th>スキル</th><th>Lv</th><th><span class="long">1回の期待ダメージ</span><span class="compact">期待値/回</span>${S.mode==='hyb'?'（対ボス）':''}</th><th><span class="long">火力に占める</span>割合</th></tr></thead><tbody>${c1.det.slice().sort((x,y)=>y.v-x.v).map(o=>{const o0=c0.det.find(z=>z.n===o.n);return `<tr><td>${esc(o.n)}${o.sp&&o.sp.length?` <span class="mut">${specText(o.sp)}</span>`:''}</td><td class="c">${o.L}${o0&&o0.L!==o.L?` <span class="${o.L>o0.L?'up':'dn'}">(${o.L>o0.L?'+':''}${o.L-o0.L})</span>`:''}</td><td>${Math.round(o.h).toLocaleString()}</td><td><span class="sbar"><i style="width:${(o.v/c1.hit*100).toFixed(1)}%"></i></span>${(o.v/c1.hit*100).toFixed(1)}%</td></tr>`}).join('')}</tbody></table></div>
       <div class="brk">${brd||'<span class="mut">盤面のステータスなし</span>'}</div>
       <details><summary>計算の前提（キャラクター画面の数値に直せます）</summary>
       <p class="note">初期値は公式データの装備・魔石・称号・基本/神ステータスから集計した値です。コレクション・ペット・翼・衣装などは公式データに無いので含みません（黄色の枠＝集計に無い項目）。ゲーム内の数値を入れるとより正確になります。盤面ぶんは自動で足します。</p>

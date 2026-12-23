@@ -58,8 +58,8 @@ class SynergyTest(unittest.TestCase):
         self.assertIn("右4の滅火", synergy.REASONS["CHANTER"])
         self.assertIn("Lv5で連続発動", synergy.REASONS["CHANTER"])
         self.assertIn("スティグマ5枠とクイックスロット12枠、マクロ", synergy.REASONS["CHANTER"])
-        self.assertIn("炎系主力を維持", synergy.REASONS["SORCERER"])
-        self.assertIn("氷鎖は長期戦②④、短期戦②③", synergy.REASONS["SORCERER"])
+        self.assertIn("炎の矢", synergy.REASONS["SORCERER"])
+        self.assertIn("氷結・氷結爆発", synergy.REASONS["SORCERER"])
         self.assertIn("通常時の目安", synergy.REASONS["FIGHTER"])
         self.assertIn("激怒・全力・破砕・分身・集中ガード", synergy.REASONS["FIGHTER"])
 
@@ -120,6 +120,8 @@ class SynergyTest(unittest.TestCase):
         sorcerer = {
             "C": {"cls": "SORCERER", "k": "nimeiya"},
             "skills": [
+                {"name": "炎の矢", "d0": 15, "d1": 16},
+                {"name": "炎爆発", "d0": 16, "d1": 16},
                 {"name": "炎の槍", "d1": 20},
                 {"name": "冬の束縛", "d1": 20},
                 {"name": "炎のローブ", "d1": 20},
@@ -132,10 +134,14 @@ class SynergyTest(unittest.TestCase):
         use, _ = synergy.tactics(chanter, picks)
         self.assertIn("左2の暴風の呪文", use)
         use, _ = synergy.tactics(sorcerer, picks)
-        self.assertIn("氷鎖は冬の束縛の後や主力の再使用待ちに手動", use)
-        self.assertIn("長期戦は②④、短期戦だけ②③", use)
-        self.assertIn("氷結・氷結爆発は任意の足止め用", use)
-        self.assertNotIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
+        self.assertIn("炎の矢 Lv15", use)
+        self.assertIn("再使用が明けたら", use)
+        self.assertNotIn("元素強化・集中の祈願を先に", use)
+        sorcerer["skills"][0]["d0"] = 16
+        use, _ = synergy.tactics(sorcerer, picks)
+        self.assertIn("炎の矢 Lv16", use)
+        self.assertIn("烈火が当たったら", use)
+        self.assertIn("2発目", use)
 
     def test_cleric_party_swaps_only_use_known_alternatives(self):
         current = {"保護の光": 15, "大地の懲罰": 20}

@@ -17,6 +17,7 @@ import editor as ED
 import design as D
 import gen as G
 import pet_guide
+import sorcerer
 import synergy
 import tuning
 from gen import STATE, E, NUM, PURP, PI, SPEC, P, picks, chk, CHECKS, STIG
@@ -72,7 +73,10 @@ def skill_cards(k, pur):
         if s['cat'] != 'Active': continue
         pref = P[cls][s['name']][i]
         lv = 20 if pur == 'pvp' else s['d1']
-        now = picks(pref, lv)
+        # 回しの比較と同じ番号順で見せる。選ぶ優先順は計算と共有する。
+        fire = k == 'nimeiya' and pur != 'pvp'
+        chosen = picks(pref, lv)
+        now = sorted(chosen) if fire else chosen
         unused = s['name'] in ('疾風乱舞', '閃光乱舞', '稲妻乱射') and pur != 'pvp' and s['d1'] < 12
         off = pur != 'pvp' and s['name'] in getattr(sys.modules.get('research_patch'), 'UNUSED', {}).get(cls, {})
         if pur == 'pvp': lvt = '<span class="mut">表層は正規化</span> <em>Lv 20</em>'
@@ -85,9 +89,13 @@ def skill_cards(k, pur):
                 f'次の段階 Lv{nxt}: あと+{nxt - s["d1"]}（素Lv・盤面で{min(room, nxt - s["d1"])}' + (f'、装備で+{gneed}' if gneed else '') + '）' if nxt else 'Lv20到達済み')
         name = s['name']
         changed = CHANGED_SPECS.get(name, ())
-        target = f's2-{lv}-' + ''.join(map(str, now)) if changed else ''
+        # 保存済みの s2 キーは従来の優先順。表示順の変更だけで再確認を求めない。
+        target = f's2-{lv}-' + ''.join(map(str, chosen)) if changed else ''
+        if fire and name in ('炎の矢', '炎爆発') and lv >= 16:
+            target = f'fire-{lv}-' + ''.join(map(str, now))
         sp = ''.join(f'<li>{ck(f"a:{name}:{p}", chip(specs, name, p), target="s2" if p in changed else "")}</li>' for p in now) or '<li class="mut">表示Lv8未満のため特化なし</li>'
-        stages = ''.join(f'<div><span class="stg">Lv{t}</span>{"".join(chip(specs, s["name"], p) for p in picks(pref, t)) or "—"}</div>' for t in (8, 12, 16, 20))
+        stage_picks = {t: picks(pref, t) for t in (8, 12, 16, 20)}
+        stages = ''.join(f'<div><span class="stg">Lv{t}</span>{"".join(chip(specs, name, p) for p in (sorted(ps) if fire else ps)) or "—"}</div>' for t, ps in stage_picks.items())
         if pur != 'pvp' and s['name'] in C.get('optional_pve', ()):
             # 使わない連携の特化を、育成プランの未チェック件数に含めない。
             out.append(f'<div class="sk dim"><div class="skh">{ico(cls, s["name"])}<b>{E(s["name"])}</b>'
@@ -214,8 +222,14 @@ def preset(k, pur, label):
             '<p class="note">ゲームで適用したLv・特化・装着スティグマをチェックしてください。琥珀色の枠は未完了です。チェックはプリセットごとにこの端末に保存します。</p>')
     note = (C.get('notes') or {}).get(pur, '')
     key = f'{k}-{pur}'
+    sections = [('changes', '変更点'), ('skills', 'スキル'), ('hotbar', 'クイックスロット')]
+    rotation = ''
+    if k == 'nimeiya' and pur == 'boss':
+        sections.insert(0, ('rotation', '特化と回し'))
+        rotation = panel('炎の矢の特化とボスの回し', sorcerer.rotation(STATE[k]['skills'], picks, ico),
+                         'fire', f'{key}-rotation')
     links = ''.join(f'<a href="#{key}-{section}"><i>{i}</i>{text}</a>'
-                    for i, (section, text) in enumerate([('changes', '変更点'), ('skills', 'スキル'), ('hotbar', 'クイックスロット')], 1))
+                    for i, (section, text) in enumerate(sections, 1))
     intro = f'<nav class="steps" aria-label="{label}の設定手順">{links}</nav>'
     if C.get('locked'):
         upcoming = sorted(C['locked'].items(), key=lambda item: item[1])
@@ -225,6 +239,7 @@ def preset(k, pur, label):
     if note:
         intro += f'<details class="reason"><summary>この構成を選んだ理由と試算</summary><p class="rnote">{E(note)}</p></details>'
     body = (panel(label, intro, 'intro')
+            + rotation
             + panel('このプリセットで変えること', G.change_table(k, pur), pid=f'{key}-changes')
             + panel('スキル', f'<div class="skills" data-key="aion2guide:v1:{k}:chk:{pur}">{head}<h4 class="sub">アクティブ</h4><div class="skl">{skill_cards(k, pur)}</div>'
                     f'<h4 class="sub">パッシブ（自動発動）</h4><div class="skl two">{passive_cards(k, pur)}</div>'
