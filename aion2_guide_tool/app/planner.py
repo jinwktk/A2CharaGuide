@@ -771,7 +771,7 @@ def main(path):
     hrefs = set(re.findall(r'\shref="#([^"]+)"', markup))
     chk(len(ids) == len(set(ids)), f'id重複なし（{len(ids)}件）')
     chk(hrefs <= set(ids), f'ページ内リンク {len(hrefs)}件（欠け {sorted(hrefs - set(ids))}）')
-    chk(not re.search(r'<(script|link|img)\b[^>]*\b(src|href)=', out), '外部読み込みなし（オフライン可）')
+    chk(SITE.offline_assets(out), '外部読み込みなし（オフライン可）')
     chk(out.count('<div data-conditions>') == 3, '組み合わせ・装備・ペットの実測条件を共有')
     for k in STATE:
         chk(f'id="{k}-combo"' in out and f'href="#{k}-combo"' in out, f'{k} 組み合わせ欄へのリンク')

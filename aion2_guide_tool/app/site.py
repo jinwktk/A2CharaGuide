@@ -11,7 +11,7 @@ import growplan
 import boardstudy
 import boardview
 import updater
-from guide_art import LOGO, SYMBOLS, art_css, icon
+from guide_art import FAVICON, LOGO, SYMBOLS, art_css, icon
 import editor as ED
 import design as D
 import gen as G
@@ -426,6 +426,17 @@ SITE_CSS = (APP / "site.css").read_text(encoding="utf-8")
 SITE_JS = (APP / "site.js").read_text(encoding="utf-8")
 
 
+FAVICON_LINK = f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
+
+
+def offline_assets(html):
+    """自前の埋め込みアイコンだけを許し、他の外部読み込みを検出する。"""
+    if html.count(FAVICON_LINK) != 1:
+        return False
+    return not re.search(r'<(script|link|img)\b[^>]*\b(src|href)\s*=',
+                         html.replace(FAVICON_LINK, ''), re.I)
+
+
 def page():
     chk('color-scheme: dark' in SITE_CSS, '暗色テーマに差し替え')
     bx = lambda f: re.sub(r'^<section id="([^"]+)">\s*<h2>(.*?)</h2>', r'<section class="pn" id="\1"><h3 class="pnh">\2</h3><div class="pnb">', f, count=1, flags=re.S).replace('</section>', '</div></section>')
@@ -441,6 +452,7 @@ def page():
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">
+{FAVICON_LINK}
 <title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title>
 <style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}{boardstudy.CSS}</style>
 {growplan.CSS}{boardview.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
@@ -561,7 +573,7 @@ if __name__ == '__main__':
     ids = re.findall(r'\bid="([^"]+)"', out); hrefs = {h for h in re.findall(r'href="#([^"]+)"', out) if "${" not in h}
     chk(len(ids) == len(set(ids)), f'id重複なし（{len(ids)}件）')
     chk(hrefs <= set(ids), f'ページ内リンク {len(hrefs)}件（欠け {sorted(hrefs - set(ids))}）')
-    chk(not re.search(r'<(script|link|img)\b[^>]*\b(src|href)=', out), '外部読み込みなし（オフライン可）')
+    chk(offline_assets(out), '外部読み込みなし（オフライン可）')
     for k in STATE:
         for pu, _ in PURP:
             chk(f'data-key="aion2guide:v1:{k}:chk:{pu}"' in out, f'{k} {pu} スキルカード')

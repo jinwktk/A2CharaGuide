@@ -1,6 +1,8 @@
 """単一HTMLのナビゲーションと、端末に保存した設定の互換性。"""
+from base64 import b64decode
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 from planner import SITE, STATE
 
@@ -111,6 +113,23 @@ class GuideUiTest(unittest.TestCase):
         self.assertNotIn("https:", styles)
         for key in STATE:
             self.assertIn(f'[data-portrait="{key}"]', styles)
+
+    def test_tab_icon_is_a_standalone_embedded_logo(self):
+        prefix, data = SITE.FAVICON.split(',', 1)
+        self.assertEqual(prefix, 'data:image/svg+xml;base64')
+        svg = ElementTree.fromstring(b64decode(data, validate=True))
+        self.assertEqual(svg.tag, '{http://www.w3.org/2000/svg}svg')
+        self.assertEqual(svg.attrib['viewBox'], '0 0 54 44')
+        self.assertNotEqual(svg.attrib['fill'], 'currentColor')
+
+    def test_offline_check_allows_only_the_embedded_icon(self):
+        link = SITE.FAVICON_LINK
+        self.assertTrue(SITE.offline_assets(link))
+        self.assertFalse(SITE.offline_assets(''))
+        for other in [link, '<link rel="icon" href="/favicon.ico">',
+                      '<img src="photo.png">', '<SCRIPT SRC = "app.js"></SCRIPT>']:
+            with self.subTest(tag=other[:25]):
+                self.assertFalse(SITE.offline_assets(link + other))
 
     def test_both_update_paths_have_one_set_of_controls(self):
         header = SITE.topbar()

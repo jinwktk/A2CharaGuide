@@ -53,7 +53,12 @@ def icon(name: str) -> str:
     return f'<svg class="ui ui-{name}" aria-hidden="true" viewBox="0 0 24 24"><use href="#ui-{name}"/></svg>'
 
 
-LOGO = """<svg class="brand-mark" viewBox="0 0 54 44" fill="currentColor" aria-hidden="true">
+LOGO = """<svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 44" fill="currentColor" aria-hidden="true">
 <path d="M27 1 35 19 27 39 19 19zm0 8-4 10 4 11 4-11z" fill-rule="evenodd"/>
 <path d="m1 4 18 9-2 5L6 12zm6 11 10 5 2 6-8-5zm6 10 8 4 4 12zm40-21-18 9 2 5 11-6zm-6 11-10 5-2 6 8-5zm-6 10-8 4-4 12z"/>
 </svg>"""
+
+# GitHub Pagesのルートにある別サイトの favicon.ico に依存しない。
+FAVICON = "data:image/svg+xml;base64," + b64encode(
+    LOGO.replace("currentColor", "#9785f7").encode()
+).decode("ascii")
