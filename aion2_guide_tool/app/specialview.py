@@ -269,27 +269,27 @@ def overview(states):
             plan = st["special"][b]
             text = LABEL[plan["status"]]
             if plan["status"] == "ready":
-                text = f'付け替え{len(plan["steps"])}手'
-            cells.append(f'<td><a href="#{k}-{slug}">{plan["used"]}点　{text}</a></td>')
+                text = f'変更{len(plan["steps"])}手'
+            cells.append(f'<td><a href="#{k}-{slug}"><span>{plan["used"]}点</span> <span>{text}</span></a></td>')
         lines.append(f'<tr><th scope="row">{escape(st["C"]["name"])}</th>{"".join(cells)}</tr>')
     samples = []
     for job, entry in sp.DATA["classes"].items():
         cells = []
         for b in sp.GROUP:
             a = entry[str(b)]["asia"]
-            cells.append(f'<td>{a["users"]}人 ・ {_fmt(a["med"])}点</td>')
+            cells.append(f'<td><span>{a["users"]}人</span> <span>{_fmt(a["med"])}点</span></td>')
         name = next(st["C"]["clsj"] for st in states.values() if st["C"]["cls"] == job)
-        samples.append(f'<tr><th scope="row">{escape(name)}（{entry["5"]["asia"]["n"]}人）</th>{"".join(cells)}</tr>')
+        samples.append(f'<tr><th scope="row">{escape(name)}<span>（{entry["5"]["asia"]["n"]}人）</span></th>{"".join(cells)}</tr>')
     heads = "".join(f'<th>{bd.BN[b]}</th>' for b in sp.GROUP)
     return (
         '<div id="special-rank" class="sp-overview"><h4>特別盤の上位調査</h4>'
         f'<p><b>{start[:10]} {start[11:16]}〜{end[11:16]}（日本時間）</b>　'
         f'通常盤と同じ戦闘力上位の{n}人について、3盤すべて（{n*3:,}枚）を公式情報室で照合しました。'
         'キャラの使用点を選ぶと、その盤の提案・同職の取得率マップ・取得手順が開きます。</p>'
-        f'<div class="tw"><table><thead><tr><th>本人の使用点</th>{heads}</tr></thead>'
+        f'<div class="tw"><table><thead><tr><th>使用点</th>{heads}</tr></thead>'
         f'<tbody>{"".join(lines)}</tbody></table></div>'
         '<h5>アジア職別上位での使用人数と使用点の中央値</h5>'
-        f'<div class="tw"><table><thead><tr><th>職と調査人数</th>{heads}</tr></thead>'
+        f'<div class="tw"><table><thead><tr><th>職と人数</th>{heads}</tr></thead>'
         f'<tbody>{"".join(samples)}</tbody></table></div>'
         '<p>各盤を1点以上使った人だけで中央値・取得率を計算しました。未解放と解放済み0点は別に記載しています。'
         'ユスティエルの人数は各キャラの比較表に併記し、アジアの集計には足していません。重複を除いた人数は、アジア職別519人とユスティエル59人から両方に載る26人を引いた552人です。'

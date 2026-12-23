@@ -646,7 +646,12 @@ ul.sgsp { display: grid; gap: 6px }
 .sp-overview { margin-top:24px; border-top:1px solid var(--line); padding-top:12px }
 .sp-overview th,.sp-overview td { white-space:nowrap }
 .sp-overview td a { display:inline-block; padding:4px 0 }
-.sp-overview table { width:100% }
+.sp-overview td span+span { margin-left:.55em }
+.sp-overview td span:first-child { font-weight:700 }
+.sp-overview table { width:100%; table-layout:fixed }
+@media(min-width:651px) {
+  .sp-overview th:first-child { width:max(180px,25%) }
+}
 .sp-overview thead th,.sp-overview tbody th { text-align:left }
 .sp-quick { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0 }
 .sp-quick>div { display:flex; flex-direction:column; padding:11px 13px; border-radius:10px; background:var(--op) }
@@ -699,5 +704,13 @@ ul.sgsp { display: grid; gap: 6px }
   .sp-route li small { grid-column:2 }
   .sp-heat { padding:8px 5px }
   .sp-stats th:first-child { max-width:26vw; font-size:.77rem }
-  .sp-overview tbody th { background:var(--hd); position:sticky; left:0; z-index:1 }
+  .sp-overview table { min-width:0 }
+  .sp-overview td,.sp-overview thead th,.sp-overview tbody th {
+    padding:5px 2px; text-align:center; vertical-align:middle; font-size:clamp(.71rem,3.2vw,.88rem)
+  }
+  .sp-overview tbody th { white-space:normal; overflow-wrap:anywhere }
+  .sp-overview span { display:block }
+  .sp-overview td span+span { margin-left:0 }
+  .sp-overview td a { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:2px 0 }
+  .sp-overview td a:not(:hover,:focus-visible) { text-decoration:none }
 }

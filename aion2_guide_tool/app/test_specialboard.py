@@ -98,6 +98,25 @@ class RankSamples(unittest.TestCase):
 
 
 class DailyPlan(unittest.TestCase):
+    def test_overview_links_all_three_boards_with_their_own_budget_and_action(self):
+        states = {k: source(k) for k in sp.DATA["plans"]}
+        for k, state in states.items():
+            state["special"] = sp.plans(k, state)
+        summary = specialview.overview(states)
+        self.assertEqual(len(states) * len(sp.GROUP), summary.count('<a href="#'))
+        for k, state in states.items():
+            for board, slug in sp.GROUP.items():
+                with self.subTest(k=k, board=board):
+                    plan = state["special"][board]
+                    _, anchor, rest = summary.partition(f'<a href="#{k}-{slug}">')
+                    self.assertTrue(anchor)
+                    link = rest.partition("</a>")[0]
+                    self.assertIn(f'<span>{plan["used"]}点</span>', link)
+                    label = specialview.LABEL[plan["status"]]
+                    if plan["status"] == "ready":
+                        label = f'変更{len(plan["steps"])}手'
+                    self.assertIn(f"<span>{label}</span>", link)
+
     def test_all_personal_budgets_and_every_future_prefix(self):
         self.assertEqual({c["k"] for c in builds.CHARS}, set(sp.DATA["plans"]))
         for k in sp.DATA["plans"]:
