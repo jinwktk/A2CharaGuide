@@ -38,7 +38,7 @@ CSS = ('<style>.gph{display:flex;flex-wrap:wrap;justify-content:space-between;al
        '.gpc h5{margin:0 0 6px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}'
        '.gpc h5 .g{font-size:.76rem;font-weight:800;color:var(--add)}.gpc h5 .z{font-size:.76rem;font-weight:400;color:var(--mut)}'
        '.gpc ol,.gpc ul{margin:0;padding-left:1.3em;display:grid;gap:3px;font-size:.86rem}.gpc p{margin:6px 0 0;font-size:.86rem;color:var(--mut)}'
-       '.gpc li small{color:var(--mut)}.gpc a{font-weight:700}'
+       '.gpc li small{color:var(--mut)}.gpc a{font-weight:700}.gpc .gps-now{color:var(--text);font-weight:700}.gpc .gps-ref{font-size:.8rem}'
        '@media(max-width:640px){.gph .mut{display:block;font-size:.75rem}'
        '.gpi{grid-template-columns:1fr}.gpi label{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem;align-items:center;padding:9px 12px}'
        '.gpi label .mut{grid-row:2}.gpi input{grid-row:1/3;grid-column:2;margin:0}}</style>')
@@ -97,6 +97,26 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     if(r.R.swap)h='<p><a href="#'+k+'-board">今の点数で付け替える（'+r.R.swap+'手）</a></p>'+h;
     if(!h)h='<p>現在の盤を維持します。余りを入力すると次の候補を確認できます。</p>';
     let o=card('ディーヴァニオン',r.R.add.length||r.R.swap?'<span class="g">火力指数 '+pct(r.dvGain)+'</span>':'<span class="z">追加なし</span>',h);
+    // アリエル以降は通常盤と結晶が別。C.special がない古い出力では、従来どおり何も足さない。
+    const specialCard=(b,anchor)=>{
+      const s=C.special&&C.special[b];if(!s)return '';
+      const current=C.plans.cur[b]||[],used=current.reduce((points,i)=>points+a.cost(b,i),0);
+      const link='<a href="#'+k+'-'+anchor+'">'+esc(D.bn[b])+' →</a>';
+      const status={keep:'維持',ready:s.steps+'手で付け替え',empty:'未配分',locked:'未解放',hold:'要確認'}[s.status]||'要確認';
+      const lead={keep:'現在の'+used+'点を維持します。',ready:'現在の'+used+'点で付け替えられます。',
+        empty:'専用結晶の使用は0点です。',locked:'解放後の参考ルートです。',hold:'現在の盤面を確認してください。'};
+      let body='<p class="gps-now">'+lead[s.status]+'</p>';
+      if(s.status!=='hold'&&s.future.length){
+        const [extra,i]=s.goal||[a.cost(b,s.future[0]),s.future[0]],n=BD[b][i];
+        const stage=s.status==='ready'?'付け替え後、追加':s.status==='locked'?'解放後、追加':'追加';
+        body+='<p>'+stage+extra+'点で '+n[0]+'行'+n[1]+'列 <b>'+esc((n[5]||'通り道').replace(/;/g,'・'))+'</b></p>';
+        if(used+extra>s.high)body+='<p>調査時の同職の最高使用点を超える試算です。</p>';
+      }
+      return card(link,'<span class="z">'+status+'</span>',body);
+    };
+    o+=specialCard(5,'ariel');
+    o+=specialCard(6,'asfel');
+    o+=specialCard(7,'marchutan');
     // スキル
     const sn=Object.keys(r.sk.up);
     if(sn.length){h='<ul>'+sn.map(n=>{const f=C.skRaw[n],t=f+r.sk.up[n],dl=(C.skBase[n]||0)+(r.sb[n]||0);return '<li><b>'+esc(n)+'</b> 素Lv '+f+'→'+t+' <small>表示Lv '+dl+'→'+(dl+t-f)+'・'+(SC[t]-SC[f])+'点</small></li>'}).join('')+'</ul>'

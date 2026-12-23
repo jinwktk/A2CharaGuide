@@ -14,9 +14,59 @@ EXPECTED = {
     'nimeya': (54, 36, 26, '快癒の呪文', 2),
     'azema': (18, 17, 9, '苦痛の連鎖', 2),
     'nimeia': (23, 18, 10, '標的の矢', 2),
-    'azeyma': (24, 20, 11, 'ダメージ増幅', 1),
+    'azeyma': (10, 8, 2, '追加攻撃力', 8),
     'nimeiya': (32, 32, 15, '氷鎖', 4),
 }
+
+# 公開時点の通常盤開始位置。日次取得で増えた位置を混ぜず、付け替え順そのものを検証する。
+NORMAL_START = {
+    'azeyma': {
+        1: frozenset({
+            (3, 3), (3, 4), (3, 5), (3, 9), (3, 13), (4, 5), (4, 6), (4, 7),
+            (4, 9), (4, 10), (4, 11), (4, 13), (5, 5), (5, 7), (5, 8), (5, 9),
+            (5, 11), (5, 12), (5, 13), (6, 4), (6, 7), (6, 11), (7, 4), (7, 5),
+            (7, 6), (7, 7), (7, 8), (7, 10), (7, 11), (8, 6), (8, 8), (8, 10),
+            (9, 3), (9, 4), (9, 5), (9, 6), (9, 7), (9, 8), (9, 9), (9, 10),
+            (9, 11), (9, 12), (9, 13), (10, 3), (10, 7), (10, 12), (11, 3), (11, 7),
+            (11, 12), (11, 13), (12, 3), (12, 7), (12, 13), (13, 3), (13, 7), (13, 13),
+        }),
+        2: frozenset({
+            (3, 3), (3, 11), (3, 12), (3, 13), (4, 3), (4, 7), (4, 13), (5, 3),
+            (5, 4), (5, 5), (5, 7), (5, 8), (5, 9), (5, 10), (5, 11), (5, 13),
+            (6, 3), (6, 5), (6, 6), (6, 7), (6, 11), (6, 13), (7, 3), (7, 4),
+            (7, 7), (7, 11), (7, 12), (7, 13), (8, 4), (8, 7), (8, 8), (8, 12),
+            (9, 3), (9, 4), (9, 7), (9, 11), (9, 12), (10, 3), (10, 11), (11, 3),
+            (11, 11), (12, 3), (12, 11), (13, 3), (13, 4), (13, 5), (13, 11), (13, 12),
+            (13, 13),
+        }),
+        3: frozenset({
+            (3, 3), (4, 3), (4, 5), (4, 6), (4, 7), (5, 3), (5, 4), (5, 5),
+            (5, 7), (5, 10), (5, 11), (5, 12), (5, 13), (6, 7), (6, 9), (6, 12),
+            (7, 7), (7, 8), (7, 9), (7, 10), (7, 11), (7, 12), (7, 13), (8, 8),
+            (8, 10), (8, 13), (9, 4), (9, 5), (9, 6), (9, 7), (9, 8), (9, 12),
+            (9, 13), (10, 4), (10, 12), (11, 4), (11, 5), (11, 12), (11, 13), (12, 5),
+            (12, 13), (13, 5), (13, 6), (13, 13),
+        }),
+        4: frozenset({
+            (2, 8), (2, 9), (3, 9), (3, 10), (3, 11), (3, 12), (4, 12), (5, 12),
+            (5, 13), (5, 14), (6, 13), (7, 4), (7, 5), (7, 6), (7, 13), (7, 14),
+            (8, 2), (8, 6), (8, 8), (8, 14), (9, 2), (9, 3), (9, 4), (9, 5),
+            (9, 6), (9, 7), (9, 8), (9, 9), (9, 10), (9, 11), (9, 12), (9, 13),
+            (9, 14), (10, 3), (10, 12), (11, 3), (11, 4), (11, 12), (12, 4), (12, 12),
+            (13, 4), (13, 5), (13, 6), (13, 7), (13, 11), (13, 12), (13, 14), (14, 2),
+            (14, 3), (14, 4), (14, 12), (14, 13), (14, 14),
+        }),
+    },
+}
+
+
+def original_normal_start(key, state):
+    start = deepcopy(state['S0'])
+    for b, r, c, delta, _ in study.PROFILES[key]["moves"]:
+        (start[b].add if delta > 0 else start[b].discard)((r, c))
+    for board, positions in NORMAL_START.get(key, {}).items():
+        start[board] = set(positions)
+    return start
 
 
 class BoardStudyTests(TestCase):
@@ -57,13 +107,7 @@ class BoardStudyTests(TestCase):
                 self.assertEqual(steps, len(moves))
                 self.assertEqual(amount, sum(d for *_, d, _ in moves if d > 0))
                 self.assertEqual(refunds, sum(d > 0 for *_, d, _ in moves))
-                # 日次更新で既に選択が済んでいても、元の順序を再現する。
-                initial = deepcopy(st['S0'])
-                for b, r, c, d, _ in moves:
-                    if d > 0:
-                        initial[b].add((r, c))
-                    else:
-                        initial[b].discard((r, c))
+                initial = original_normal_start(k, st)
                 current = deepcopy(initial)
                 balance = 0
                 change = Counter()
@@ -117,6 +161,23 @@ class BoardStudyTests(TestCase):
         self.assertEqual(('done', []), check())
         profile['moves'][0][-1] = '別の効果 +1'
         self.assertEqual(('layout', []), check())
+
+    def test_restarted_plan_does_not_repeat_original_checkpoint(self):
+        st = planner.STATE["azeyma"]
+        profile = study.PROFILES["azeyma"]
+        status, steps = study.exchange(profile, st["B"], original_normal_start("azeyma", st),
+                                       study.NORMAL, {})
+        self.assertEqual("ready", status)
+        partial = dict(st, C=dict(st["C"], study_status=status),
+                       pnow={"steps": steps[profile["pause"]:]})
+        html = study.panel("azeyma", partial)
+        self.assertIn("残りの手順に番号を振り直しました", html)
+        self.assertNotIn(profile["note"], html)
+        extra = original_normal_start("azeyma", st)
+        for b, pos, delta, _ in steps:
+            if delta < 0:
+                extra[b].add(pos)
+        self.assertEqual(("done", []), study.exchange(profile, st["B"], extra, study.NORMAL, {}))
 
     def test_specialization_threshold_and_invalid_removals(self):
         grid = {

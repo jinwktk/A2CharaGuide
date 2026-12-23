@@ -10,6 +10,7 @@ sys.path.insert(0, '.')
 import growplan
 import boardstudy
 import boardview
+import specialboard
 import updater
 from guide_art import FAVICON, LOGO, SYMBOLS, art_css, icon
 import editor as ED
@@ -234,7 +235,7 @@ def preset(k, pur, label):
 
 # ---------- まだゲームに反映していない変更（公式データの現在値とおすすめの差） ----------
 def pending_items(k):
-    """[(種類, 対象, 内容)]。スティグマLv・素Lv・通常盤の付け替えだけ（公式データで現在値が分かるもの）"""
+    """[(種類, 対象, 内容)]。スティグマLv・素Lv・現予算での盤の付け替えだけ（公式データで現在値が分かるもの）"""
     st = STATE[k]; C = st['C']; out = []
     for n in sorted(set(C['stig_now']) | set(C['stig_plan'])):
         a = C['stig_now'].get(n, 0); b = C['stig_plan'].get(n, a)
@@ -247,18 +248,25 @@ def pending_items(k):
         out.append(('通常盤', '付け替え', f'{len(p["added"])}マス開ける／{len(p["removed"])}マス外す'))
     elif C.get('study_status') in ('levels', 'layout', 'changed'):
         out.append(('通常盤', '要確認', boardstudy.REASONS[C['study_status']]))
+    for b, plan in st.get('special', {}).items():
+        if plan['steps']:
+            removed = sum(delta > 0 for _, _, delta, _ in plan['steps'])
+            out.append((G.BN[b], '付け替え', f'{len(plan["steps"])-removed}マス開ける／{removed}マス外す'))
+        elif plan['status'] == 'hold':
+            out.append((G.BN[b], '要確認', '盤面の更新により手順を保留中です。'))
     return out
 
 def pending_list(k):
     items = pending_items(k)
-    if not items: return '<p class="pdok">スティグマ・素Lv・通常盤は推奨どおりです。特化とマクロはゲーム内でご確認ください。</p>'
+    if not items: return '<p class="pdok">スティグマ・素Lv・各盤の現予算案は推奨どおりです。特化とマクロはゲーム内でご確認ください。</p>'
     rows = []
     for category, name, detail in items:
-        label = f'<a href="#{k}-board">{E(name)}を見る</a>' if category == '通常盤' else E(name)
+        anchor = {'通常盤': 'board', **{G.BN[b]: slug for b, slug in specialboard.GROUP.items()}}.get(category)
+        label = f'<a href="#{k}-{anchor}">{E(name)}を見る</a>' if anchor else E(name)
         rows.append(f'<li><span class="pdk">{E(category)}</span><b>{label}</b><span>{E(detail)}</span></li>')
     return '<ul class="pdl">' + ''.join(rows) + '</ul>'
 
-PEND_NOTE = ('公式データとおすすめの差を、スティグマLv・スキルの素Lv・通常盤で比較しています。ゲーム内で変更したあとに更新すると、反映済みの項目が消えます。'
+PEND_NOTE = ('公式データとおすすめの差を、スティグマLv・スキルの素Lv・通常盤・特別盤で比較しています。ゲーム内で変更したあとに更新すると、反映済みの項目が消えます。'
              '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。')
 
 
@@ -323,12 +331,8 @@ def char_page(k):
     tabs += f'<a class="ptab ed-t" data-tab="edit" href="#{k}-edit"><small>自由に試す</small>調整</a>'
     summ = re.sub(r'^\s*<p>戦闘力.*?</p>', '', G.char_summary(k), flags=re.S)
     board = G.board_section(k).replace('<h4>ディーヴァニオン（通常結晶）</h4>', '')
-    if C.get('board_rule'):
-        board = ('<details class="reason"><summary>マスの選び方と計算条件</summary>'
-                 f'<p class="rnote">{E(C["board_rule"])}</p></details>' + board)
-        if st['pnow']:
-            board = board.replace('</h5>', f' <span class="gain">火力指数 {C["now_gain"]:+.2f}%</span></h5>', 1)
-    board_tip = '通常4盤のPvE案です。' if st['pnow'] else ''
+    if C.get('board_rule') and st['pnow']:
+        board = board.replace('</h5>', f' <span class="gain">火力指数 {C["now_gain"]:+.2f}%</span></h5>', 1)
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
     rp = sys.modules.get("research_patch")
@@ -344,7 +348,7 @@ def char_page(k):
 {growplan.panel(k, C["name"])}
 {pending_char(k)}
 {panel("キャラクター情報", D.char_head(k) + '<p class="note">素Lv・スティグマLv・ディーヴァニオン盤はPvEと表層PvPで共通です。</p>' + summ, "char-info")}
-{panel("ディーヴァニオン", '<p class="note">' + board_tip + 'マスをタップすると、位置や効果を盤の下に表示します。盤を選んで左右キーでも確認できます。</p>' + board, "bdp", f"{k}-board")}
+{panel("ディーヴァニオン", board, "bdp", f"{k}-board")}
 <nav class="ptabs" id="{k}-tabs" aria-label="プリセットと調整">{tabs}</nav>
 {"".join(preset(k, pu, label) for pu, label in PURP2)}
 {edit}
@@ -353,7 +357,7 @@ def char_page(k):
 
 
 COMMON_LINKS = [('season2', 'シーズン2の変更点'), ('research', '計算方法と履歴'), ('rules', '前提と計算ルール'), ('gust', '疾風乱舞の扱い'),
-                ('compare', 'にめ × にめーや'), ('rank', '6職の上位調査'), ('src', '出典')]
+                ('compare', 'にめ × にめーや'), ('rank', '通常4盤の上位調査'), ('special-rank', '特別3盤の上位調査'), ('src', '出典')]
 
 
 def common_links():
@@ -504,7 +508,8 @@ def svg_board(k, b, S_base, added=(), removed=(), title=''):
     r0 = min(r for r, c in B); r1 = max(r for r, c in B); c0 = min(c for r, c in B); c1 = max(c for r, c in B)
     cs = 32; pad = 16; Wd = pad + (c1 - c0 + 1) * cs + 2; Ht = pad + (r1 - r0 + 1) * cs + 2
     addn = {q: i for i, bb, q in added if bb == b}; rem = {q for bb, q in removed if bb == b}
-    moves = (STATE[k].get('pnow') or {}).get('steps', ()) if rem else ()
+    plan = STATE[k]['special'][b] if b > 4 else STATE[k].get('pnow')
+    moves = (plan or {}).get('steps', ()) if rem else ()
     order = {q: i for i, (board, q, _, _) in enumerate(moves, 1) if board == b}
     out = [f'<svg viewBox="0 0 {Wd} {Ht}" class="board" role="img" aria-label="{E(title)}">']
     out += [f'<text x="{pad + (c - c0) * cs + cs / 2}" y="11" class="ax">{c}</text>' for c in range(c0, c1 + 1)]

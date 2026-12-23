@@ -397,10 +397,18 @@ def tactics(st: dict, picks) -> tuple[str, str]:
 
 
 def marchutan_hint(st: dict, model) -> str:
-    """現在開いているマスは保ち、専用結晶あたりのPvE上昇が最大の経路を示す。"""
+    """マルクタンの次の候補は盤面欄と同じ取得順を使う。"""
     key = st["C"]["k"]
     if 7 not in st["C"].get("open_boards", (7,)):
         return ""
+    plan = st.get("special", {}).get(7)
+    if plan:
+        if not plan["unlocked"] or not plan["stops"]:
+            return ""
+        _, cost, pos = plan["stops"][0]
+        effect = escape(boardopt.eff(st["B"][7][pos]).replace(";", "・"))
+        return (f'<p class="mix-board"><a href="#{key}-marchutan">マルクタン盤 ›</a>　'
+                f'使用中 {plan["used"]}点。追加{cost}点の目標は<b>{pos[0]}行{pos[1]}列　{effect}</b>。</p>')
     pick = boardopt.best_add(model, model.B, st["S1"], float("inf"), boards=(7,))
     if not pick:
         return ""

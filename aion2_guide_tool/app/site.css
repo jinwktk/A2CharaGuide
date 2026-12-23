@@ -628,3 +628,76 @@ ul.sgsp { display: grid; gap: 6px }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition: none !important; scroll-behavior: auto !important }
 }
+
+/* ディーヴァニオンの結晶ごとの案と、職別の取得率 */
+.sp-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px }
+.sp-nav a {
+  display:flex; align-items:center; justify-content:space-between; gap:5px;
+  padding:11px 14px; line-height:1.45; font-weight:700; color:var(--fg);
+  background:var(--op); border:1px solid var(--line); border-radius:11px; text-decoration:none
+}
+.sp-nav a:hover { border-color:var(--mut) }
+.sp-nav small { color:var(--mut); font-weight:500; font-size:.82rem }
+.sp-nav a[aria-current] { background:#302b54; border-color:var(--acc); color:#eceaff }
+.sp-nav a[aria-current] small { color:#d8d1ff }
+.sp-panel[hidden] { display:none!important }
+.sp-panel { min-width:0; scroll-margin-top:var(--jump,0px) }
+.sp-panel h5,.sp-overview h5 { font-size:1rem }
+.sp-overview { margin-top:24px; border-top:1px solid var(--line); padding-top:12px }
+.sp-overview th,.sp-overview td { white-space:nowrap }
+.sp-overview td a { display:inline-block; padding:4px 0 }
+.sp-overview table { width:100% }
+.sp-overview thead th,.sp-overview tbody th { text-align:left }
+.sp-quick { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0 }
+.sp-quick>div { display:flex; flex-direction:column; padding:11px 13px; border-radius:10px; background:var(--op) }
+.sp-quick b { color:var(--mut); font-size:.85rem; font-weight:500 }
+.sp-quick strong { line-height:1.6; font-size:1.17rem; font-variant-numeric:tabular-nums }
+.sp-quick strong small { font-weight:500 }
+.sp-summary .sp-warning,.sp-panel p.sp-warning { color:#ffdc9e; font-size:.88rem; line-height:1.55 }
+.sp-summary p.sp-source { color:var(--mut); font-size:.83rem }
+.sp-panel a.sp-edit { display:inline-block; font-weight:600; padding-top:8px; font-size:.85rem }
+.sp-route { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); margin:12px 0; gap:8px }
+.sp-route li { display:grid; gap:3px; border-left:3px solid var(--acc); background:var(--hd); padding:10px 12px; border-radius:4px 9px 9px 4px; font-size:.88rem }
+.sp-route li b { color:var(--acc) }
+.sp-route li small,.sp-extra small,.sp-data summary span { color:var(--mut); font-size:.8rem; font-weight:400 }
+.sp-compare { display:grid; grid-template-columns:minmax(290px,35%) minmax(0,1fr); gap:20px; margin:15px 0; align-items:start }
+.sp-cohort { margin:14px 0; padding:12px 14px; border-left:3px solid var(--acc); background:var(--op); border-radius:0 10px 10px 0; font-size:.88rem }
+.sp-cohort b { color:#dad5ff }
+.sp-summary .sp-cohort p { margin:5px 0 0; line-height:1.65 }
+.sp-heat { padding:12px; background:var(--op); border-radius:12px; min-width:0 }
+.sp-heat svg { margin:8px 0; max-height:490px }
+.sp-heat g { cursor:pointer }
+.sp-heat svg.board g text { stroke:none; font-weight:600; font-size:14px; pointer-events:none }
+.sp-heat svg.board g.inspected rect { stroke:#fff!important; stroke-width:3 }
+.sp-heat output:not(:empty) { display:block; padding:8px 10px; margin-top:6px; font-size:.85rem; line-height:1.55; color:var(--fg); background:var(--hd); border-radius:8px }
+.sp-scale { display:flex; align-items:center; gap:10px; margin:8px 0; color:var(--mut); font-size:.78rem }
+.sp-scale i { flex:1; height:7px; border-radius:4px; background:linear-gradient(90deg,#253141,#4ad9d4) }
+.sp-stats { min-width:0 }
+.sp-stats table { width:100%; font-size:.82rem }
+.sp-stats table :is(td,th) { padding:8px 6px }
+.sp-stats th small { display:block; line-height:1.3; font-size:.73rem }
+.sp-stats th:first-child { position:sticky; left:0; background:var(--hd); z-index:1 }
+.sp-stats p { font-size:.8rem; color:var(--mut) }
+@media(max-width:1080px) {
+  .sp-compare { grid-template-columns:1fr; gap:12px }
+  .sp-heat { width:100%; max-width:495px; justify-self:center }
+  .sp-nav a { flex-direction:column; justify-content:center; padding:7px 3px; gap:2px; font-size:.88rem }
+}
+@media(max-width:650px) {
+  .sp-nav { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+  .sp-nav a { flex-direction:row; justify-content:space-between; padding:9px 7px; min-height:44px; font-size:.82rem }
+  .sp-nav small { font-size:.74rem }
+  .sp-quick { display:flex; flex-direction:column; gap:4px; margin:12px 0 }
+  .sp-quick>div { display:grid; grid-template-columns:1fr auto; align-items:center; padding:7px 9px; gap:2px 8px }
+  .sp-quick b { color:var(--fg); font-size:.82rem }
+  .sp-quick strong { font-size:1rem; grid-row:1/3; grid-column:2; text-align:right }
+  .sp-quick strong small { display:block }
+  .sp-quick>div small { font-size:.72rem }
+  .sp-data summary span { display:block; padding-left:16px }
+  .sp-route { gap:4px }
+  .sp-route li { grid-template-columns:56px minmax(0,1fr); padding:8px 9px; gap:3px 6px }
+  .sp-route li small { grid-column:2 }
+  .sp-heat { padding:8px 5px }
+  .sp-stats th:first-child { max-width:26vw; font-size:.77rem }
+  .sp-overview tbody th { background:var(--hd); position:sticky; left:0; z-index:1 }
+}

@@ -38,6 +38,8 @@ def exchange(profile, boards, current, unlocked, skbase):
     steps = []
     balance = 0
     active = set()
+    # 追加結晶で目標をすべて取った場合は、資金にする予定のマスを外す必要がない。
+    complete = all((r, c) in current.get(b, ()) for b, r, c, d, _ in profile['moves'] if d < 0)
     for b, r, c, delta, expected in profile['moves']:
         pos = (r, c)
         node = boards[b].get(pos) if b in NORMAL else None
@@ -45,7 +47,7 @@ def exchange(profile, boards, current, unlocked, skbase):
                 or COST[node['grade']] != abs(delta) or node['type'] == 'Start'):
             return 'layout', []
         seen.add((b, pos))
-        if (pos in current[b]) == (delta < 0):
+        if complete or (pos in current[b]) == (delta < 0):
             continue
         if node['type'] == 'SkillLevel' and node['grade'] == 'Legend' and delta > 0:
             active.add(expected.split(' +')[0])
@@ -167,7 +169,7 @@ def _checkpoint(st, profile):
             continue
         if name in levels:
             targets.append(f'{name} Lv{levels[name] + amount}')
-        elif name in profile['focus']:
+        elif name in profile['focus'] or name == '追加攻撃力':
             targets.append(f'{name} ＋{amount}マス')
     prefix = ''
     if '氷鎖' in gain:
@@ -190,7 +192,8 @@ def panel(k, st):
         f'<h4>{escape(title)}</h4>',
     ]
     if status == 'ready':
-        parts.append(f'<p>{escape(profile["note"])}</p>')
+        if len(st['pnow']['steps']) == len(profile['moves']):
+            parts.append(f'<p>{escape(profile["note"])}</p>')
         gains, drops = [], []
         for difference, item in _summary(st):
             grouped = f'<span class="bs-item">{escape(item)}</span>'

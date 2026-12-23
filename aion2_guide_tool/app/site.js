@@ -48,6 +48,17 @@
   window.addEventListener('scroll', scheduleMark, {passive: true});
   window.addEventListener('resize', scheduleMark);
 
+  // 盤面への直リンクと「戻る」でも、選択した結晶のグループを復元する。
+  function showBoardGroup(panel, slug) {
+    for (const item of panel.querySelectorAll('[data-board-panel]')) {
+      item.hidden = item.dataset.boardPanel !== slug;
+    }
+    for (const link of panel.querySelectorAll('[data-sp-link]')) {
+      current(link, link.dataset.spLink === slug);
+    }
+  }
+  for (const panel of document.querySelectorAll('.bdp')) showBoardGroup(panel, 'normal');
+
   function route() {
     let hash = '';
     try { hash = decodeURIComponent(location.hash.slice(1)); }
@@ -64,6 +75,12 @@
     menu.querySelector('summary').setAttribute('aria-label', who ? 'キャラクターを切り替える（' + who + '）' : 'キャラクター');
     let destination = target?.closest('.view') ? target : view;
     if (view.classList.contains('char')) {
+      const boardSection = target.closest('.bdp');
+      if (boardSection) {
+        const selected = target.closest('[data-board-panel]');
+        showBoardGroup(boardSection, selected?.dataset.boardPanel || 'normal');
+        destination = selected && target !== selected ? target : boardSection;
+      }
       const tab = target.closest('.preset')?.dataset.tab;
       const active = view.querySelector('.preset.on')?.dataset.tab;
       const stored = active || read(view.id + ':tab');
@@ -187,7 +204,7 @@
   });
 
   // 閲覧用の盤でも、ホバーできない端末から位置・効果を確認できるようにする。
-  for (const board of document.querySelectorAll('.boards svg.board, .bv-map svg.board')) {
+  function enableInspection(board) {
     const info = document.createElement('output');
     board.after(info);
     board.tabIndex = 0;
@@ -210,6 +227,49 @@
       inspect(cells[index]);
     });
   }
+
+  for (const board of document.querySelectorAll('.boards svg.board, .bv-map svg.board')) {
+    enableInspection(board);
+  }
+
+  // 各盤で「比較」を開いた時だけ、手順図と同じ座標から取得率の図を作る。
+  function drawPopularity(box) {
+    if (box.querySelector('svg')) return;
+    const source = box.closest('.sp-panel').querySelector('svg.board');
+    if (!source) return;
+    const svg = source.cloneNode(true);
+    const total = Number(box.dataset.users);
+    const hits = box.dataset.hits.split(',').map(Number);
+    const cells = [...svg.querySelectorAll('g[data-row]')].filter(cell => !cell.classList.contains('st'));
+    if (!total || cells.length !== hits.length) return;
+    svg.setAttribute('aria-label', '同職でこの盤を使用した人のマス別取得率');
+    cells.forEach((cell, i) => {
+      const raw = hits[i] / total;
+      const pct = Math.round(raw * 100);
+      const rect = cell.querySelector('rect');
+      const title = cell.querySelector('title');
+      cell.removeAttribute('class');
+      cell.querySelector('use')?.remove();
+      cell.querySelector('text')?.remove();
+      rect.removeAttribute('class');
+      rect.setAttribute('fill', '#4ad9d4');
+      rect.setAttribute('fill-opacity', String(0.05 + raw * 0.91));
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')) / 2);
+      label.setAttribute('y', Number(rect.getAttribute('y')) + Number(rect.getAttribute('height')) / 2 + 4);
+      label.style.setProperty('fill', raw >= 0.5 ? '#061820' : '#f3f8ff', 'important');
+      label.textContent = pct;
+      title.textContent += '　取得 ' + hits[i] + ' / ' + total + '人（' + pct + '%）';
+      cell.append(label);
+    });
+    box.querySelector('.sp-scale').before(svg);
+    enableInspection(svg);
+  }
+  document.querySelectorAll('.sp-data').forEach(details => {
+    details.addEventListener('toggle', () => {
+      if (details.open) drawPopularity(details.querySelector('.sp-heat'));
+    });
+  });
 
   route();
 })();

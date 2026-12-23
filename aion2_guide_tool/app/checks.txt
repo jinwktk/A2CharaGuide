@@ -25,6 +25,61 @@ OK nyr 盤4 将来案の接続
 OK nyr 盤5 将来案の接続
 OK nyr 盤6 将来案の接続
 OK nyr 盤7 将来案の接続
+OK nyr 盤5 使用点を維持
+OK nyr 盤5 追加1の接続
+OK nyr 盤5 追加2の接続
+OK nyr 盤5 追加3の接続
+OK nyr 盤5 追加4の接続
+OK nyr 盤5 追加5の接続
+OK nyr 盤5 追加6の接続
+OK nyr 盤5 追加7の接続
+OK nyr 盤5 追加8の接続
+OK nyr 盤5 追加9の接続
+OK nyr 盤5 追加10の接続
+OK nyr 盤5 追加11の接続
+OK nyr 盤5 専用結晶と最終接続
+OK nyr 盤6 使用点を維持
+OK nyr 盤6 追加1の接続
+OK nyr 盤6 追加2の接続
+OK nyr 盤6 追加3の接続
+OK nyr 盤6 追加4の接続
+OK nyr 盤6 追加5の接続
+OK nyr 盤6 追加6の接続
+OK nyr 盤6 追加7の接続
+OK nyr 盤6 追加8の接続
+OK nyr 盤6 追加9の接続
+OK nyr 盤6 専用結晶と最終接続
+OK nyr 盤7 使用点を維持
+OK nyr 盤7 追加1の接続
+OK nyr 盤7 追加2の接続
+OK nyr 盤7 追加3の接続
+OK nyr 盤7 追加4の接続
+OK nyr 盤7 追加5の接続
+OK nyr 盤7 追加6の接続
+OK nyr 盤7 追加7の接続
+OK nyr 盤7 追加8の接続
+OK nyr 盤7 追加9の接続
+OK nyr 盤7 追加10の接続
+OK nyr 盤7 追加11の接続
+OK nyr 盤7 追加12の接続
+OK nyr 盤7 追加13の接続
+OK nyr 盤7 追加14の接続
+OK nyr 盤7 追加15の接続
+OK nyr 盤7 追加16の接続
+OK nyr 盤7 追加17の接続
+OK nyr 盤7 追加18の接続
+OK nyr 盤7 追加19の接続
+OK nyr 盤7 追加20の接続
+OK nyr 盤7 追加21の接続
+OK nyr 盤7 追加22の接続
+OK nyr 盤7 追加23の接続
+OK nyr 盤7 追加24の接続
+OK nyr 盤7 追加25の接続
+OK nyr 盤7 追加26の接続
+OK nyr 盤7 追加27の接続
+OK nyr 盤7 追加28の接続
+OK nyr 盤7 追加29の接続
+OK nyr 盤7 専用結晶と最終接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
 OK nime スティグマ現在 不敗のマントラ Lv20
@@ -52,6 +107,58 @@ OK nime 盤4 将来案の接続
 OK nime 盤5 将来案の接続
 OK nime 盤6 将来案の接続
 OK nime 盤7 将来案の接続
+OK nime 盤5 使用点を維持
+OK nime 盤5 追加1の接続
+OK nime 盤5 追加2の接続
+OK nime 盤5 追加3の接続
+OK nime 盤5 追加4の接続
+OK nime 盤5 追加5の接続
+OK nime 盤5 追加6の接続
+OK nime 盤5 追加7の接続
+OK nime 盤5 追加8の接続
+OK nime 盤5 追加9の接続
+OK nime 盤5 専用結晶と最終接続
+OK nime 盤6 使用点を維持
+OK nime 盤6 追加1の接続
+OK nime 盤6 追加2の接続
+OK nime 盤6 追加3の接続
+OK nime 盤6 追加4の接続
+OK nime 盤6 追加5の接続
+OK nime 盤6 追加6の接続
+OK nime 盤6 追加7の接続
+OK nime 盤6 追加8の接続
+OK nime 盤6 追加9の接続
+OK nime 盤6 専用結晶と最終接続
+OK nime 盤7 使用点を維持
+OK nime 盤7 追加1の接続
+OK nime 盤7 追加2の接続
+OK nime 盤7 追加3の接続
+OK nime 盤7 追加4の接続
+OK nime 盤7 追加5の接続
+OK nime 盤7 追加6の接続
+OK nime 盤7 追加7の接続
+OK nime 盤7 追加8の接続
+OK nime 盤7 追加9の接続
+OK nime 盤7 追加10の接続
+OK nime 盤7 追加11の接続
+OK nime 盤7 追加12の接続
+OK nime 盤7 追加13の接続
+OK nime 盤7 追加14の接続
+OK nime 盤7 追加15の接続
+OK nime 盤7 追加16の接続
+OK nime 盤7 追加17の接続
+OK nime 盤7 追加18の接続
+OK nime 盤7 追加19の接続
+OK nime 盤7 追加20の接続
+OK nime 盤7 追加21の接続
+OK nime 盤7 追加22の接続
+OK nime 盤7 追加23の接続
+OK nime 盤7 追加24の接続
+OK nime 盤7 追加25の接続
+OK nime 盤7 追加26の接続
+OK nime 盤7 追加27の接続
+OK nime 盤7 追加28の接続
+OK nime 盤7 専用結晶と最終接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
 OK azema スティグマ現在 増幅の祈り Lv10
@@ -79,6 +186,62 @@ OK azema 盤4 将来案の接続
 OK azema 盤5 将来案の接続
 OK azema 盤6 将来案の接続
 OK azema 盤7 将来案の接続
+OK azema 盤5 使用点を維持
+OK azema 盤5 追加1の接続
+OK azema 盤5 追加2の接続
+OK azema 盤5 追加3の接続
+OK azema 盤5 追加4の接続
+OK azema 盤5 追加5の接続
+OK azema 盤5 追加6の接続
+OK azema 盤5 追加7の接続
+OK azema 盤5 追加8の接続
+OK azema 盤5 追加9の接続
+OK azema 盤5 追加10の接続
+OK azema 盤5 追加11の接続
+OK azema 盤5 専用結晶と最終接続
+OK azema 盤6 使用点を維持
+OK azema 盤6 追加1の接続
+OK azema 盤6 追加2の接続
+OK azema 盤6 追加3の接続
+OK azema 盤6 追加4の接続
+OK azema 盤6 追加5の接続
+OK azema 盤6 追加6の接続
+OK azema 盤6 追加7の接続
+OK azema 盤6 追加8の接続
+OK azema 盤6 追加9の接続
+OK azema 盤6 追加10の接続
+OK azema 盤6 追加11の接続
+OK azema 盤6 専用結晶と最終接続
+OK azema 盤7 使用点を維持
+OK azema 盤7 追加1の接続
+OK azema 盤7 追加2の接続
+OK azema 盤7 追加3の接続
+OK azema 盤7 追加4の接続
+OK azema 盤7 追加5の接続
+OK azema 盤7 追加6の接続
+OK azema 盤7 追加7の接続
+OK azema 盤7 追加8の接続
+OK azema 盤7 追加9の接続
+OK azema 盤7 追加10の接続
+OK azema 盤7 追加11の接続
+OK azema 盤7 追加12の接続
+OK azema 盤7 追加13の接続
+OK azema 盤7 追加14の接続
+OK azema 盤7 追加15の接続
+OK azema 盤7 追加16の接続
+OK azema 盤7 追加17の接続
+OK azema 盤7 追加18の接続
+OK azema 盤7 追加19の接続
+OK azema 盤7 追加20の接続
+OK azema 盤7 追加21の接続
+OK azema 盤7 追加22の接続
+OK azema 盤7 追加23の接続
+OK azema 盤7 追加24の接続
+OK azema 盤7 追加25の接続
+OK azema 盤7 追加26の接続
+OK azema 盤7 追加27の接続
+OK azema 盤7 追加28の接続
+OK azema 盤7 専用結晶と最終接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
 OK nimeya スティグマ現在 不敗のマントラ Lv20
@@ -106,6 +269,61 @@ OK nimeya 盤4 将来案の接続
 OK nimeya 盤5 将来案の接続
 OK nimeya 盤6 将来案の接続
 OK nimeya 盤7 将来案の接続
+OK nimeya 盤5 使用点を維持
+OK nimeya 盤5 追加1の接続
+OK nimeya 盤5 追加2の接続
+OK nimeya 盤5 追加3の接続
+OK nimeya 盤5 追加4の接続
+OK nimeya 盤5 追加5の接続
+OK nimeya 盤5 追加6の接続
+OK nimeya 盤5 追加7の接続
+OK nimeya 盤5 追加8の接続
+OK nimeya 盤5 追加9の接続
+OK nimeya 盤5 追加10の接続
+OK nimeya 盤5 専用結晶と最終接続
+OK nimeya 盤6 使用点を維持
+OK nimeya 盤6 追加1の接続
+OK nimeya 盤6 追加2の接続
+OK nimeya 盤6 追加3の接続
+OK nimeya 盤6 追加4の接続
+OK nimeya 盤6 追加5の接続
+OK nimeya 盤6 追加6の接続
+OK nimeya 盤6 追加7の接続
+OK nimeya 盤6 追加8の接続
+OK nimeya 盤6 専用結晶と最終接続
+OK nimeya 盤7 使用点を維持
+OK nimeya 盤7 追加1の接続
+OK nimeya 盤7 追加2の接続
+OK nimeya 盤7 追加3の接続
+OK nimeya 盤7 追加4の接続
+OK nimeya 盤7 追加5の接続
+OK nimeya 盤7 追加6の接続
+OK nimeya 盤7 追加7の接続
+OK nimeya 盤7 追加8の接続
+OK nimeya 盤7 追加9の接続
+OK nimeya 盤7 追加10の接続
+OK nimeya 盤7 追加11の接続
+OK nimeya 盤7 追加12の接続
+OK nimeya 盤7 追加13の接続
+OK nimeya 盤7 追加14の接続
+OK nimeya 盤7 追加15の接続
+OK nimeya 盤7 追加16の接続
+OK nimeya 盤7 追加17の接続
+OK nimeya 盤7 追加18の接続
+OK nimeya 盤7 追加19の接続
+OK nimeya 盤7 追加20の接続
+OK nimeya 盤7 追加21の接続
+OK nimeya 盤7 追加22の接続
+OK nimeya 盤7 追加23の接続
+OK nimeya 盤7 追加24の接続
+OK nimeya 盤7 追加25の接続
+OK nimeya 盤7 追加26の接続
+OK nimeya 盤7 追加27の接続
+OK nimeya 盤7 追加28の接続
+OK nimeya 盤7 追加29の接続
+OK nimeya 盤7 追加30の接続
+OK nimeya 盤7 追加31の接続
+OK nimeya 盤7 専用結晶と最終接続
 OK nimeiya スキル結晶 現在使用378 = 申告378
 OK nimeiya スキル結晶 推奨後378 ≤ 378
 OK nimeiya スティグマ現在 元素強化 Lv20
@@ -133,6 +351,60 @@ OK nimeiya 盤4 将来案の接続
 OK nimeiya 盤5 将来案の接続
 OK nimeiya 盤6 将来案の接続
 OK nimeiya 盤7 将来案の接続
+OK nimeiya 盤5 付け替え1の接続と収支
+OK nimeiya 盤5 付け替え2の接続と収支
+OK nimeiya 盤5 付け替え3の接続と収支
+OK nimeiya 盤5 付け替え4の接続と収支
+OK nimeiya 盤5 付け替え5の接続と収支
+OK nimeiya 盤5 付け替え6の接続と収支
+OK nimeiya 盤5 付け替え7の接続と収支
+OK nimeiya 盤5 付け替え8の接続と収支
+OK nimeiya 盤5 付け替え9の接続と収支
+OK nimeiya 盤5 付け替え10の接続と収支
+OK nimeiya 盤5 付け替え11の接続と収支
+OK nimeiya 盤5 付け替え12の接続と収支
+OK nimeiya 盤5 付け替え13の接続と収支
+OK nimeiya 盤5 付け替え14の接続と収支
+OK nimeiya 盤5 付け替え15の接続と収支
+OK nimeiya 盤5 付け替え16の接続と収支
+OK nimeiya 盤5 付け替え17の接続と収支
+OK nimeiya 盤5 付け替え18の接続と収支
+OK nimeiya 盤5 付け替え19の接続と収支
+OK nimeiya 盤5 付け替え20の接続と収支
+OK nimeiya 盤5 付け替え21の接続と収支
+OK nimeiya 盤5 付け替え22の接続と収支
+OK nimeiya 盤5 付け替え23の接続と収支
+OK nimeiya 盤5 付け替え24の接続と収支
+OK nimeiya 盤5 付け替え25の接続と収支
+OK nimeiya 盤5 付け替え26の接続と収支
+OK nimeiya 盤5 付け替え27の接続と収支
+OK nimeiya 盤5 付け替え28の接続と収支
+OK nimeiya 盤5 使用点を維持
+OK nimeiya 盤5 追加1の接続
+OK nimeiya 盤5 追加2の接続
+OK nimeiya 盤5 専用結晶と最終接続
+OK nimeiya 盤6 使用点を維持
+OK nimeiya 盤6 追加1の接続
+OK nimeiya 盤6 追加2の接続
+OK nimeiya 盤6 追加3の接続
+OK nimeiya 盤6 追加4の接続
+OK nimeiya 盤6 追加5の接続
+OK nimeiya 盤6 追加6の接続
+OK nimeiya 盤6 専用結晶と最終接続
+OK nimeiya 盤7 使用点を維持
+OK nimeiya 盤7 追加1の接続
+OK nimeiya 盤7 追加2の接続
+OK nimeiya 盤7 追加3の接続
+OK nimeiya 盤7 追加4の接続
+OK nimeiya 盤7 追加5の接続
+OK nimeiya 盤7 追加6の接続
+OK nimeiya 盤7 追加7の接続
+OK nimeiya 盤7 追加8の接続
+OK nimeiya 盤7 追加9の接続
+OK nimeiya 盤7 追加10の接続
+OK nimeiya 盤7 追加11の接続
+OK nimeiya 盤7 追加12の接続
+OK nimeiya 盤7 専用結晶と最終接続
 OK nimeia スキル結晶 現在使用383 = 申告383
 OK nimeia スキル結晶 推奨後383 ≤ 383
 OK nimeia スティグマ現在 バイゼルの権能 Lv20
@@ -160,15 +432,88 @@ OK nimeia 盤4 将来案の接続
 OK nimeia 盤5 将来案の接続
 OK nimeia 盤6 将来案の接続
 OK nimeia 盤7 将来案の接続
-OK azeyma スキル結晶 現在使用332 = 申告332
-OK azeyma スキル結晶 推奨後332 ≤ 332
+OK nimeia 盤5 付け替え1の接続と収支
+OK nimeia 盤5 付け替え2の接続と収支
+OK nimeia 盤5 付け替え3の接続と収支
+OK nimeia 盤5 付け替え4の接続と収支
+OK nimeia 盤5 付け替え5の接続と収支
+OK nimeia 盤5 付け替え6の接続と収支
+OK nimeia 盤5 付け替え7の接続と収支
+OK nimeia 盤5 付け替え8の接続と収支
+OK nimeia 盤5 付け替え9の接続と収支
+OK nimeia 盤5 付け替え10の接続と収支
+OK nimeia 盤5 使用点を維持
+OK nimeia 盤5 追加1の接続
+OK nimeia 盤5 追加2の接続
+OK nimeia 盤5 追加3の接続
+OK nimeia 盤5 追加4の接続
+OK nimeia 盤5 追加5の接続
+OK nimeia 盤5 追加6の接続
+OK nimeia 盤5 追加7の接続
+OK nimeia 盤5 追加8の接続
+OK nimeia 盤5 追加9の接続
+OK nimeia 盤5 追加10の接続
+OK nimeia 盤5 追加11の接続
+OK nimeia 盤5 追加12の接続
+OK nimeia 盤5 専用結晶と最終接続
+OK nimeia 盤6 使用点を維持
+OK nimeia 盤6 追加1の接続
+OK nimeia 盤6 追加2の接続
+OK nimeia 盤6 追加3の接続
+OK nimeia 盤6 追加4の接続
+OK nimeia 盤6 追加5の接続
+OK nimeia 盤6 追加6の接続
+OK nimeia 盤6 追加7の接続
+OK nimeia 盤6 追加8の接続
+OK nimeia 盤6 追加9の接続
+OK nimeia 盤6 専用結晶と最終接続
+OK nimeia 盤7 使用点を維持
+OK nimeia 盤7 追加1の接続
+OK nimeia 盤7 追加2の接続
+OK nimeia 盤7 追加3の接続
+OK nimeia 盤7 追加4の接続
+OK nimeia 盤7 追加5の接続
+OK nimeia 盤7 追加6の接続
+OK nimeia 盤7 追加7の接続
+OK nimeia 盤7 追加8の接続
+OK nimeia 盤7 追加9の接続
+OK nimeia 盤7 追加10の接続
+OK nimeia 盤7 追加11の接続
+OK nimeia 盤7 追加12の接続
+OK nimeia 盤7 追加13の接続
+OK nimeia 盤7 追加14の接続
+OK nimeia 盤7 追加15の接続
+OK nimeia 盤7 追加16の接続
+OK nimeia 盤7 追加17の接続
+OK nimeia 盤7 追加18の接続
+OK nimeia 盤7 追加19の接続
+OK nimeia 盤7 追加20の接続
+OK nimeia 盤7 追加21の接続
+OK nimeia 盤7 追加22の接続
+OK nimeia 盤7 追加23の接続
+OK nimeia 盤7 追加24の接続
+OK nimeia 盤7 追加25の接続
+OK nimeia 盤7 追加26の接続
+OK nimeia 盤7 追加27の接続
+OK nimeia 盤7 追加28の接続
+OK nimeia 盤7 追加29の接続
+OK nimeia 盤7 追加30の接続
+OK nimeia 盤7 追加31の接続
+OK nimeia 盤7 追加32の接続
+OK nimeia 盤7 追加33の接続
+OK nimeia 盤7 専用結晶と最終接続
+OK azeyma スキル結晶 現在使用376 = 申告376
+OK azeyma スキル結晶 推奨後376 ≤ 376
+OK azeyma スティグマ現在 集中ガード Lv6
+OK azeyma スティグマ現在 破砕 Lv10
 OK azeyma スティグマ現在 激怒 Lv5
-OK azeyma スティグマ現在 拳気放出 Lv15
-OK azeyma スティグマ 推奨40 ≤ 所持40
-OK azeyma 通常結晶 現在265 = 申告265
-OK azeyma 通常結晶 現予算案265 = 現在265
+OK azeyma スティグマ現在 分身 Lv6
+OK azeyma スティグマ現在 血流遮断 Lv5
+OK azeyma スティグマ 推奨39 ≤ 所持39
+OK azeyma 通常結晶 現在309 = 申告309
+OK azeyma 通常結晶 現予算案309 = 現在309
 OK azeyma アスフェル 0 = 0
-OK azeyma アリエル 0 = 0
+OK azeyma アリエル 1 = 1
 OK azeyma マルクタン 0 = 0
 OK azeyma 盤1 現予算案の接続
 OK azeyma 盤2 現予算案の接続
@@ -184,6 +529,81 @@ OK azeyma 盤4 将来案の接続
 OK azeyma 盤5 将来案の接続
 OK azeyma 盤6 将来案の接続
 OK azeyma 盤7 将来案の接続
+OK azeyma 盤5 使用点を維持
+OK azeyma 盤5 追加1の接続
+OK azeyma 盤5 追加2の接続
+OK azeyma 盤5 追加3の接続
+OK azeyma 盤5 追加4の接続
+OK azeyma 盤5 追加5の接続
+OK azeyma 盤5 追加6の接続
+OK azeyma 盤5 追加7の接続
+OK azeyma 盤5 追加8の接続
+OK azeyma 盤5 追加9の接続
+OK azeyma 盤5 追加10の接続
+OK azeyma 盤5 追加11の接続
+OK azeyma 盤5 追加12の接続
+OK azeyma 盤5 追加13の接続
+OK azeyma 盤5 追加14の接続
+OK azeyma 盤5 追加15の接続
+OK azeyma 盤5 追加16の接続
+OK azeyma 盤5 追加17の接続
+OK azeyma 盤5 追加18の接続
+OK azeyma 盤5 追加19の接続
+OK azeyma 盤5 専用結晶と最終接続
+OK azeyma 盤6 使用点を維持
+OK azeyma 盤6 追加1の接続
+OK azeyma 盤6 追加2の接続
+OK azeyma 盤6 追加3の接続
+OK azeyma 盤6 追加4の接続
+OK azeyma 盤6 追加5の接続
+OK azeyma 盤6 追加6の接続
+OK azeyma 盤6 追加7の接続
+OK azeyma 盤6 追加8の接続
+OK azeyma 盤6 追加9の接続
+OK azeyma 盤6 追加10の接続
+OK azeyma 盤6 追加11の接続
+OK azeyma 盤6 追加12の接続
+OK azeyma 盤6 追加13の接続
+OK azeyma 盤6 追加14の接続
+OK azeyma 盤6 追加15の接続
+OK azeyma 盤6 追加16の接続
+OK azeyma 盤6 追加17の接続
+OK azeyma 盤6 追加18の接続
+OK azeyma 盤6 追加19の接続
+OK azeyma 盤6 追加20の接続
+OK azeyma 盤6 追加21の接続
+OK azeyma 盤6 追加22の接続
+OK azeyma 盤6 専用結晶と最終接続
+OK azeyma 盤7 使用点を維持
+OK azeyma 盤7 追加1の接続
+OK azeyma 盤7 追加2の接続
+OK azeyma 盤7 追加3の接続
+OK azeyma 盤7 追加4の接続
+OK azeyma 盤7 追加5の接続
+OK azeyma 盤7 追加6の接続
+OK azeyma 盤7 追加7の接続
+OK azeyma 盤7 追加8の接続
+OK azeyma 盤7 追加9の接続
+OK azeyma 盤7 追加10の接続
+OK azeyma 盤7 追加11の接続
+OK azeyma 盤7 追加12の接続
+OK azeyma 盤7 追加13の接続
+OK azeyma 盤7 追加14の接続
+OK azeyma 盤7 追加15の接続
+OK azeyma 盤7 追加16の接続
+OK azeyma 盤7 追加17の接続
+OK azeyma 盤7 追加18の接続
+OK azeyma 盤7 追加19の接続
+OK azeyma 盤7 追加20の接続
+OK azeyma 盤7 追加21の接続
+OK azeyma 盤7 追加22の接続
+OK azeyma 盤7 追加23の接続
+OK azeyma 盤7 追加24の接続
+OK azeyma 盤7 追加25の接続
+OK azeyma 盤7 追加26の接続
+OK azeyma 盤7 追加27の接続
+OK azeyma 盤7 追加28の接続
+OK azeyma 盤7 専用結晶と最終接続
 OK nyr 付け替え1 盤1 r5c8 接続と残り3点
 OK nyr 付け替え2 盤1 r11c5 接続と残り6点
 OK nyr 付け替え3 盤2 r5c9 接続と残り9点
@@ -456,46 +876,36 @@ OK nimeia 追加16 盤4 r3c14 隣接
 OK nimeia 追加17 盤1 r4c6 隣接
 OK nimeia 追加18 盤1 r4c7 隣接
 OK nimeia 追加19 盤1 r5c7 隣接
-OK azeyma 付け替え1 盤4 r14c2 接続と残り4点
-OK azeyma 付け替え2 盤2 r7c3 接続と残り3点
-OK azeyma 付け替え3 盤2 r7c4 接続と残り2点
-OK azeyma 付け替え4 盤2 r8c4 接続と残り1点
-OK azeyma 付け替え5 盤2 r9c4 接続と残り0点
-OK azeyma 付け替え6 盤4 r14c14 接続と残り4点
-OK azeyma 付け替え7 盤2 r9c3 接続と残り1点
-OK azeyma 付け替え8 盤2 r10c3 接続と残り0点
-OK azeyma 付け替え9 盤4 r2c8 接続と残り4点
-OK azeyma 付け替え10 盤2 r11c3 接続と残り3点
-OK azeyma 付け替え11 盤2 r12c3 接続と残り2点
-OK azeyma 付け替え12 盤4 r14c3 接続と残り3点
-OK azeyma 付け替え13 盤4 r14c13 接続と残り4点
-OK azeyma 付け替え14 盤2 r13c3 接続と残り0点
-OK azeyma 付け替え15 盤4 r2c9 接続と残り1点
-OK azeyma 付け替え16 盤1 r7c8 接続と残り0点
-OK azeyma 付け替え17 盤1 r8c6 接続と残り1点
-OK azeyma 付け替え18 盤1 r8c10 接続と残り0点
-OK azeyma 付け替え19 盤1 r4c10 接続と残り1点
-OK azeyma 付け替え20 盤1 r4c11 接続と残り2点
-OK azeyma 付け替え21 盤2 r13c4 接続と残り1点
-OK azeyma 付け替え22 盤4 r14c4 接続と残り2点
-OK azeyma 付け替え23 盤4 r14c12 接続と残り3点
-OK azeyma 付け替え24 盤2 r13c5 接続と残り0点
+OK azeyma 付け替え1 盤4 r2c8 接続と残り4点
+OK azeyma 付け替え2 盤2 r8c9 接続と残り3点
+OK azeyma 付け替え3 盤1 r12c6 接続と残り2点
+OK azeyma 付け替え4 盤4 r8c10 接続と残り1点
+OK azeyma 付け替え5 盤2 r3c10 接続と残り0点
+OK azeyma 付け替え6 盤4 r14c2 接続と残り4点
+OK azeyma 付け替え7 盤2 r9c13 接続と残り3点
+OK azeyma 付け替え8 盤3 r9c11 接続と残り2点
+OK azeyma 付け替え9 盤4 r8c12 接続と残り1点
+OK azeyma 付け替え10 盤4 r14c7 接続と残り0点
 OK azeyma 付け替え後の収支と全盤一致
-OK azeyma 追加1 盤3 r9c13 隣接
-OK azeyma 追加2 盤3 r9c12 隣接
-OK azeyma 追加3 盤3 r10c12 隣接
-OK azeyma 追加4 盤3 r11c12 隣接
-OK azeyma 追加5 盤3 r11c13 隣接
-OK azeyma 追加6 盤3 r12c13 隣接
-OK azeyma 追加7 盤3 r13c13 隣接
-OK azeyma 追加8 盤1 r3c12 隣接
-OK azeyma 追加9 盤1 r4c3 隣接
-OK azeyma 追加10 盤1 r7c12 隣接
-OK azeyma 追加11 盤1 r10c9 隣接
-OK azeyma 追加12 盤1 r13c8 隣接
-OK azeyma 追加13 盤2 r3c4 隣接
-OK azeyma 追加14 盤2 r6c9 隣接
-OK azeyma 追加15 盤2 r10c10 隣接
+OK azeyma 追加1 盤1 r3c12 隣接
+OK azeyma 追加2 盤1 r4c3 隣接
+OK azeyma 追加3 盤1 r7c12 隣接
+OK azeyma 追加4 盤1 r10c9 隣接
+OK azeyma 追加5 盤1 r12c5 隣接
+OK azeyma 追加6 盤1 r13c8 隣接
+OK azeyma 追加7 盤2 r3c4 隣接
+OK azeyma 追加8 盤2 r6c9 隣接
+OK azeyma 追加9 盤2 r10c10 隣接
+OK azeyma 追加10 盤2 r13c10 隣接
+OK azeyma 追加11 盤3 r5c8 隣接
+OK azeyma 追加12 盤3 r13c12 隣接
+OK azeyma 追加13 盤4 r5c11 隣接
+OK azeyma 追加14 盤4 r6c6 隣接
+OK azeyma 追加15 盤4 r7c3 隣接
+OK azeyma 追加16 盤4 r11c13 隣接
+OK azeyma 追加17 盤4 r12c7 隣接
+OK azeyma 追加18 盤4 r11c7 隣接
+OK azeyma 追加19 盤2 r3c9 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -553,7 +963,7 @@ OK azema 盤面ステータスの集計一致（12種）
 OK nimeya 盤面ステータスの集計一致（12種）
 OK nimeiya 盤面ステータスの集計一致（16種）
 OK nimeia 盤面ステータスの集計一致（15種）
-OK azeyma 盤面ステータスの集計一致（8種）
+OK azeyma 盤面ステータスの集計一致（9種）
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
@@ -628,15 +1038,15 @@ OK nimeia pvp 配置表に 支援射撃
 OK nimeia pvp 配置は12枠
 OK azeyma boss 配置表に 全力
 OK azeyma boss 配置表に 激怒
+OK azeyma boss 配置表に 破砕
 OK azeyma boss 配置表に 分身
 OK azeyma boss 配置表に 集中ガード
-OK azeyma boss 配置表に 拳気放出
 OK azeyma boss 配置は12枠
 OK azeyma pvp 配置表に 激怒
 OK azeyma pvp 配置表に 血流遮断
+OK azeyma pvp 配置表に 空破斬
 OK azeyma pvp 配置表に 集中ガード
-OK azeyma pvp 配置表に 分身
-OK azeyma pvp 配置表に 全力
+OK azeyma pvp 配置表に 破砕
 OK azeyma pvp 配置は12枠
 OK 盤面の凡例に 白1・緑2・青3・橙4（7件）
 OK 旧凡例の残りなし
@@ -696,11 +1106,11 @@ OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
 OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-23 12:17 に更新
+OK 公式データの取得日時を 2026-12-23 13:46 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（215件）
-OK ページ内リンク 153件（欠け []）
+OK id重複なし（283件）
+OK ページ内リンク 175件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク

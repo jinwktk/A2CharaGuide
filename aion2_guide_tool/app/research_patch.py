@@ -16,15 +16,15 @@ def _gear(k):
     return c
 for _C in builds.CHARS:
     _k = _C['k']; _eq = _j.load(open(f'{_k}_equip.json', encoding='utf-8'))['skill']['skillList']
+    with open(f'{_k}_info.json', encoding='utf-8') as _source:
+        _info = _j.load(_source)
     if _C['cls'] == 'FIGHTER':
-        with open(f'{_k}_info.json', encoding='utf-8') as _source:
-            _info = _j.load(_source)
         _C['locked'], _C['stig_slots'] = builds.fighter_progress(_info['profile']['characterLevel'], _eq)
-        _C['open_boards'] = [b['id'] - 90 for b in _info.get('daevanion', {}).get('boardList', [])
-                             if 91 <= b['id'] <= 97 and b['open']]
     _C['stig_now'] = {SS.stigma_name(x): x['skillLevel'] for x in _eq if x['category'] == 'Dp' and x['skillLevel'] > 0}
     _used = sum(gdata.STIG_COST[min(20, v)] for v in _C['stig_now'].values())
     _B = {b: _ld(_k, b) for b in range(1, 8)}; _S = {b: _op(_B[b]) for b in _B}
+    _open_ids = {b.get('id') for b in _info.get('daevanion', {}).get('boardList', []) if b.get('open') == 1}
+    _C['open_boards'] = [b for b in _B if _B[b][8, 8]['boardId'] in _open_ids]
     _sp = lambda bs: sum(_COST[_B[b][q]['grade']] for b in bs for q in _S[b] if _B[b][q]['type'] != 'Start')
     _bb: _co.Counter[str] = _co.Counter()
     for b in range(1, 5):
@@ -159,6 +159,7 @@ RESEARCH_HTML = SEASON_HTML + TOP_HTML + '''<section class="pn" id="research"><h
 <li>まだ入っていないもの: 懲罰の特化「持続ダメージ」（量が不明）、衝撃系の相手への追加ダメージ（ボスには入らない前提）、放電の発動率、通常スキルの詠唱・モーション時間（どのデータベースにも無い）、回復・補助の効果。</li></ul></li>
 <li><b>12月23日のPvE方針</b>　にめいやは炎系の開幕を維持し、冬の束縛の後や主力の再使用待ちに氷鎖を使います。チャンターはガード用の集中防御を取得したら、左2に置いて大きな攻撃に合わせて使います。<a href="https://aion2.gaming.tools/ja/skills/18140000" target="_blank" rel="noopener noreferrer">集中防御の特化と必要Lv（AION 2 Global Database）</a></li>
 <li><b>通常4盤</b>　<a href="#rank">6職の上位調査</a>を基に、キャラごとの特化・役割・取得経路を優先。火力指数は付け替え前後の参考値です。将来案には通常結晶を追加して取るマスだけを載せています。</li>
+<li><b>アリエル・アスフェル・マルクタン</b>　<a href="#special-rank">特別3盤の上位調査</a>では、専用結晶の使用点を盤ごとに比較します。育成プランの余り入力は通常4盤用です。専用結晶の残りは「調整」で盤を選んで入力できます。</li>
 <li><b>出典で食い違う点:</b> テンプラーの破滅のシールドは、タンク向け（5のまま）とソロ・PvX向け（15で撃破時リセット）で評価が割れます。12月14日の判断では破滅のシールドをLv15以上で維持し、挑発・戦場の旗・高潔の甲冑・神の懲罰と組み合わせます。</li>
 </ul></div></section>'''
 

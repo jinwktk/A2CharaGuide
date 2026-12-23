@@ -47,6 +47,16 @@ def board_response(board_id):
     return {"nodeList": nodes, "openSkillEffectList": [], "openStatEffectList": []}
 
 
+def board_list(cls):
+    return [
+        {
+            "id": board_id, "name": fetch.BOARD_NAMES[index], "open": 1,
+            "openNodeCount": 0, "totalNodeCount": fetch.BOARD_TOTALS[index],
+        }
+        for index, board_id in enumerate(fetch.BOARDS[cls])
+    ]
+
+
 class MarchutanBoardTests(unittest.TestCase):
     def test_all_classes_fetch_seventh_board(self):
         self.assertEqual(27, fetch.BOARDS["TEMPLAR"][6])
@@ -183,7 +193,7 @@ class MarchutanBoardTests(unittest.TestCase):
             def getter(url):
                 threads.add(threading.get_ident())
                 if "info?" in url:
-                    return {"profile": {"name": "test"}}
+                    return {"profile": {"name": "test"}, "daevanion": {"boardList": board_list(char["cls"])}}
                 if "equipment?" in url:
                     return {"equipment": {"equipmentList": items}, "skill": {"skillList": [{"name": "test"}]}}
                 if "equipment/item?" in url:

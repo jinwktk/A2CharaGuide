@@ -13,6 +13,7 @@ import urllib.request
 
 sys.path.insert(0, '.')
 import builds
+from bd import verified_special_detail
 
 BOARDS = {
     'TEMPLAR': range(21, 28),
@@ -22,6 +23,8 @@ BOARDS = {
     'RANGER': range(31, 38),
     'FIGHTER': range(91, 98),
 }
+BOARD_NAMES = ('ネザカン', 'ジケル', 'バイゼル', 'トリニエル', 'アリエル', 'アスフェル', 'マルクタン')
+BOARD_TOTALS = (88, 88, 88, 116, 152, 152, 152)
 API = 'https://aion2.plaync.com/api/character/'
 TMP = '_new'
 
@@ -59,7 +62,7 @@ def validate_board(data, expected_id):
     return data
 
 
-def validate_character(data, equipment, char, character_id, server_id):
+def validate_character(data, equipment, char, character_id, server_id, boards=None):
     """生成に必要なプロフィール・解放状況・装備・技が揃うまで成功扱いにしない。"""
     if not isinstance(data, dict) or not isinstance(equipment, dict):
         raise ValueError('公式の応答が想定と違います')
@@ -68,6 +71,49 @@ def validate_character(data, equipment, char, character_id, server_id):
     skill_list = equipment.get('skill', {}).get('skillList')
     if not isinstance(profile, dict) or not profile or not isinstance(equip_list, list) or not isinstance(skill_list, list):
         raise ValueError('公式の応答が想定と違います')
+
+    # 特別盤も全職で使う。プロフィールの要約と取得した盤を別々に信頼しない。
+    daevanion = data.get('daevanion')
+    board_list = daevanion.get('boardList') if isinstance(daevanion, dict) else None
+    expected_ids = tuple(BOARDS[char['cls']])
+    if not isinstance(board_list, list) or len(board_list) != len(expected_ids):
+        raise ValueError('ディーヴァニオン一覧が不完全です')
+    summaries = {}
+    for board in board_list:
+        if not isinstance(board, dict):
+            raise ValueError('ディーヴァニオン一覧が不正です')
+        board_id = board.get('id')
+        if board_id in summaries or board_id not in expected_ids:
+            raise ValueError('ディーヴァニオン一覧に重複または別の盤があります')
+        summaries[board_id] = board
+    if set(summaries) != set(expected_ids):
+        raise ValueError('ディーヴァニオン一覧にIDの欠落があります')
+    for board_id, name, total in zip(expected_ids, BOARD_NAMES, BOARD_TOTALS):
+        board = summaries[board_id]
+        opened = board.get('open')
+        opened_count = board.get('openNodeCount')
+        total_count = board.get('totalNodeCount')
+        if board.get('name') != name or type(opened) is not int or opened not in (0, 1):
+            raise ValueError(f'盤{board_id}の種類または解放状態が不正です')
+        if (type(opened_count) is not int or type(total_count) is not int
+                or total_count != total or not 0 <= opened_count <= total_count
+                or (not opened and opened_count)):
+            raise ValueError(f'盤{board_id}のマス数または解放数が不正です')
+    if boards is not None:
+        if set(boards) != set(expected_ids):
+            raise ValueError('取得したディーヴァニオン盤にIDの欠落があります')
+        for board_id in expected_ids:
+            board = validate_board(boards[board_id], board_id)
+            nodes = board['nodeList']
+            opened_count = sum(node.get('open') == 1 and node.get('type') != 'Start' for node in nodes)
+            summary = summaries[board_id]
+            if summary['openNodeCount'] != opened_count:
+                if board_id in expected_ids[4:] and verified_special_detail(board, summary):
+                    print(f'{char["name"]} {summary["name"]} 一覧{summary["openNodeCount"]}マス、'
+                          f'詳細{opened_count}マス。詳細の位置・効果合計が一致したため詳細を採用します。')
+                    continue
+                raise ValueError(f'盤{board_id}の取得内容がプロフィールの解放状況と一致しません')
+
     if char['cls'] != 'FIGHTER':
         return data, equipment
     if (profile.get('characterId') != character_id or profile.get('serverId') != server_id
@@ -96,18 +142,6 @@ def validate_character(data, equipment, char, character_id, server_id):
     if not any(skill['name'] == '連撃' and skill['category'] == 'Active' for skill in skill_list):
         raise ValueError('ファイターの基本技を確認できません')
 
-    # 盤の解放状況を表示・推奨範囲の判定に使う。
-    board_list = data.get('daevanion', {}).get('boardList')
-    expected = set(BOARDS['FIGHTER'])
-    if not isinstance(board_list, list) or len(board_list) != len(expected):
-        raise ValueError('ファイターのディーヴァニオン一覧が不完全です')
-    found = []
-    for board in board_list:
-        if not isinstance(board, dict) or board.get('id') not in expected or board.get('open') not in (0, 1):
-            raise ValueError('ファイターのディーヴァニオン一覧が不正です')
-        found.append(board['id'])
-    if set(found) != expected:
-        raise ValueError('ファイターのディーヴァニオン一覧に重複または欠落があります')
     return data, equipment
 
 
@@ -145,23 +179,33 @@ def run(argv=None, getter=None):
                 info = pool.submit(getter, API + 'info?' + query).result()
                 equipment = pool.submit(getter, API + 'equipment?' + query).result()
                 validate_character(info, equipment, char, character_id, server_id)
-                with open(f'{TMP}/{key}_info.json', 'w', encoding='utf-8') as file:
-                    json.dump(info, file, ensure_ascii=False)
-                with open(f'{TMP}/{key}_equip.json', 'w', encoding='utf-8') as file:
-                    json.dump(equipment, file, ensure_ascii=False)
 
             def board(index_and_id):
                 index, board_id = index_and_id
                 data = getter(API + 'daevanion/detail?' + query + f'&boardId={board_id}')
                 validate_board(data, board_id)
-                with open(f'{TMP}/{key}_b{index}.json', 'w', encoding='utf-8') as file:
-                    json.dump(data, file, ensure_ascii=False)
+                return index, board_id, data
 
             board_ids = BOARDS[char['cls']]
             targets = [(7, board_ids[6])] if board7_only else enumerate(board_ids, 1)
-            list(pool.map(board, targets))
+            fetched_boards = list(pool.map(board, targets))
             if board7_only:
+                index, _, data = fetched_boards[0]
+                with open(f'{TMP}/{key}_b{index}.json', 'w', encoding='utf-8') as file:
+                    json.dump(data, file, ensure_ascii=False)
                 return
+
+            validate_character(
+                info, equipment, char, character_id, server_id,
+                {board_id: data for _, board_id, data in fetched_boards},
+            )
+            with open(f'{TMP}/{key}_info.json', 'w', encoding='utf-8') as file:
+                json.dump(info, file, ensure_ascii=False)
+            with open(f'{TMP}/{key}_equip.json', 'w', encoding='utf-8') as file:
+                json.dump(equipment, file, ensure_ascii=False)
+            for index, _, data in fetched_boards:
+                with open(f'{TMP}/{key}_b{index}.json', 'w', encoding='utf-8') as file:
+                    json.dump(data, file, ensure_ascii=False)
 
             items = equipment['equipment']['equipmentList']
             if not items or not equipment['skill']['skillList']:

@@ -57,7 +57,13 @@ class GuideUiTest(unittest.TestCase):
                     used = SITE.G.spent(state["S0"], state["B"], (board,))
                     self.assertEqual(used, data[key]["budget"][group])
                     self.assertIn(f"{used}点", page)
-                self.assertEqual((8, 15) in state["S0"][6], "開放済みです" in page)
+                for board, slug in [(5, "ariel"), (6, "asfel"), (7, "marchutan")]:
+                    plan = state["special"][board]
+                    self.assertIn(f'id="{key}-{slug}"', page)
+                    self.assertIn(f'href="#{key}-{slug}"', page)
+                    self.assertEqual(plan["used"], data[key]["budget"][slug])
+                    self.assertEqual(plan["unlocked"], board in data[key]["openBoards"])
+                    self.assertEqual(plan["extra"], data[key]["special"][board]["extra"])
 
     def test_home_lists_each_character_and_each_class_once(self):
         home = SITE.home()

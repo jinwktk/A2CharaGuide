@@ -21,6 +21,121 @@ ED = SITE.ED
 FORMULA = json.load(open('formula.json', encoding='utf-8')) if os.path.exists('formula.json') else {}
 
 _orig_build = ED.build_data
+
+_SPECIAL_STATUS = {'ready', 'keep', 'empty', 'locked', 'hold'}
+
+
+def _special_plan(raw, board, nodes, current):
+    """特殊盤の座標計画をエディタ用indexへ変換する。不整合時は従来計算へ戻す。"""
+    if not isinstance(raw, dict) or raw.get('status') not in _SPECIAL_STATUS:
+        return None
+    if type(raw.get('unlocked')) is not bool:
+        return None
+    if any(type(raw.get(key)) is not int or raw[key] < 0 for key in ('used', 'extra')):
+        return None
+    index = {(node[0], node[1]): i for i, node in enumerate(nodes)}
+
+    def indexes(value, ordered=False):
+        if not isinstance(value, (list, tuple, set, frozenset)):
+            raise ValueError
+        result = []
+        for pos in value:
+            if not isinstance(pos, (list, tuple)) or len(pos) != 2 or any(type(x) is not int for x in pos):
+                raise ValueError
+            pos = tuple(pos)
+            if pos not in index or index[pos] in result:
+                raise ValueError
+            result.append(index[pos])
+        return result if ordered else sorted(result)
+
+    try:
+        current_ix = indexes(raw.get('current'))
+        now = indexes(raw.get('now'))
+        future = indexes(raw.get('future'), ordered=True)
+        if raw['status'] == 'hold':
+            # 調査と異なる配置では座標別の人気順と固定手順を利用しない。
+            return dict(now=sorted(current), future=[], popularity={}, extra=0, steps=0,
+                        unlocked=raw['unlocked'], status='hold')
+        raw_popularity = raw.get('popularity')
+        if not isinstance(raw_popularity, dict):
+            return None
+        popularity = {}
+        for pos, count in raw_popularity.items():
+            if (not isinstance(pos, (list, tuple)) or len(pos) != 2 or
+                    any(type(x) is not int for x in pos) or tuple(pos) not in index or
+                    type(count) is not int or count < 0):
+                return None
+            popularity[index[tuple(pos)]] = count
+        steps = raw.get('steps')
+        if not isinstance(steps, (list, tuple)):
+            return None
+        for step in steps:
+            if (not isinstance(step, (list, tuple)) or len(step) != 4 or step[0] != board or
+                    not isinstance(step[1], (list, tuple)) or len(step[1]) != 2 or
+                    any(type(x) is not int for x in step[1]) or tuple(step[1]) not in index or
+                    type(step[2]) is not int or type(step[3]) is not int):
+                return None
+    except (TypeError, ValueError):
+        return None
+
+    if current_ix != sorted(current) or any(i in now for i in future):
+        return None
+    expected_popularity = {i for i, node in enumerate(nodes) if node[4] != 2}
+    if set(popularity) != expected_popularity:
+        return None
+
+    def cost(indexes_):
+        return sum(0 if nodes[i][4] == 2 else nodes[i][3] for i in indexes_)
+
+    if cost(current_ix) != raw['used'] or cost(now) != raw['used'] or cost(future) != raw['extra']:
+        return None
+
+    def neighbors(i, opened):
+        return any(abs(nodes[i][0] - nodes[j][0]) + abs(nodes[i][1] - nodes[j][1]) == 1 for j in opened)
+
+    starts = {i for i, node in enumerate(nodes) if node[4] == 2}
+
+    def connected(opened):
+        opened = set(opened)
+        if not opened:
+            return raw['used'] == 0
+        start = next(iter(starts & opened), None)
+        if start is None:
+            return False
+        seen = {start}
+        pending = [start]
+        while pending:
+            i = pending.pop()
+            for j in opened - seen:
+                if abs(nodes[i][0] - nodes[j][0]) + abs(nodes[i][1] - nodes[j][1]) == 1:
+                    seen.add(j)
+                    pending.append(j)
+        return seen == opened
+    if not connected(current_ix) or not connected(now):
+        return None
+    opened = set(now)
+    for i in future:
+        if opened and not neighbors(i, opened):
+            return None
+        opened.add(i)
+    if not connected(opened):
+        return None
+    result = dict(now=now, future=future, popularity=popularity, extra=raw['extra'], steps=len(steps),
+                  unlocked=raw['unlocked'], status=raw['status'])
+    stops = raw.get('stops')
+    if isinstance(stops, (list, tuple)) and stops:
+        first = stops[0]
+        if (isinstance(first, (list, tuple)) and len(first) == 3 and
+                type(first[1]) is int and first[1] >= 0 and
+                isinstance(first[2], (list, tuple)) and tuple(first[2]) in index):
+            result['goal'] = [first[1], index[tuple(first[2])]]
+    sample = raw.get('sample')
+    if (isinstance(sample, dict) and isinstance(sample.get('asia'), dict) and
+            type(sample['asia'].get('high')) is int and sample['asia']['high'] >= 0):
+        result['high'] = sample['asia']['high']
+    return result
+
+
 def build_data():
     D = _orig_build()
     # マスごとに: アイコン（スキルLvマス）と、火力計算に効くステータス（キー・値）を足す
@@ -47,6 +162,13 @@ def build_data():
         C['skRaw'] = {s['name']: s['base0'] for s in STATE[k]['skills']}
         C['openBoards'] = char.get('open_boards', list(range(1, 8)))
         C['stigSlots'] = char.get('stig_slots', 5)
+        C['special'] = {}
+        raw_special = STATE[k].get('special')
+        if isinstance(raw_special, dict):
+            for b in (5, 6, 7):
+                plan = _special_plan(raw_special.get(b), b, D['boards'][C['cls']][b], C['plans']['cur'][b])
+                if plan is not None:
+                    C['special'][b] = plan
         model = RP._opt(k)[2]
         C['boardAvoid'] = {
             b: [i for i, n in enumerate(nodes) if (int(b), (n[0], n[1])) in model.avoid]
@@ -170,8 +292,10 @@ const EKEYS=[['def','相手の防御力'],['res','相手のダメージ耐性 %'
 document.querySelectorAll('.ed').forEach(root=>{
   const k=root.dataset.k,C=D.chars[k],BD=D.boards[C.cls];
   const KEY=g=>'aion2guide:v1:'+k+':'+g;
-  const S={b:1,hover:null,msg:'',mcls:'',undo:{},mode:'boss',hl:null};
   const grpOf=b=>b<=4?'normal':b===5?'ariel':b===6?'asfel':'marchutan',gBoards=g=>GROUPS.find(x=>x[0]===g)[2];
+  const hashBoard=()=>({ariel:5,asfel:6,marchutan:7})[(window.location.hash.match(new RegExp('^#'+k+'-(ariel|asfel|marchutan)$'))||[])[1]];
+  const savedView=store(KEY('view')),savedBoard=Number.isInteger(savedView?.b)&&BD[savedView.b]?savedView.b:1;
+  const S={b:hashBoard()||savedBoard,hover:null,msg:'',mcls:'',undo:{},mode:'boss',hl:null};
   // ---------- 保存（スティグマ／通常／アリエル／アスフェル／マルクタン／計算の前提 を別々に） ----------
   function loadGroup(g){
     // 「初期化」「公式の現在に戻す」でも直前の用途・配分の候補を使い回さない。
@@ -206,6 +330,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     if(g==='stig'||g==='calc')S.seq={};if(g==='calc')S.b0=null;
     if(g==='stig')S.stigSaved=ok;else if(g==='calc')S.calcSaved=ok;else S.saved[g]=ok;
     if(!ok){S.msg='この環境ではブラウザ保存が使えません（ページを閉じると消えます）';S.mcls='err'}
+    return ok
   }
   function defaults(){const b=C.base,d=F.defaults||{};return {wMin:b.wMin||0,wMax:b.wMax||0,baseAtk:b.baseAtk||0,addAtk:b.addAtk||0,atkPct:b.atkPct||0,wAmp:b.wAmp||0,seal:d.seal!=null?d.seal:10,
     amp:b.amp||0,pveAmp:b.pveAmp||0,bossAmp:b.bossAmp||0,pvpAmp:b.pvpAmp||0,pveAtk:b.pveAtk||0,bossAtk:b.bossAtk||0,pvpAtk:b.pvpAtk||0,crit:b.crit||0,critPct:b.critPct||0,critAmp:b.critAmp||0,
@@ -367,6 +492,34 @@ document.querySelectorAll('.ed').forEach(root=>{
   // ---------- おすすめ順（スライダー用）。公式の現在を起点に、外す順と開ける順を火力計算で決める ----------
   S.seq={};
   const nodeAdd=(bs,sb,b,i,sg)=>{const n=BD[b][i];if(n[7])for(const a in n[7])bs[a]=(bs[a]||0)+sg*n[7][a];if(n[4]===1&&n[5]&&!/%/.test(n[5])){const x=n[5].match(/^(.+) \+(\d+)$/);if(x)sb[x[1]]=(sb[x[1]]||0)+sg*(+x[2])}};
+  const specialPlan=bl=>bl.length===1&&bl[0]>=5&&bl[0]<=7?C.special?.[bl[0]]||null:null;
+  const sameSet=(a,b)=>a.size===b.size&&[...a].every(i=>b.has(i));
+  const specialSeq=new Map();
+  const specialChoices=(plan,b,O)=>BD[b].map((n,i)=>({i,n})).filter(o=>!O.has(o.i)&&o.n[4]!==2&&nbs(b,o.i).some(j=>O.has(j))).sort((a,z)=>
+    (+plan.popularity?.[z.i]||0)-(+plan.popularity?.[a.i]||0)||cost(b,a.i)-cost(b,z.i)||a.n[0]-z.n[0]||a.n[1]-z.n[1]);
+  function specialSteps(plan,b){
+    if(plan.status==='hold')return [];
+    if(specialSeq.has(plan))return specialSeq.get(plan);
+    const O=new Set(plan.now),steps=[];
+    for(const i of plan.future)if(!O.has(i)){steps.push([b,[i],cost(b,i),true]);O.add(i)}
+    while(true){const next=specialChoices(plan,b,O)[0];if(!next)break;steps.push([b,[next.i],cost(b,next.i),false]);O.add(next.i)}
+    specialSeq.set(plan,steps);return steps
+  }
+  function specialNext(plan,b,O){
+    if(plan.status==='hold')return null;
+    const steps=specialSteps(plan,b),prefix=new Set(plan.now);
+    if(sameSet(O,prefix))return steps[0]||null;
+    for(let x=0;x<steps.length;x++){prefix.add(steps[x][1][0]);if(sameSet(O,prefix))return steps[x+1]||null}
+    const next=specialChoices(plan,b,O)[0];return next?[b,[next.i],cost(b,next.i),false]:null
+  }
+  function specialRemove(plan,b,O){
+    const steps=specialSteps(plan,b),prefix=new Set(plan.now);let previous=null;
+    for(const step of steps){if(sameSet(O,prefix)){if(previous)return previous;break}prefix.add(step[1][0]);previous=step}
+    if(previous&&sameSet(O,prefix))return previous;
+    const connectedWithout=i=>{const left=new Set(O);left.delete(i);const start=[...left].find(x=>BD[b][x][4]===2);if(start===undefined)return false;const seen=new Set([start]),q=[start];while(q.length){const u=q.pop();for(const v of nbs(b,u))if(left.has(v)&&!seen.has(v)){seen.add(v);q.push(v)}}return seen.size===left.size};
+    const choices=[...O].filter(i=>BD[b][i][4]!==2&&connectedWithout(i)).sort((a,z)=>(+plan.popularity?.[a]||0)-(+plan.popularity?.[z]||0)||cost(b,z)-cost(b,a)||BD[b][z][0]-BD[b][a][0]||BD[b][z][1]-BD[b][a][1]);
+    return choices.length?[b,[choices[0]],cost(b,choices[0]),false]:null
+  }
   // 兼用の通常4盤では現予算案と同じ盤を起点にし、将来案まで共通の順序を使う。
   const useStudy=bl=>C.study && S.mode==='hyb' && bl.length===4 && bl.every(b=>b<=4);
   const studySteps=()=>C.study.future.map(([b,i])=>[b,[i],cost(b,i)]);
@@ -388,7 +541,8 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(!best)break;O[best.b].delete(best.i);bs=best.b2;sb=best.s2;cur=best.d;down.push([best.b,best.i])}
     // 開ける順: 道のりの結晶も含めて、1結晶あたりの伸びが一番大きいマスから（伸びが無くなったら安い順）
     O=mk();
-    const up=useStudy(bl)?studySteps():[];
+    const special=specialPlan(bl),up=special?specialSteps(special,bl[0]):useStudy(bl)?studySteps():[];
+    if(special){O[bl[0]]=new Set(special.now);for(const [b,path] of up)for(const i of path)O[b].add(i);return S.seq[key]={down,up,otherBoards}}
     if(useStudy(bl)){
       if(C.plans.now)bl.forEach(b=>O[b]=new Set(C.plans.now[b]));
       for(const [b,path] of up)for(const i of path)O[b].add(i);
@@ -408,11 +562,26 @@ document.querySelectorAll('.ed').forEach(root=>{
   const curUsed=bl=>bl.reduce((t,b)=>t+C.plans.cur[b].reduce((u,i)=>u+cost(b,i),0),0);
   const maxUsed=bl=>bl.reduce((t,b)=>t+BD[b].reduce((u,n,i)=>u+cost(b,i),0),0);
   function setUsed(bl,v){
+    const special=specialPlan(bl);
+    if(special){const b=bl[0],O=new Set(S.open[b]);let u=[...O].reduce((t,i)=>t+cost(b,i),0);
+      for(let guard=0;guard<BD[b].length&&u<v;guard++){const step=specialNext(special,b,O);if(!step||u+step[2]>v)break;O.add(step[1][0]);u+=step[2]}
+      for(let guard=0;guard<BD[b].length&&u>v;guard++){const step=specialRemove(special,b,O);if(!step)break;O.delete(step[1][0]);u-=step[2]}
+      S.open[b]=O;return u}
     const R=recOpen(bl,v);
     bl.forEach(b=>S.open[b]=R.O[b]);
     return R.u
   }
+  function saveSlider(g){
+    if(!save(g))return;
+    const value=used(g),over=value-S.budget[g];
+    S.msg=over>0?`所持を${over}点超える試算です（使用${value}点）`:`使用点を${value}点に調整しました`;
+    S.mcls=over>0?'err':'ok'
+  }
   function stepUsed(bl,d){ // おすすめ順に1つ進める／戻す
+    const special=specialPlan(bl);
+    if(special){const b=bl[0],O=new Set(S.open[b]),u=[...O].reduce((t,i)=>t+cost(b,i),0),step=d>0?specialNext(special,b,O):specialRemove(special,b,O);
+      if(!step||d>0&&u+step[2]>S.budget[grpOf(b)])return u;
+      if(d>0)O.add(step[1][0]);else O.delete(step[1][0]);S.open[b]=O;return u+(d>0?step[2]:-step[2])}
     const R=route(bl),u0=bl.reduce((t,b)=>t+usedB(b),0),c0=curUsed(bl);let target=u0;
     if(d>0){let u=c0;if(u0<c0){let x=c0;const st=[];for(const [b,i] of R.down){if(x<=u0)break;x-=cost(b,i);st.push(x)}target=st.length>1?st[st.length-2]:c0}
       else{for(const [b,p,c] of R.up){u+=c;if(u>u0){target=u;break}}}}
@@ -423,11 +592,12 @@ document.querySelectorAll('.ed').forEach(root=>{
   const stigUsed0=()=>C.stigs.reduce((t,x)=>t+D.stigCost[C.stig_cur[x.n]||0],0);
   function recOpen(bl,v){ // その結晶数でのおすすめ（盤面は変えずに求める）
     let u=curUsed(bl);
-    const guided=useStudy(bl)&&v>=u,plan=guided&&C.plans.now?C.plans.now:C.plans.cur;
+    const special=specialPlan(bl),guided=(!!special||useStudy(bl))&&v>=u;
+    const plan=special&&guided?{[bl[0]]:special.now}:guided&&C.plans.now?C.plans.now:C.plans.cur;
     const O={},add=[],rm=[];
     bl.forEach(b=>O[b]=new Set(plan[b]));
     if(v>=u){
-      const up=guided&&v-u<=C.study.extra?studySteps():route(bl).up;
+      const up=special?specialSteps(special,bl[0]):guided&&v-u<=C.study.extra?studySteps():route(bl).up;
       for(const [b,path,c] of up){
         if(u+c>v)break;
         for(const i of path){O[b].add(i);add.push([b,i])}
@@ -439,7 +609,8 @@ document.querySelectorAll('.ed').forEach(root=>{
         O[b].delete(i);rm.push([b,i]);u-=cost(b,i)
       }
     }
-    return {O,add,rm,u,swap:guided?C.study.steps:0}
+    return {O,add,rm,u,swap:special&&guided?special.steps:guided?C.study.steps:0,
+      trial:!!special&&guided&&v>curUsed(bl)+special.extra}
   }
   function refRoute(points){
     const levels=Object.fromEntries(C.stigs.map(x=>[x.n,0]));
@@ -501,17 +672,31 @@ document.querySelectorAll('.ed').forEach(root=>{
     if(last.saved)save(g);
     else{del(KEY(g));S.saved[g]=false}
   }
-  function clickNode(b,i){
+  function clickNode(b,i,orderedPath){
     const g=grpOf(b),n=BD[b][i];if(n[4]===2)return;
     if(S.open[b].has(i)){const rm=cascade(b,i);pushUndo();rm.forEach(x=>S.open[b].delete(x));const back=rm.reduce((t,x)=>t+cost(b,x),0);
       S.msg=`外しました：${rm.length}マス（結晶 +${back} 戻る）`+(rm.length>1?' ※その先でつながらなくなるマスも一緒に外しました':'');S.mcls='ok';save(g)}
-    else{const p=pathTo(b,i);if(!p){S.msg='このマスへは道がつながりません';S.mcls='err';return}
+    else{const p=orderedPath||pathTo(b,i);if(!p){S.msg='このマスへは道がつながりません';S.mcls='err';return}
       const c=p.reduce((t,x)=>t+cost(b,x),0),left=S.budget[g]-used(g);
       if(c>left){S.msg=`結晶が足りません（必要 ${c}／残り ${left}）。所持数を増やすか、他のマスを外してください`;S.mcls='err';S.hl={b,p};return}
       pushUndo();p.forEach(x=>S.open[b].add(x));S.msg=`開けました：${p.length}マス（結晶 −${c}）`+(p.length>1?' ※途中の道も自動で開けました':'');S.mcls='ok';save(g)}
     S.hl=null;
   }
   function suggestions(b){ // 火力指数が伸びる順（道のりの結晶も含めた 1結晶あたりの伸び）
+    const special=specialPlan([b]);
+    if(special?.status==='hold')return [];
+    if(special){
+      const open=new Set(S.open[b]),out=[],path=[],left=S.budget[grpOf(b)]-used(grpOf(b));
+      let points=0;
+      for(let x=0;x<6;x++){
+        const step=specialNext(special,b,open);
+        if(!step)break;
+        const i=step[1][0];
+        open.add(i);path.push(i);points+=step[2];
+        out.push({i,p:[...path],c:points,ok:points<=left,planned:step[3]})
+      }
+      return out
+    }
     const g=grpOf(b),left=S.budget[g]-used(g),base=calcOf(nowOf).dps,out=[];
     const PA=pathsAll(b,S.open[b]);BD[b].forEach((n,i)=>{if(S.open[b].has(i)||n[4]===2)return;const p=PA(i);if(!p)return;const c=p.reduce((t,x)=>t+cost(b,x),0);
       const O2=new Set(S.open[b]);p.forEach(x=>O2.add(x));const d=calcOf(bb=>+bb===+b?O2:S.open[bb]).dps;const gain=(d/base-1)*100;
@@ -552,13 +737,18 @@ document.querySelectorAll('.ed').forEach(root=>{
     return `<div class="tip"><div><b>${D.bn[b]} ${n[0]}行${n[1]}列</b>　<span class="g g${n[2]}">${GN[n[2]]}・${n[3]}結晶</span>　${open?'<span class="up">取得中</span>':'<span class="mut">未取得</span>'}</div><div>${esc(n[5])}</div><div class="mut">${ex}</div></div>`;
   }
   function boardAdvice(g){ // 所持の結晶数に合わせた「こう変えるとよい」
-    const bl=gBoards(g),key=bl.join(',');if(!S.seq[key])return '<div class="adv"><h5>所持数でのおすすめ</h5><p class="note">計算中です…（数秒で表示されます）</p></div>';
-    const v=S.budget[g],R=recOpen(bl,v),base=calcOf(b=>bl.includes(+b)?curOf(b):S.open[b]).dps,d=calc(boardStats(b=>R.O[b]||S.open[b]),skillSum(b=>R.O[b]||S.open[b]),S.stig,eqOf(S.stig)).dps,gn=(d/base-1)*100;
-    const li=([b,i],k,t)=>{const n=BD[b][i];return `<li><span class="${t>0?'up':'dn'}">${t>0?'開ける':'外す'}</span> ${D.bn[b]} ${n[0]}行${n[1]}列 <b>${esc(n[5])}</b>（${t>0?'−':'+'}${n[3]}）</li>`};
+    const bl=gBoards(g),key=bl.join(',');
+    // 特別盤の固定経路は用意済み。裏計算で操作中のDOMを差し替えない。
+    if(!specialPlan(bl)&&!S.seq[key])return '<div class="adv"><h5>所持数でのおすすめ</h5><p class="note">計算中です…（数秒で表示されます）</p></div>';
+    if(specialPlan(bl)?.status==='hold')return '<p class="note">調査時と盤面が異なるため、おすすめを保留しています。</p>';
+    const special=specialPlan(bl),v=S.budget[g],R=recOpen(bl,v),base=calcOf(b=>bl.includes(+b)?curOf(b):S.open[b]).dps,d=calc(boardStats(b=>R.O[b]||S.open[b]),skillSum(b=>R.O[b]||S.open[b]),S.stig,eqOf(S.stig)).dps,gn=(d/base-1)*100;
+    const li=([b,i],k,t)=>{const n=BD[b][i];return `<li><span class="${t>0?'up':'dn'}">${t>0?'開ける':'外す'}</span> ${D.bn[b]} ${n[0]}行${n[1]}列 <b>${esc(n[5].replace(/;/g,'・'))}</b>（${t>0?'−':'+'}${n[3]}）</li>`};
     const list=(R.rm.length?R.rm.map((x,k)=>li(x,k,-1)):R.add.map((x,k)=>li(x,k,1)));
     const same=bl.every(b=>S.open[b].size===R.O[b].size&&[...S.open[b]].every(i=>R.O[b].has(i)));
-    return `<div class="adv"><h5>所持 ${v} 個でのおすすめ <span class="${gn>0.004?'up':gn<-0.004?'dn':''}">火力指数 ${gn>=0?'+':''}${gn.toFixed(2)}%</span> <span class="mut">（公式の現在から。${R.u}個使用・余り${v-R.u}個）</span></h5>
-      ${R.swap?`<p class="note">先に<a href="#${k}-board">現予算案の付け替え（${R.swap}手）</a>を行います。</p>`:''}
+    const metric=special?`<span class="mut">（${g==='asfel'?'PvP用途':'役割別'}の固定計画・計算モード共通${R.trial?'＋同職採用人数による追加試算':''}）</span>`:`<span class="${gn>0.004?'up':gn<-0.004?'dn':''}">火力指数 ${gn>=0?'+':''}${gn.toFixed(2)}%</span>`;
+    return `<div class="adv"><h5>所持 ${v} 個でのおすすめ ${metric} <span class="mut">（公式の現在から。${R.u}個使用・余り${v-R.u}個）</span></h5>
+      ${R.swap?`<p class="note">先に<a href="#${k}-${special?g:'board'}">現予算案の付け替え（${R.swap}手）</a>を行います。</p>`:''}
+      ${R.trial?'<p class="note">将来案で指定した追加分を超えるため、以降は同職上位プレイヤーの採用人数が多い隣接マスから開ける試算です。ゲームへの反映済み・固定推奨ではありません。</p>':''}
       ${list.length?`<ol class="advl">${list.slice(0,10).join('')}</ol>${list.length>10?`<p class="note">ほか ${list.length-10} マス（「このおすすめにする」で盤面に表示されます）。</p>`:''}<p class="note">${R.rm.length?'所持数が今の使用数より少ないので、損が小さい順に外します。':'上から順に開けます（道のりのマスも含みます）。'}</p>`:R.swap?'':'<p class="note">現在の盤を維持します。次の候補には追加結晶が必要です。</p>'}
       <button data-a="bd-rec" ${same?'disabled':''}>${same?'✓ このおすすめを表示中':'このおすすめにする'}</button></div>`}
   function boardHTML(){
@@ -574,29 +764,32 @@ document.querySelectorAll('.ed').forEach(root=>{
       return `<button class="nd ${cl}${n[6]?' sk':''} g${n[2]}${hl.has(i)?' path':''}" data-i="${i}" style="left:${X(n[1])}%;top:${Y(n[0])}%" aria-label="${n[0]}行${n[1]}列 ${esc(n[5]||'開始')}">${inner}</button>`}).join('');
     const tabs=GROUPS.map(([gg,lab,bs],gi)=>(gi?'<span class="gsep"></span>':'')+bs.map(x=>`<button data-a="tab" data-b="${x}" aria-pressed="${x===b}" class="${x===b?'on':''}">${D.bn[x]}<small>${usedB(x)} 結晶</small></button>`).join('')).join('');
     const gl=GROUPS.find(x=>x[0]===g)[1]+(g==='normal'?'（ネザカン〜トリニエル共通）':'');
-    const sug=suggestions(b),s0=skillSum(curOf),s1=skillSum(nowOf);
+    const special=specialPlan([b]),sug=suggestions(b),s0=skillSum(curOf),s1=skillSum(nowOf);
     const sk=[...new Set([...Object.keys(s0),...Object.keys(s1)])].sort((a,b2)=>(s1[b2]||0)-(s1[a]||0)).map(x=>{const ic=(BD[b].concat(...Object.values(BD)).find(n=>n[6]&&n[5].startsWith(x+' +'))||[])[6]||'';
       return `<span class="chp${(s0[x]||0)!==(s1[x]||0)?' chg':''}">${ic?`<span class="ico img ${ic}"></span>`:''}${esc(x)} <b>+${s1[x]||0}</b>${(s0[x]||0)!==(s1[x]||0)?`<span class="${(s1[x]||0)>(s0[x]||0)?'up':'dn'}">(${(s1[x]||0)>(s0[x]||0)?'+':''}${(s1[x]||0)-(s0[x]||0)})</span>`:''}</span>`}).join('');
     const items=[];gBoards(g).forEach(bb=>{const cc=curOf(bb);BD[bb].forEach((n,i)=>{const a=S.open[bb].has(i),c=cc.has(i);if(a!==c)items.push(`<li><span class="${a?'up':'dn'}">${a?'開ける':'外す'}</span> ${D.bn[bb]} ${n[0]}行${n[1]}列 ${esc(n[5])}（${a?'−':'+'}${n[3]}）</li>`)})});
-    const pl=g==='normal'?`${C.plans.now?'<button data-a="bd-now">現予算案</button>':''}<button data-a="bd-fut">将来案</button>`:'';
-    return `<div class="card"><h4>ディーヴァニオン<span class="saved sp">${S.saved[g]?'✓ '+GROUPS.find(x=>x[0]===g)[1]+'を記憶中':'未保存（公式の現在）'}</span></h4><div class="bd">
+    const pl=g==='normal'?`${C.plans.now?'<button data-a="bd-now">現予算案</button>':''}<button data-a="bd-fut">将来案</button>`:special&&special.status!=='hold'?'<button data-a="bd-now">現予算案</button><button data-a="bd-fut">将来案</button>':'';
+    const specialNextStep=special?specialNext(special,b,O):null,plusLimit=Math.min(bud,maxUsed(gBoards(g)));
+    const plusDisabled=special?(special.status==='hold'||!specialNextStep||u+specialNextStep[2]>plusLimit):u>=plusLimit;
+    return `<div class="card"><h4>ディーヴァニオン<span class="saved sp">${S.saved[g]?'✓ '+GROUPS.find(x=>x[0]===g)[1]+'を記憶中':gBoards(g).every(bb=>sameSet(S.open[bb],curOf(bb)))&&S.budget[g]===C.budget[g]?'未保存（公式の現在）':'この画面のみ・未保存'}</span></h4><div class="bd">
       <div class="btab">${tabs}</div>
-      ${C.openBoards.includes(b)?'':'<p class="note">この盤は未解放です。以下は解放後の試算です。</p>'}
+      ${(special?!special.unlocked:!C.openBoards.includes(b))?'<p class="note"><b>この盤は未解放です。</b> 以下の現予算案・将来案は解放後の試算で、ゲームへ反映済みではありません。</p>':''}
       <div class="bud"><b>${gl}</b><span>所持 <span class="numb"><button data-a="bb" data-d="-1" aria-label="所持結晶を減らす">−</button><input type="number" data-bud="${g}" value="${bud}" aria-label="所持結晶"><button data-a="bb" data-d="1" aria-label="所持結晶を増やす">＋</button></span></span>
         <span><b class="${left<0?'dn':''}">使用 ${u}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,bud?u/bud*100:0)}%"></i></span>
         <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="${g}" value="${Math.max(0,bud-curUsed(gBoards(g)))}" aria-label="結晶の余り"></span> 個 <span class="mut">（今使っている ${curUsed(gBoards(g))} ＋ 余り ＝ 所持）</span></span>
         <button data-a="undo" ${S.undo[g]?.length?'':'disabled'}>↩ 1つ戻す</button><button data-a="bd-cur">公式の現在に戻す</button>${pl}</div>
-      <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="合計点を減らして再配分">−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="合計点を増やして再配分">＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
+      ${left<0?`<p class="note dn">所持を${-left}点超える試算です。実際に開けるには追加の結晶が必要です。</p>`:''}
+      <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="合計点を減らして再配分" ${u<=0?'disabled':''}>−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="合計点を増やして再配分" ${plusDisabled?'disabled':''}>＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
       ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤の点数を減らして再配分">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤の点数を増やして再配分">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
-      <p class="note">スライダーと −／＋ は使用点に合わせて再配分し、結果をこの端末に保存します。${useStudy(gBoards(g))?'合計が現在の使用点以上なら、現予算案の付け替えを含みます。単独の盤は公式の現在から再計算します。':'公式の現在から、指定した範囲のマスを再計算します。'} 1マスずつ変えるには盤を直接タップしてください。</p></div>
+      <p class="note">スライダーと −／＋ の結果はこの端末に保存します。所持数は変わりません。スライダーでは所持数を超えて試算できます。${special?`${g==='asfel'?'PvP用途':'役割別'}の現予算案と将来案を優先し、その先は同職上位プレイヤーの採用人数が多い隣接マスから開ける試算です。火力計算のモードを切り替えても順序は変わりません。`:useStudy(gBoards(g))?'合計が現在の使用点以上なら、現予算案の付け替えを含みます。単独の盤は公式の現在から再計算します。':'公式の現在から、指定した範囲のマスを再計算します。'} 1マスずつ変えるには盤を直接タップしてください。</p></div>
       ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルは公式の使用点を初期値にしています。余りがあれば入力してください。</p>':''}
       ${boardAdvice(g)}
       <div class="msg ${S.mcls}">${esc(S.msg)}</div>
       <div class="bgrid"><div><div class="gb" style="aspect-ratio:${W}/${H}"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg>${nodes}</div>
         <div class="lgd"><span>金の線＝取得中</span><span>青い光＝公式の現在から追加</span><span>赤枠＝公式の現在から外した</span><span>スキルの絵＝そのスキルLv+1（緑2結晶・青3結晶）</span><span>マス：白1／緑2／青3／橙4 結晶</span></div></div>
       <div><div data-tip>${tipHTML(b,S.hover)}</div>
-        <h5 style="margin:12px 0 0">次に開けると火力が伸びるマス（${D.bn[b]}）</h5><ul class="sug">${sug.map(o=>{const n=BD[b][o.i];return `<li data-sug="${o.i}"><b>+${o.gain.toFixed(2)}%</b><span>${n[0]}行${n[1]}列 ${esc(n[5])}${o.p.length>1?`（道のり${o.p.length}マス）`:''}</span><small>${o.c}結晶${o.ok?'':'・不足'}</small></li>`}).join('')||'<li class="mut" style="cursor:default">火力に効く未取得のマスはありません</li>'}</ul>
-        <p class="note">スキルLvのマスも、そのスキルのLv別の威力と使う回数の目安で伸びを計算しています（特化が開くLv8・12・16・20をまたぐと大きく伸びます。回復・補助スキルのマスは伸び0）。</p>
+        <h5 style="margin:12px 0 0">${special?(sug[0]?.planned?'選んだ手まで順に開ける':'同職の取得人数から試算した順番'):'次に開けると火力が伸びるマス'}（${D.bn[b]}）</h5><ul class="sug">${sug.map(o=>{const n=BD[b][o.i];return `<li data-sug="${o.i}" role="button" tabindex="0"><b>${special?`${o.p.length}手目${o.planned?'':'・試算'}`:`+${o.gain.toFixed(2)}%`}</b><span>${n[0]}行${n[1]}列 ${esc(n[5].replace(/;/g,'・'))}${!special&&o.p.length>1?`（道のり${o.p.length}マス）`:''}</span><small>${special?'累計':''}${o.c}結晶${o.ok?'':'・不足'}</small></li>`}).join('')||`<li class="mut" style="cursor:default">${special?.status==='hold'?'手順を保留しています':special?'全マス取得済みです':'火力に効く未取得のマスはありません'}</li>`}</ul>
+        <p class="note">${special?(sug[0]?.planned?`${g==='asfel'?'PvP用途':'役割別'}で調査した追加順です。指定分の先は同職上位プレイヤーの採用人数で試算します。`:'表示中の配分に隣接するマスを、同職上位の取得人数が多い順に追加します。現予算案・将来案は上のボタンで確認できます。'):'スキルLvのマスも、そのスキルのLv別の威力と使う回数の目安で伸びを計算しています（特化が開くLv8・12・16・20をまたぐと大きく伸びます。回復・補助スキルのマスは伸び0）。'}</p>
         <h5 style="margin:12px 0 0">盤面でもらえるスキルLv（全盤面の合計）</h5><div class="chips">${sk||'<span class="mut">なし</span>'}</div>
         <h5 style="margin:12px 0 0">${GROUPS.find(x=>x[0]===g)[1]}：公式の現在との差</h5>${items.length?`<ul class="diff">${items.join('')}</ul>`:'<p class="note">変更なし</p>'}</div></div></div></div>`;
   }
@@ -657,17 +850,40 @@ document.querySelectorAll('.ed').forEach(root=>{
     cs[ci].querySelectorAll('[data-slv]').forEach(el=>{const n=ns[ci].querySelector('[data-slv="'+el.dataset.slv+'"]');if(n)el.textContent=n.textContent});
   }
   function kick(){ // 調整タブが見えている時に、おすすめ順を裏で計算して提案を表示する
-    if(S.pre)return;S.pre=1;setTimeout(()=>{S.pre=0;if(root.offsetParent&&!S.drag){const g=grpOf(S.b),k=gBoards(g).join(',');if(!S.seq[k]){route(gBoards(g));if(!root.contains(document.activeElement)||document.activeElement.tagName!=='INPUT')render()}}},400)}
-  window.addEventListener('hashchange',()=>setTimeout(kick,200));
-  const jumpBoard=document.getElementById(k+'-combo')?.querySelector('[data-show-board]');
-  jumpBoard?.addEventListener('click',()=>{
-    S.b=Number(jumpBoard.dataset.showBoard);S.hover=null;S.hl=null;S.msg='';render()
+    if(S.pre||specialPlan([S.b]))return;
+    S.pre=1;
+    setTimeout(()=>{
+      S.pre=0;
+      if(!root.offsetParent||S.drag||specialPlan([S.b]))return;
+      const bl=gBoards(grpOf(S.b));
+      if(!S.seq[bl.join(',')]){
+        route(bl);
+        if(!root.contains(document.activeElement)||document.activeElement.tagName!=='INPUT')render()
+      }
+    },400)
+  }
+  window.addEventListener('hashchange',()=>{const b=hashBoard();if(b){S.b=b;S.hover=null;S.hl=null;render()}else setTimeout(kick,200)});
+  document.getElementById(k).querySelectorAll('[data-show-board]').forEach(link=>{
+    link.addEventListener('click',()=>{
+      S.b=Number(link.dataset.showBoard);S.hover=null;S.hl=null;S.msg='';store(KEY('view'),{b:S.b});render()
+    })
+  });
+  root.addEventListener('keydown',e=>{
+    const row=e.target.closest('[data-sug]');
+    if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}
   });
   root.addEventListener('click',e=>{
     const nd=e.target.closest('.nd');if(nd&&root.contains(nd)){S.hover=+nd.dataset.i;clickNode(S.b,+nd.dataset.i);render();return}
-    const sg=e.target.closest('[data-sug]');if(sg){S.hover=+sg.dataset.sug;clickNode(S.b,+sg.dataset.sug);render();return}
+    const sg=e.target.closest('[data-sug]');
+    if(sg){
+      const i=+sg.dataset.sug;
+      // 特別盤では、選んだ手までの累計費用と実際に開けるマスを一致させる。
+      const ordered=specialPlan([S.b])?suggestions(S.b).find(x=>x.i===i)?.p:null;
+      if(ordered===undefined)return;
+      S.hover=i;clickNode(S.b,i,ordered);render();return
+    }
     const bt=e.target.closest('button');if(!bt||bt.disabled)return;const a=bt.dataset.a,d=+bt.dataset.d||0,g=grpOf(S.b);
-    if(a==='tab'){S.b=+bt.dataset.b;S.hover=null;S.hl=null;S.msg=''}
+    if(a==='tab'){S.b=+bt.dataset.b;S.hover=null;S.hl=null;S.msg='';store(KEY('view'),{b:S.b})}
     else if(a==='mode'){S.mode=bt.dataset.m;save('calc')}
     else if(a==='calc-reset'){del(KEY('calc'));loadGroup('calc')}
     else if(a==='bb'){pushUndo();S.budget[g]=Math.max(0,S.budget[g]+d);save(g)}
@@ -678,17 +894,14 @@ document.querySelectorAll('.ed').forEach(root=>{
       stepUsed(bl,d);
       const added=bl.reduce((n,b,i)=>n+[...S.open[b]].filter(q=>!before[i].has(q)).length,0);
       const removed=bl.reduce((n,b,i)=>n+[...before[i]].filter(q=>!S.open[b].has(q)).length,0);
-      S.budget[g]=group?used(g):Math.max(S.budget[g],used(g));
-      save(g);
-      S.msg=added+removed?'再配分しました（追加 '+added+'マス・解除 '+removed+'マス／使用 '+used(g)+'点）':'使用点と盤面に変更はありません';
-      S.mcls='ok'
+      if(save(g)){S.msg=added+removed?'再配分しました（追加 '+added+'マス・解除 '+removed+'マス／使用 '+used(g)+'点）':'使用点と盤面に変更はありません';S.mcls='ok'}
     }
     else if(a==='st-rec'){S.stig=stigRoute(S.stigBudget);save('stig')}
-    else if(a==='bd-rec'){pushUndo();const R=recOpen(gBoards(g),S.budget[g]);gBoards(g).forEach(b=>S.open[b]=R.O[b]);save(g);S.msg='所持 '+S.budget[g]+' 個でのおすすめにしました';S.mcls='ok'}
+    else if(a==='bd-rec'){pushUndo();const R=recOpen(gBoards(g),S.budget[g]);gBoards(g).forEach(b=>S.open[b]=R.O[b]);if(save(g)){S.msg='所持 '+S.budget[g]+' 個でのおすすめにしました';S.mcls='ok'}}
     else if(a==='ssl'){S.stigBudget=Math.max(0,S.stigBudget+d);S.stig=stigRoute(S.stigBudget);save('stig')}
     else if(a==='undo'){undoBoard(g)}
     else if(a==='bd-cur'){pushUndo();del(KEY(g));loadGroup(g);S.msg='公式の現在に戻しました';S.mcls='ok'}
-    else if(a==='bd-now'||a==='bd-fut'){pushUndo();const p=C.plans[a==='bd-now'?'now':'fut'];gBoards(g).forEach(x=>S.open[x]=new Set(p[x]));const need=used(g);if(need>S.budget[g])S.budget[g]=need;save(g);S.msg=(a==='bd-now'?'現予算案':'将来案')+'を読み込みました';S.mcls='ok'}
+    else if(a==='bd-now'||a==='bd-fut'){pushUndo();const special=specialPlan(gBoards(g));if(special){const o=new Set(special.now);if(a==='bd-fut')special.future.forEach(i=>o.add(i));S.open[S.b]=o}else{const p=C.plans[a==='bd-now'?'now':'fut'];gBoards(g).forEach(x=>S.open[x]=new Set(p[x]))}if(save(g)){S.msg=(a==='bd-now'?'現予算案':'将来案')+'を読み込みました';S.mcls='ok'}}
     else if(a==='st'){const n=C.stigs[+bt.dataset.ix].n;S.stig[n]=Math.max(0,Math.min(20,S.stig[n]+d));save('stig')}
     else if(a==='stb'){S.stigBudget=Math.max(0,S.stigBudget+d);save('stig')}
     else if(a==='st-cur'){del(KEY('stig'));loadGroup('stig')}
@@ -699,14 +912,14 @@ document.querySelectorAll('.ed').forEach(root=>{
   root.addEventListener('input',e=>{const t=e.target;
     if(t.dataset.sl){const k=t.dataset.sl; // 動かしている間も反映（スライダー自体は作り直さない）
       if(k==='s'){S.stigBudget=+t.value;S.stig=stigRoute(S.stigBudget);save('stig')}
-      else{const g=grpOf(S.b),bl=k==='g'?gBoards(g):[S.b];if(!S.drag){S.drag=1;pushUndo()}setUsed(bl,+t.value);S.budget[g]=k==='g'?used(g):Math.max(S.budget[g],used(g));save(g);S.msg='結晶 '+used(g)+' 個でのおすすめにしました';S.mcls='ok';S.hl=null;S.hover=null}
+      else{const g=grpOf(S.b),bl=k==='g'?gBoards(g):[S.b];if(!S.drag){S.drag=1;pushUndo()}setUsed(bl,+t.value);saveSlider(g);S.hl=null;S.hover=null}
       live(k,t);return}
     if(t.dataset.st!=null){const n=C.stigs[+t.dataset.st].n;S.stig[n]=+t.value;save('stig');live('st',t)}
   });
   root.addEventListener('change',e=>{const t=e.target;
     if(t.dataset.st!=null){render();return}
     if(t.dataset.rest){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.rest==='stig'){S.stigBudget=stigUsed0()+v;save('stig')}else{const g=t.dataset.rest;pushUndo();S.budget[g]=curUsed(gBoards(g))+v;save(g)}render();return}
-    if(t.dataset.sl==='g'||t.dataset.sl==='b'){const g=grpOf(S.b),bl=t.dataset.sl==='g'?gBoards(g):[S.b];if(!S.drag)pushUndo();S.drag=0;setUsed(bl,+t.value);S.budget[g]=t.dataset.sl==='g'?used(g):Math.max(S.budget[g],used(g));save(g);S.msg='結晶 '+used(g)+' 個でのおすすめにしました';S.mcls='ok';S.hl=null;render();return}
+    if(t.dataset.sl==='g'||t.dataset.sl==='b'){const g=grpOf(S.b),bl=t.dataset.sl==='g'?gBoards(g):[S.b];if(!S.drag)pushUndo();S.drag=0;setUsed(bl,+t.value);saveSlider(g);S.hl=null;render();return}
     if(t.dataset.sl==='s'){S.stigBudget=+t.value;S.stig=stigRoute(S.stigBudget);save('stig');render();return}
     if(t.dataset.in){S.inp[t.dataset.in]=t.value===''?0:+t.value;save('calc');render()}
     else if(t.dataset.en){S.inp.enemy[EM()][t.dataset.en]=t.value===''?0:+t.value;save('calc');render()}

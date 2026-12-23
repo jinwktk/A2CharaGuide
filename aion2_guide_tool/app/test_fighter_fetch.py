@@ -46,8 +46,11 @@ INFO = {
     "stat": {"statList": [{"type": "ItemLevel", "value": 10}]},
     "title": {"titleList": []},
     "daevanion": {"boardList": [
-        {"id": board_id, "open": 1 if board_id == 91 else 0}
-        for board_id in range(91, 98)
+        {
+            "id": board_id, "name": fetch.BOARD_NAMES[index], "open": 1 if index == 0 else 0,
+            "openNodeCount": 0, "totalNodeCount": fetch.BOARD_TOTALS[index],
+        }
+        for index, board_id in enumerate(range(91, 98))
     ]},
 }
 ITEM = {"id": 10, "name": "拳甲", "enchantLevel": 0, "slotPos": 1, "slotPosName": "MainHand"}
@@ -109,6 +112,10 @@ class FighterFetchTest(unittest.TestCase):
         cases["盤重複"][0]["daevanion"]["boardList"][-1]["id"] = 96
         cases["open欠落"] = (deepcopy(INFO), EQUIPMENT)
         del cases["open欠落"][0]["daevanion"]["boardList"][0]["open"]
+        cases["盤名不正"] = (deepcopy(INFO), EQUIPMENT)
+        cases["盤名不正"][0]["daevanion"]["boardList"][0]["name"] = "別の盤"
+        cases["盤の総数不正"] = (deepcopy(INFO), EQUIPMENT)
+        cases["盤の総数不正"][0]["daevanion"]["boardList"][0]["totalNodeCount"] = 87
         cases["装備欄欠落"] = (INFO, {"equipment": {}, "skill": {"skillList": [SKILL]}})
         for key in ("stat", "title"):
             cases[key] = (deepcopy(INFO), EQUIPMENT)

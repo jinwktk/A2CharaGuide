@@ -4,7 +4,7 @@
 from html import escape
 import re
 
-from bd import BN, eff
+from bd import BN, COST, eff
 
 
 CSS = r'''<style>
@@ -186,9 +186,83 @@ def _safe_id(value):
 
 def _node_effect(node):
     try:
-        return eff(node) or '効果なし'
+        return eff(node).replace(';', '・') or '効果なし'
     except (KeyError, TypeError):
         return '効果不明'
+
+
+def _steps(st, raw_steps):
+    """表示に必要な効果を付け、座標と数値を一定の型へそろえる。"""
+    boards_data = st.get('B') or {}
+    out = []
+    for board, pos, delta, balance in raw_steps:
+        board = int(board)
+        row, col = map(int, pos)
+        node = boards_data.get(board, {}).get((row, col), {})
+        out.append((board, (row, col), int(delta), int(balance), _node_effect(node)))
+    return out
+
+
+def _point_text(delta, balance, future):
+    if future:
+        return f'費用 {abs(delta)}点', f'必要{balance}点'
+    sign = f'+{delta}' if delta > 0 else str(delta).replace('-', '−', 1)
+    return f'{sign}結晶', f'残り {balance}'
+
+
+def _render(k, st, svg_board, *, root_id, steps, boards, base, heading, intro,
+            stats, note, attrs='', tabs=True, future=False, map_title='現在盤とおすすめとの差分',
+            points_heading='結晶／残り'):
+    """通常盤と特別盤で共通の、盤図・現在手・静的一覧を組み立てる。"""
+    added = [(i, board, pos) for i, (board, pos, delta, _balance, _effect)
+             in enumerate(steps, 1) if delta < 0]
+    removed = [(board, pos) for board, pos, delta, _balance, _effect in steps if delta > 0]
+    maps, tab_buttons = [], []
+    for board in boards:
+        name = BN.get(board, f'盤{board}')
+        map_id = f'{root_id}-map-{board}'
+        title = f'{name} {map_title}'
+        svg = svg_board(k, board, base.get(board, set()), added, removed, title)
+        if tabs:
+            tab_buttons.append(f'<button type="button" role="tab" aria-controls="{map_id}" aria-selected="false" data-bv-tab="{board}">{escape(name)}</button>')
+        legend = '青番号＝追加順' if future else '青番号＝開ける／赤番号＝外す'
+        maps.append(f'<figure class="bv-map" id="{map_id}" role="tabpanel" data-bv-map data-board="{board}"><figcaption>{escape(name)}<small>{legend}</small></figcaption>{svg}</figure>')
+
+    rows = []
+    for i, (board, (row, col), delta, balance, effect) in enumerate(steps, 1):
+        action = '外す' if delta > 0 else ('追加' if future else '開ける')
+        action_class = 'out' if delta > 0 else 'open'
+        delta_text, balance_text = _point_text(delta, balance, future)
+        rows.append(
+            f'<tr data-bv-step="{i - 1}" data-board="{board}" data-row="{row}" data-col="{col}">'
+            f'<th scope="row"><button type="button" class="bv-pick" data-bv-pick="{i - 1}" aria-label="{i}手目を盤面で表示">{i}</button></th>'
+            f'<td class="bv-where"><span class="bv-action {action_class}">{action}</span><span class="bv-place">{escape(BN.get(board, f"盤{board}"))} '
+            f'<span class="bv-coord">{row}行{col}列</span></span></td>'
+            f'<td class="bv-effect">{escape(effect)}</td><td class="bv-points"><span class="bv-delta">{delta_text}</span><b class="bv-balance">{balance_text}</b></td></tr>'
+        )
+
+    first_board, (first_row, first_col), first_delta, first_balance, first_effect = steps[0]
+    first_action = '外す' if first_delta > 0 else ('追加' if future else '開ける')
+    first_action_class = 'out' if first_delta > 0 else 'open'
+    first_delta_text, first_balance_text = _point_text(first_delta, first_balance, future)
+    first_place = f'{BN.get(first_board, f"盤{first_board}")} {first_row}行{first_col}列'
+    tabs_html = (f'<div class="bv-tabs" role="tablist" aria-label="表示する盤">{"".join(tab_buttons)}</div>'
+                 if tabs else '')
+
+    return (
+        f'<section class="bv-exchange" id="{root_id}" data-k="{escape(str(k), quote=True)}"{attrs}>'
+        f'<div class="bv-head"><h4>{escape(heading)}</h4><span class="bv-count">全{len(steps)}手</span></div>'
+        f'<p class="bv-intro">{escape(intro)}</p><div class="bv-stats">{stats}</div>'
+        f'<p class="bv-note">{escape(note)}</p>'
+        f'<div class="bv-nav" aria-label="表示する手順"><button type="button" data-bv-prev>← 前の手</button>'
+        f'<div class="bv-now" aria-live="polite"><div class="bv-now-main"><span class="bv-now-pos"><b data-bv-pos>1</b> / {len(steps)}</span>'
+        f'<strong class="bv-now-action {first_action_class}" data-bv-now-action>{first_action}</strong><span class="bv-now-place" data-bv-now-place>{escape(first_place)}</span></div>'
+        f'<div class="bv-now-sub"><span class="bv-now-effect" data-bv-now-effect>{escape(first_effect)}</span><span class="bv-now-points"><span data-bv-now-delta>{first_delta_text}</span>・<span data-bv-now-balance>{first_balance_text}</span></span></div></div>'
+        '<button type="button" data-bv-next>次の手 →</button></div>'
+        f'{tabs_html}<div class="bv-work"><div class="bv-maps">{"".join(maps)}</div>'
+        f'<div class="bv-wrap"><table class="bv-table"><thead><tr><th>手</th><th>場所と操作</th><th>効果</th><th>{escape(points_heading)}</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div></div></section>'
+    )
 
 
 def exchange(k, st, svg_board):
@@ -197,70 +271,77 @@ def exchange(k, st, svg_board):
     raw_steps = plan.get('steps') or ()
     if not raw_steps:
         return ''
-
-    steps = []
+    steps = _steps(st, raw_steps)
     boards_data = st.get('B') or {}
-    for board, pos, delta, balance in raw_steps:
-        board = int(board)
-        row, col = map(int, pos)
-        delta, balance = int(delta), int(balance)
-        node = boards_data.get(board, {}).get((row, col), {})
-        steps.append((board, (row, col), delta, balance, _node_effect(node)))
-
     changed = {board for board, _pos, _delta, _balance, _effect in steps}
     boards = [board for board in (1, 2, 3, 4) if board in boards_data]
     boards.extend(sorted(changed - set(boards)))
-    added = [(i, board, pos) for i, (board, pos, delta, _balance, _effect) in enumerate(steps, 1) if delta < 0]
-    removed = [(board, pos) for board, pos, delta, _balance, _effect in steps if delta > 0]
+    removed = [step for step in steps if step[2] > 0]
     exchange_points = plan.get('addcost')
     if exchange_points is None:
         exchange_points = sum(-delta for _board, _pos, delta, _balance, _effect in steps if delta < 0)
-    fee = len(removed) * 500
-    root_id = 'bv-' + _safe_id(k)
+    stats = (f'<span class="bv-stat">交換する結晶<b>{escape(str(exchange_points))}点</b></span>'
+             f'<span class="bv-stat">外すマス<b>{len(removed)}個</b></span>'
+             f'<span class="bv-stat">費用目安<b>{len(removed) * 500:,}ギーナ</b></span>')
+    return _render(
+        k, st, svg_board, root_id='bv-' + _safe_id(k), steps=steps, boards=boards,
+        base=st.get('S0') or {}, heading='おすすめ盤への付け替え手順',
+        intro='上から順に、1マスずつ「外す／開ける」を繰り返します。開始時の残り結晶は0です。',
+        stats=stats, note='閲覧用です。ゲーム操作や進捗保存はしません。')
 
-    maps = []
-    tabs = []
-    base = st.get('S0') or {}
-    for board in boards:
-        name = BN.get(board, f'盤{board}')
-        map_id = f'{root_id}-map-{board}'
-        title = f'{name} 現在盤とおすすめとの差分'
-        svg = svg_board(k, board, base.get(board, set()), added, removed, title)
-        tabs.append(f'<button type="button" role="tab" aria-controls="{map_id}" aria-selected="false" data-bv-tab="{board}">{escape(name)}</button>')
-        maps.append(f'<figure class="bv-map" id="{map_id}" role="tabpanel" data-bv-map data-board="{board}"><figcaption>{escape(name)}<small>青番号＝開ける／赤番号＝外す</small></figcaption>{svg}</figure>')
 
-    rows = []
-    for i, (board, (row, col), delta, balance, effect) in enumerate(steps, 1):
-        action = '外す' if delta > 0 else '開ける'
-        action_class = 'out' if delta > 0 else 'open'
-        sign = f'+{delta}' if delta > 0 else str(delta).replace('-', '−', 1)
-        rows.append(
-            f'<tr data-bv-step="{i - 1}" data-board="{board}" data-row="{row}" data-col="{col}">'
-            f'<th scope="row"><button type="button" class="bv-pick" data-bv-pick="{i - 1}" aria-label="{i}手目を盤面で表示">{i}</button></th>'
-            f'<td class="bv-where"><span class="bv-action {action_class}">{action}</span><span class="bv-place">{escape(BN.get(board, f"盤{board}"))} '
-            f'<span class="bv-coord">{row}行{col}列</span></span></td>'
-            f'<td class="bv-effect">{escape(effect)}</td><td class="bv-points"><span class="bv-delta">{sign}結晶</span><b class="bv-balance">残り {balance}</b></td></tr>'
-        )
+def special(k, st, svg_board, board, plan, phase):
+    """アリエル・アスフェル・マルクタン盤の現予算／将来手順を表示する。"""
+    board = int(board)
+    if board not in (5, 6, 7):
+        raise ValueError(f'特別盤は5〜7です: {board}')
+    if phase not in ('now', 'future'):
+        raise ValueError(f'phaseはnowまたはfutureです: {phase}')
 
-    first_board, (first_row, first_col), first_delta, first_balance, first_effect = steps[0]
-    first_action = '外す' if first_delta > 0 else '開ける'
-    first_action_class = 'out' if first_delta > 0 else 'open'
-    first_sign = f'+{first_delta}' if first_delta > 0 else str(first_delta).replace('-', '−', 1)
-    first_place = f'{BN.get(first_board, f"盤{first_board}")} {first_row}行{first_col}列'
+    boards_data = st.get('B') or {}
+    if phase == 'now':
+        raw_steps = plan.get('steps') or ()
+        if not raw_steps:
+            return ''
+        if any(int(step_board) != board for step_board, _pos, _delta, _balance in raw_steps):
+            raise ValueError('特別盤の手順に別の盤が含まれています')
+        steps = _steps(st, raw_steps)
+        base_set = set(plan.get('current') or ())
+        removed = sum(delta > 0 for _b, _p, delta, _balance, _effect in steps)
+        exchange_points = sum(-delta for _b, _p, delta, _balance, _effect in steps if delta < 0)
+        stats = (f'<span class="bv-stat">交換する結晶<b>{exchange_points}点</b></span>'
+                 f'<span class="bv-stat">外すマス<b>{removed}個</b></span>'
+                 '<span class="bv-stat">解除費用<b>ゲーム内で確認</b></span>')
+        heading = f'{BN[board]} 現予算の付け替え手順'
+        intro = '現在の盤面から、残り結晶0で上から順に1マスずつ付け替えます。'
+        map_title = '現在盤と現予算案との差分'
+        future = False
+    else:
+        positions = plan.get('future') or ()
+        if not positions:
+            return ''
+        raw_steps, needed = [], 0
+        for pos in positions:
+            row, col = map(int, pos)
+            node = boards_data.get(board, {}).get((row, col), {})
+            grade = node.get('grade')
+            if grade not in COST or COST[grade] <= 0:
+                raise ValueError(f'{BN[board]} {row}行{col}列の必要結晶を取得できません')
+            cost = int(COST[grade])
+            needed += cost
+            raw_steps.append((board, (row, col), -cost, needed))
+        steps = _steps(st, raw_steps)
+        base_set = set(plan.get('now') or ())
+        stats = (f'<span class="bv-stat">追加に必要<b>累計{needed}点</b></span>'
+                 '<span class="bv-stat">外すマス<b>0個</b></span>')
+        heading = f'{BN[board]} 将来の追加手順'
+        intro = '現予算案の盤面から、必要な結晶を集めながら上から順に追加します。'
+        map_title = '現予算案と将来案との差分'
+        future = True
 
-    return (
-        f'<section class="bv-exchange" id="{root_id}" data-k="{escape(str(k), quote=True)}">'
-        f'<div class="bv-head"><h4>おすすめ盤への付け替え手順</h4><span class="bv-count">全{len(steps)}手</span></div>'
-        '<p class="bv-intro">上から順に、1マスずつ「外す／開ける」を繰り返します。開始時の残り結晶は0です。</p>'
-        f'<div class="bv-stats"><span class="bv-stat">交換する結晶<b>{escape(str(exchange_points))}点</b></span>'
-        f'<span class="bv-stat">外すマス<b>{len(removed)}個</b></span><span class="bv-stat">費用目安<b>{fee:,}ギーナ</b></span></div>'
-        '<p class="bv-note">閲覧用です。ゲーム操作や進捗保存はしません。</p>'
-        f'<div class="bv-nav" aria-label="表示する手順"><button type="button" data-bv-prev>← 前の手</button>'
-        f'<div class="bv-now" aria-live="polite"><div class="bv-now-main"><span class="bv-now-pos"><b data-bv-pos>1</b> / {len(steps)}</span>'
-        f'<strong class="bv-now-action {first_action_class}" data-bv-now-action>{first_action}</strong><span class="bv-now-place" data-bv-now-place>{escape(first_place)}</span></div>'
-        f'<div class="bv-now-sub"><span class="bv-now-effect" data-bv-now-effect>{escape(first_effect)}</span><span class="bv-now-points"><span data-bv-now-delta>{first_sign}結晶</span>・<span data-bv-now-balance>残り {first_balance}</span></span></div></div>'
-        '<button type="button" data-bv-next>次の手 →</button></div>'
-        f'<div class="bv-tabs" role="tablist" aria-label="表示する盤">{"".join(tabs)}</div><div class="bv-work"><div class="bv-maps">{"".join(maps)}</div>'
-        '<div class="bv-wrap"><table class="bv-table"><thead><tr><th>手</th><th>場所と操作</th><th>効果</th><th>結晶／残り</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></div></div></section>'
-    )
+    return _render(
+        k, st, svg_board, root_id=f'bv-{_safe_id(k)}-{board}-{phase}', steps=steps,
+        boards=[board], base={board: base_set}, heading=heading, intro=intro, stats=stats,
+        note='特別盤の解除費用はゲーム内で確認してください。閲覧用で、進捗は保存しません。',
+        attrs=f' data-special-phase="{phase}" data-special-board="{board}"', tabs=False,
+        future=future, map_title=map_title, points_heading='費用／累計' if future else '結晶／残り')

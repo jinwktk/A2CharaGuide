@@ -21,6 +21,12 @@ class BoardViewTest(unittest.TestCase):
                 2: {(13, 13): node('ダメージ耐性 +1.5%')},
                 3: {(11, 5): node('氷鎖 +1')},
                 4: {(2, 2): node('多段ヒット抵抗 +1.5%')},
+                5: {
+                    (7, 8): {**node('HP +100'), 'grade': 'Rare'},
+                    (7, 9): {**node('ダメージ耐性 +1.5%'), 'grade': 'Rare'},
+                    (6, 9): {**node('追加攻撃力 +3'), 'grade': 'Common'},
+                    (5, 9): {**node('クリティカル +5'), 'grade': 'Legend'},
+                },
             },
             'S0': {1: {(3, 11)}, 2: {(13, 13)}, 3: set(), 4: {(2, 2)}},
             'pnow': {
@@ -80,6 +86,68 @@ class BoardViewTest(unittest.TestCase):
         self.assertEqual(boardview.exchange('x', {'pnow': None}, self.svg), '')
         self.assertEqual(boardview.exchange('x', {'pnow': {'steps': []}}, self.svg), '')
         self.assertEqual(self.calls, [])
+
+    def test_special_now_reuses_exchange_view_with_one_board(self):
+        plan = {
+            'current': {(8, 8), (7, 8)},
+            'now': {(8, 8), (7, 9)},
+            'steps': [(5, (7, 8), 2, 2), (5, (7, 9), -2, 0)],
+            'future': [],
+        }
+        html = boardview.special('nimeiya', self.state, self.svg, 5, plan, 'now')
+        self.assertIn('id="bv-nimeiya-5-now"', html)
+        self.assertIn('data-special-phase="now" data-special-board="5"', html)
+        self.assertIn('アリエル 現予算の付け替え手順', html)
+        self.assertIn('残り結晶0', html)
+        self.assertIn('解除費用<b>ゲーム内で確認</b>', html)
+        self.assertNotIn('ギーナ', html)
+        self.assertNotIn('data-bv-tab=', html)
+        self.assertEqual(html.count('data-bv-map '), 1)
+        self.assertEqual(self.calls[0][0:3], ('nimeiya', 5, {(8, 8), (7, 8)}))
+        self.assertEqual(self.calls[0][3], [(2, 5, (7, 9))])
+        self.assertEqual(self.calls[0][4], [(5, (7, 8))])
+
+    def test_special_future_uses_now_as_base_and_cumulative_cost(self):
+        plan = {
+            'current': {(8, 8)},
+            'now': {(8, 8), (7, 9)},
+            'steps': [],
+            'future': [(6, 9), (5, 9)],
+        }
+        html = boardview.special('real-key', self.state, self.svg, 5, plan, 'future')
+        self.assertIn('id="bv-real-key-5-future"', html)
+        self.assertIn('data-special-phase="future" data-special-board="5"', html)
+        self.assertIn('アリエル 将来の追加手順', html)
+        self.assertIn('費用／累計', html)
+        self.assertIn('<span class="bv-delta">費用 1点</span><b class="bv-balance">必要1点</b>', html)
+        self.assertIn('<span class="bv-delta">費用 3点</span><b class="bv-balance">必要4点</b>', html)
+        self.assertIn('追加に必要<b>累計4点</b>', html)
+        self.assertNotIn('class="bv-delta">−', html)
+        self.assertNotIn('data-bv-tab=', html)
+        self.assertEqual(self.calls[0][0:3], ('real-key', 5, {(8, 8), (7, 9)}))
+        self.assertEqual(self.calls[0][3], [(1, 5, (6, 9)), (2, 5, (5, 9))])
+        self.assertEqual(self.calls[0][4], [])
+
+    def test_special_empty_and_invalid_inputs(self):
+        plan = {'current': set(), 'now': set(), 'steps': [], 'future': []}
+        self.assertEqual(boardview.special('x', self.state, self.svg, 5, plan, 'now'), '')
+        self.assertEqual(boardview.special('x', self.state, self.svg, 5, plan, 'future'), '')
+        self.assertEqual(self.calls, [])
+        with self.assertRaises(ValueError):
+            boardview.special('x', self.state, self.svg, 4, plan, 'now')
+        with self.assertRaises(ValueError):
+            boardview.special('x', self.state, self.svg, 5, plan, 'later')
+
+    def test_special_accepts_each_special_board(self):
+        for board, name in ((5, 'アリエル'), (6, 'アスフェル'), (7, 'マルクタン')):
+            with self.subTest(board=board):
+                plan = {
+                    'current': {(8, 8)}, 'now': {(8, 8)},
+                    'steps': [(board, (8, 8), 1, 1)], 'future': [],
+                }
+                html = boardview.special('x', self.state, self.svg, board, plan, 'now')
+                self.assertIn(f'id="bv-x-{board}-now"', html)
+                self.assertIn(f'{name} 現予算の付け替え手順', html)
 
     def test_escapes_effect_and_character_key(self):
         self.state['B'][1][(3, 11)] = node('<img src=x onerror=alert(1)>')

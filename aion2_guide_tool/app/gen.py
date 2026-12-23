@@ -3,6 +3,8 @@ import json, re, sys, collections, html
 import bd
 import boardstudy
 import boardview
+import specialboard
+import specialview
 sys.path.insert(0, '.')
 from bd import *
 from gdata import *
@@ -117,6 +119,9 @@ for C in CHARS:
     STATE[k] = dict(C=C, eq=eq, info=info, B=B, S0=S0, S1=S1, pnow=pnow, fut=fut, skills=skills,
                     sk0=sk0, sk1=sk1, st0=st0, st1=st1, n0=n0, n1=n1, stig_cur=stig_cur,
                     ariel=ar0, marchutan=m0)
+    STATE[k]['special'] = specialboard.plans(k, STATE[k])
+    for b, special in STATE[k]['special'].items():
+        specialboard.verify(k, b, B[b], special, chk)
 
 # 経路検算: 追加マスは追加順に、既存または前の追加マスと隣接していること
 def verify_order(k, plan, S_before):
@@ -322,29 +327,7 @@ def board_section(k):
     out.append(plan_table(k, f, st['S1']))
     out.append(boards_html(k, f, st['S1'], '将来'))
     out.append(LEGEND)
-    if 'open_boards' in C and not any(b > 4 for b in C['open_boards']):
-        out.append('<p class="note">アリエル・アスフェル・マルクタンの各盤は未解放です。調整タブで解放後の効果を試せます。</p>')
-        return ''.join(out)
-    board, current, target = st['B'][6], st['S0'][6], (8, 15)
-    note = f'アスフェルは{C["declared"]["asfel"]}点、アリエルは{st["ariel"]}点を使用中です。'
-    if target in board and 6 in C.get('open_boards', (6,)):
-        effect = E(bd.eff(board[target]))
-        if target in current:
-            note += f'アスフェルの8行15列（{effect}）は開放済みです。'
-        else:
-            costs, prev = bd.dist_from(board, current)
-            if target in costs:
-                steps = len(bd.path(prev, current, target))
-                note += f'アスフェルの8行15列（{effect}）へはあと{steps}マス・{costs[target]}結晶です。'
-    if not st['ariel'] and 5 in C.get('open_boards', (5,)):
-        note += 'アリエルは開始点に近いPvEダメージ増幅・ボスダメージ増幅を優先します。'
-    if 7 in C.get('open_boards', (7,)):
-        note += (f'マルクタンは独立した結晶で、現在{st["marchutan"]}点を使用中です。'
-                 '調整タブでは現在の開放分を火力指数へ含め、所持数に合わせた次の候補を1結晶あたりの伸び順で表示します。')
-    else:
-        note += 'マルクタン盤は未解放です。'
-    out.append(f'<p class="note">{note}</p>')
-    return ''.join(out)
+    return specialview.board_group(k, st, ''.join(out), svg_board)
 
 # ---------- ページ ----------
 def preset(k, pur, label):
@@ -424,7 +407,10 @@ def ranking_section():
     r1 = ''.join(f'<tr><td>{cj[x["mb"][2]]}</td><td><a href="{link(x["characterId"])}" target="_blank" rel="noopener">{E(x["mb"][1])}</a></td><td>#{x["mb"][0]}</td><td>{x["mb"][4]:,}</td></tr>' for x in tp)
     r2 = ''.join(f'<tr><td>{cj[x["mb"][2]]}</td><td>' + (f'<a href="{link(x["characterId"])}" target="_blank" rel="noopener">{E(x["mb"][1])}</a>' if x.get('characterId') else E(x['mb'][1]) + '（公式検索で未発見）') + '</td></tr>' for x in dp)
     return f'''<section id="rank"><h2>ディーヴァニオンの上位調査</h2>
+<p class="sp-index"><a href="#special-rank">アリエル・アスフェル・マルクタンの上位比較へ ↓</a></p>
+<h4>通常4盤の上位調査</h4>
 {boardstudy.overview(STATE)}
+{specialview.overview(STATE)}
 <details class="reason"><summary>過去の資料　ユスティエルの上位者（2026-11-28 23時台に取得）</summary>
 <p><b>戦闘力順位とボスDPS順位は別物です。</b>戦闘力上位17人は、DPS記録サイトの上位に1人も入っていませんでした。公式サイトに全体ランキングのページはなく、公式APIの順位欄も空でした。</p>
 <h4>戦闘力（MetaBot「Top 100 on Yustiel」のサーバー内順位、値は公式の戦闘力と一致）</h4>
