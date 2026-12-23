@@ -78,10 +78,10 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
       if(!best)break;up[best.n]=best.t-C.skRaw[best.n];left-=best.c;base=best.d}
     return {up,left,gain:(base/b0-1)*100}}
   function compute(){return a.official(()=>{
-    const stg=C.stig_plan,eq=a.eqOf(stg),u0=a.curUsed(bl),R=V.dv>0&&bl.length?a.recOpen(bl,u0+V.dv):{O:{},add:[],rm:[],u:u0};
+    const stg=C.stig_plan,eq=a.eqOf(stg),u0=a.curUsed(bl),R=(V.dv>0||C.study)&&bl.length?a.recOpen(bl,u0+V.dv):{O:{},add:[],rm:[],u:u0};
     const of=O=>b=>O[b]||cur(b),dps=O=>a.calc(a.boardStats(of(O)),a.skillSum(of(O)),stg,eq).dps,b0=dps({});
     const sT=a.stigRoute(a.stigUsed0()+V.st),sU=C.stigs.reduce((t,x)=>t+D.stigCost[sT[x.n]||0],0);
-    const sb=a.skillSum(cur),sk=skills(V.sk,a.boardStats(cur),sb,stg,eq);
+    const sb=a.skillSum(of(R.O)),sk=skills(V.sk,a.boardStats(of(R.O)),sb,stg,eq);
     return {R,u0,dvGain:(dps(R.O)/b0-1)*100,sT,sU,sk,sb}})}
   function chk(){const box=document.querySelector('.skills[data-key="aion2guide:v1:'+k+':chk:boss"]');if(!box)return null;
     const ins=[...box.querySelectorAll('input[data-c]')];return {n:ins.filter(i=>!i.checked).length,all:ins.length}}
@@ -93,8 +93,10 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     if(r.R.add.length){h='<ol>'+r.R.add.slice(0,12).map(x=>{const n=BD[x[0]][x[1]];return '<li>'+esc(D.bn[x[0]])+' '+n[0]+'行'+n[1]+'列 <b>'+esc(n[5]||'通り道')+'</b> <small>'+a.cost(x[0],x[1])+'結晶</small></li>'}).join('')+'</ol>'
       +(r.R.add.length>12?'<p>ほか '+(r.R.add.length-12)+' マス。</p>':'')+'<p>上から順に開けます（道のりのマスも含む）。'+use+' 個使用・余り '+(V.dv-use)+' 個。盤面で確かめるなら <a href="#'+k+'-edit">調整</a> タブへ。</p>'}
     else if(!bl.length)h='<p>通常盤は未解放です。解放後に更新すると、開けるマスが表示されます。</p>';
-    else h='<p>'+(V.dv>0?'この数では開けられるおすすめのマスがありません（次のマスに届きません）。':'余りが 0 なので、新しく開けるマスはありません。')+'今のマスの付け替えは「まだゲームに反映していない変更」と「このプリセットで変えること」を見てください。</p>';
-    let o=card('ディーヴァニオン',r.R.add.length?'<span class="g">火力指数 '+pct(r.dvGain)+'</span>':'<span class="z">変更なし</span>',h);
+    else h=V.dv>0?'<p>次のマスには追加の結晶が必要です。</p>':'';
+    if(r.R.swap)h='<p><a href="#'+k+'-board">今の点数で付け替える（'+r.R.swap+'手）</a></p>'+h;
+    if(!h)h='<p>現在の盤を維持します。余りを入力すると次の候補を確認できます。</p>';
+    let o=card('ディーヴァニオン',r.R.add.length||r.R.swap?'<span class="g">火力指数 '+pct(r.dvGain)+'</span>':'<span class="z">追加なし</span>',h);
     // スキル
     const sn=Object.keys(r.sk.up);
     if(sn.length){h='<ul>'+sn.map(n=>{const f=C.skRaw[n],t=f+r.sk.up[n],dl=(C.skBase[n]||0)+(r.sb[n]||0);return '<li><b>'+esc(n)+'</b> 素Lv '+f+'→'+t+' <small>表示Lv '+dl+'→'+(dl+t-f)+'・'+(SC[t]-SC[f])+'点</small></li>'}).join('')+'</ul>'

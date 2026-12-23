@@ -52,13 +52,17 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(
             ["元素強化", "集中の祈願", "冬の束縛", "遅延爆発"], left
         )
+        self.assertEqual(["炎爆発", "極寒の風", "炎の槍", "炎の矢"], plan["m1"])
         self.assertEqual("地獄の火炎", right[0])
+        self.assertEqual("氷鎖", right[1])
         self.assertEqual([], plan["m2"])
         boss_note = "".join(presets._TAIL[("SORCERER", "boss")])
         self.assertIn("遅延爆発の4秒", boss_note)
         self.assertIn("冬の束縛④から冬の幻影", boss_note)
         self.assertIn("火気の7秒", boss_note)
         self.assertIn("地獄の火炎（3段溜め）", boss_note)
+        self.assertIn("長期戦は氷鎖②④、短期戦だけ②③", boss_note)
+        self.assertIn("炎の矢系と氷鎖系で等分", boss_note)
 
         generated = character("nimeiya")["lay"]["boss"]
         guidance = [
@@ -73,22 +77,33 @@ class PresetTests(unittest.TestCase):
         )
         self.assertNotIn("戦い方: 元素強化 → 遅延爆発", "\n".join(generated["mac"]))
 
-    def test_sorcerer_keeps_current_board_and_fire_rotation(self):
+    def test_sorcerer_adds_manual_ice_chain_without_replacing_fire_rotation(self):
         row = character("nimeiya")
-        optional = {"氷鎖", "氷結", "氷結爆発"}
-        now, future, model = presets._opt("nimeiya")
-        self.assertTrue(now is None, "氷系の経路のために通常盤を付け替えない")
+        optional = {"氷結", "氷結爆発"}
+        model = presets._current_model(row)
         self.assertEqual(row["stig_now"], presets.SEL["nimeiya"]["stg"])
-        for _, board, pos in future["added"]:
-            effect = presets.BO.eff(model.B[board][pos])
-            self.assertNotIn(effect.split(" +")[0], optional)
+        boss, mob, pvp = presets.P["SORCERER"]["氷鎖"]
+        self.assertEqual([2, 4], skill_picks(boss, 14))
+        self.assertEqual([2, 4], skill_picks(mob, 14))
+        self.assertEqual([2, 3], skill_picks(pvp, 14), "PvPの従来特化は維持する")
+        self.assertEqual(optional, set(model.X["optional_pve"]))
+        self.assertEqual(5, len(row["equip"]["boss"]))
+        self.assertEqual(
+            ["元素強化", "遅延爆発", "鋼鉄のバリア", "氷雪の甲冑", "冬眠"],
+            row["equip"]["pvp"],
+        )
         for mode, purpose in (("boss", "boss"), ("pve", "mob")):
             layout = row["lay"][purpose]
-            self.assertFalse(optional.intersection(model.X["rot"][mode]))
-            self.assertIn("地獄の火炎", model.X["rot"][mode])
+            rotation = model.X["rot"][mode]
+            self.assertFalse(optional.intersection(rotation))
+            for name in ("地獄の火炎", "炎の矢", "冬の束縛", "氷鎖"):
+                self.assertIn(name, rotation)
             self.assertEqual(["衝撃解除"], layout["slots"][11][2])
+            self.assertEqual(["氷鎖"], layout["slots"][9][2])
             self.assertFalse(optional.intersection(n for s in layout["slots"] for n in s[2]))
             self.assertTrue(optional.issubset(n for n, _ in layout["off"]))
+        self.assertNotIn("炎の矢", presets.UNUSED["SORCERER"])
+        self.assertNotIn("氷鎖", presets.UNUSED["SORCERER"])
         self.assertIn("氷結", model.X["rot"]["pvp"])
 
     def test_chanters_keep_all_twelve_keys_and_manual_guard(self):

@@ -187,25 +187,24 @@
   });
 
   // 閲覧用の盤でも、ホバーできない端末から位置・効果を確認できるようにする。
-  for (const board of document.querySelectorAll('.boards svg.board')) {
+  for (const board of document.querySelectorAll('.boards svg.board, .bv-map svg.board')) {
     const info = document.createElement('output');
     board.after(info);
     board.tabIndex = 0;
     board.setAttribute('aria-label', board.getAttribute('aria-label') + 'の盤面。左右キーでマスの詳細を確認');
-    let selected;
     function inspect(cell) {
       if (!cell) return;
-      selected?.classList.remove('inspected');
-      selected = cell;
+      board.querySelector('g.inspected')?.classList.remove('inspected');
       cell.classList.add('inspected');
       info.textContent = cell.querySelector('title').textContent;
-      info.scrollIntoView({block: 'nearest'});
+      if (!board.closest('.bv-map')) info.scrollIntoView({block: 'nearest'});
     }
     board.addEventListener('click', event => inspect(event.target.closest('g')));
     board.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       const cells = [...board.querySelectorAll('g')];
+      const selected = board.querySelector('g.inspected') || board.querySelector('g.bv-focus');
       const next = event.key === 'ArrowRight';
       const index = selected ? cells.indexOf(selected) + (next ? 1 : -1) : next ? 0 : cells.length - 1;
       inspect(cells[index]);

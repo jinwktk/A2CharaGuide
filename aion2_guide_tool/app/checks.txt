@@ -1,6 +1,6 @@
 OK nyr スキル結晶 現在使用383 = 申告383
 OK nyr スキル結晶 推奨後383 ≤ 383
-OK nyr スティグマ現在 神の懲罰 Lv15
+OK nyr スティグマ現在 保護のシールド Lv15
 OK nyr スティグマ現在 挑発 Lv8
 OK nyr スティグマ現在 破滅のシールド Lv17
 OK nyr スティグマ現在 高潔の甲冑 Lv15
@@ -9,7 +9,7 @@ OK nyr スティグマ 推奨167 ≤ 所持167
 OK nyr 通常結晶 現在366 = 申告366
 OK nyr 通常結晶 現予算案366 = 現在366
 OK nyr アスフェル 36 = 36
-OK nyr アリエル 0 = 0
+OK nyr アリエル 13 = 13
 OK nyr マルクタン 0 = 0
 OK nyr 盤1 現予算案の接続
 OK nyr 盤2 現予算案の接続
@@ -27,16 +27,16 @@ OK nyr 盤6 将来案の接続
 OK nyr 盤7 将来案の接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
-OK nime スティグマ現在 滅火 Lv10
 OK nime スティグマ現在 不敗のマントラ Lv20
-OK nime スティグマ現在 集中防御 Lv3
-OK nime スティグマ現在 マルクタンの怒り Lv11
-OK nime スティグマ現在 疾風の権能 Lv16
-OK nime スティグマ 推奨155 ≤ 所持155
+OK nime スティグマ現在 集中防御 Lv10
+OK nime スティグマ現在 マルクタンの怒り Lv10
+OK nime スティグマ現在 疾風の権能 Lv15
+OK nime スティグマ現在 守護の祝福 Lv15
+OK nime スティグマ 推奨175 ≤ 所持175
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
 OK nime アスフェル 36 = 36
-OK nime アリエル 0 = 0
+OK nime アリエル 15 = 15
 OK nime マルクタン 0 = 0
 OK nime 盤1 現予算案の接続
 OK nime 盤2 現予算案の接続
@@ -54,16 +54,16 @@ OK nime 盤6 将来案の接続
 OK nime 盤7 将来案の接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
-OK azema スティグマ現在 増幅の祈り Lv11
+OK azema スティグマ現在 増幅の祈り Lv10
 OK azema スティグマ現在 大地の懲罰 Lv20
 OK azema スティグマ現在 保護の光 Lv15
-OK azema スティグマ現在 ユスティエルの権能 Lv3
-OK azema スティグマ現在 高潔な気 Lv5
-OK azema スティグマ 推奨137 ≤ 所持137
+OK azema スティグマ現在 破滅の声 Lv15
+OK azema スティグマ現在 高潔な気 Lv6
+OK azema スティグマ 推奨167 ≤ 所持167
 OK azema 通常結晶 現在366 = 申告366
 OK azema 通常結晶 現予算案366 = 現在366
 OK azema アスフェル 36 = 36
-OK azema アリエル 0 = 0
+OK azema アリエル 7 = 7
 OK azema マルクタン 0 = 0
 OK azema 盤1 現予算案の接続
 OK azema 盤2 現予算案の接続
@@ -82,15 +82,15 @@ OK azema 盤7 将来案の接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
 OK nimeya スティグマ現在 不敗のマントラ Lv20
-OK nimeya スティグマ現在 集中防御 Lv2
-OK nimeya スティグマ現在 暴風の呪文 Lv5
-OK nimeya スティグマ現在 マルクタンの怒り Lv8
+OK nimeya スティグマ現在 集中防御 Lv11
+OK nimeya スティグマ現在 マルクタンの怒り Lv6
 OK nimeya スティグマ現在 疾風の権能 Lv15
-OK nimeya スティグマ 推奨127 ≤ 所持128
+OK nimeya スティグマ現在 守護の祝福 Lv15
+OK nimeya スティグマ 推奨171 ≤ 所持171
 OK nimeya 通常結晶 現在366 = 申告366
 OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
-OK nimeya アリエル 0 = 0
+OK nimeya アリエル 10 = 10
 OK nimeya マルクタン 0 = 0
 OK nimeya 盤1 現予算案の接続
 OK nimeya 盤2 現予算案の接続
@@ -106,8 +106,8 @@ OK nimeya 盤4 将来案の接続
 OK nimeya 盤5 将来案の接続
 OK nimeya 盤6 将来案の接続
 OK nimeya 盤7 将来案の接続
-OK nimeiya スキル結晶 現在使用383 = 申告383
-OK nimeiya スキル結晶 推奨後383 ≤ 383
+OK nimeiya スキル結晶 現在使用378 = 申告378
+OK nimeiya スキル結晶 推奨後378 ≤ 378
 OK nimeiya スティグマ現在 元素強化 Lv20
 OK nimeiya スティグマ現在 冷気暴風 Lv20
 OK nimeiya スティグマ現在 火の障壁 Lv20
@@ -116,9 +116,9 @@ OK nimeiya スティグマ現在 氷河強打 Lv20
 OK nimeiya スティグマ 推奨375 ≤ 所持375
 OK nimeiya 通常結晶 現在416 = 申告416
 OK nimeiya 通常結晶 現予算案416 = 現在416
-OK nimeiya アスフェル 141 = 141
+OK nimeiya アスフェル 146 = 146
 OK nimeiya アリエル 180 = 180
-OK nimeiya マルクタン 6 = 6
+OK nimeiya マルクタン 45 = 45
 OK nimeiya 盤1 現予算案の接続
 OK nimeiya 盤2 現予算案の接続
 OK nimeiya 盤3 現予算案の接続
@@ -135,16 +135,16 @@ OK nimeiya 盤6 将来案の接続
 OK nimeiya 盤7 将来案の接続
 OK nimeia スキル結晶 現在使用383 = 申告383
 OK nimeia スキル結晶 推奨後383 ≤ 383
-OK nimeia スティグマ現在 バイゼルの権能 Lv15
+OK nimeia スティグマ現在 バイゼルの権能 Lv20
 OK nimeia スティグマ現在 祝福のボウ Lv10
-OK nimeia スティグマ現在 グリフォンの矢 Lv10
+OK nimeia スティグマ現在 グリフォンの矢 Lv11
 OK nimeia スティグマ現在 爆発の矢 Lv20
-OK nimeia スティグマ現在 支援射撃 Lv9
-OK nimeia スティグマ 推奨153 ≤ 所持153
-OK nimeia 通常結晶 現在414 = 申告414
-OK nimeia 通常結晶 現予算案414 = 現在414
+OK nimeia スティグマ現在 支援射撃 Lv10
+OK nimeia スティグマ 推奨199 ≤ 所持199
+OK nimeia 通常結晶 現在416 = 申告416
+OK nimeia 通常結晶 現予算案416 = 現在416
 OK nimeia アスフェル 36 = 36
-OK nimeia アリエル 68 = 68
+OK nimeia アリエル 116 = 116
 OK nimeia マルクタン 0 = 0
 OK nimeia 盤1 現予算案の接続
 OK nimeia 盤2 現予算案の接続
@@ -160,11 +160,13 @@ OK nimeia 盤4 将来案の接続
 OK nimeia 盤5 将来案の接続
 OK nimeia 盤6 将来案の接続
 OK nimeia 盤7 将来案の接続
-OK azeyma スキル結晶 現在使用20 = 申告20
-OK azeyma スキル結晶 推奨後20 ≤ 20
-OK azeyma スティグマ 推奨0 ≤ 所持0
-OK azeyma 通常結晶 現在0 = 申告0
-OK azeyma 通常結晶 現予算案0 = 現在0
+OK azeyma スキル結晶 現在使用332 = 申告332
+OK azeyma スキル結晶 推奨後332 ≤ 332
+OK azeyma スティグマ現在 激怒 Lv5
+OK azeyma スティグマ現在 拳気放出 Lv15
+OK azeyma スティグマ 推奨40 ≤ 所持40
+OK azeyma 通常結晶 現在265 = 申告265
+OK azeyma 通常結晶 現予算案265 = 現在265
 OK azeyma アスフェル 0 = 0
 OK azeyma アリエル 0 = 0
 OK azeyma マルクタン 0 = 0
@@ -182,96 +184,318 @@ OK azeyma 盤4 将来案の接続
 OK azeyma 盤5 将来案の接続
 OK azeyma 盤6 将来案の接続
 OK azeyma 盤7 将来案の接続
-OK nyr 追加1 盤2 r3c3 隣接
-OK nyr 追加2 盤2 r12c13 隣接
-OK nyr 追加3 盤2 r13c13 隣接
-OK nyr 追加4 盤1 r9c6 隣接
-OK nyr 追加5 盤3 r13c6 隣接
-OK nyr 追加6 盤4 r5c14 隣接
-OK nyr 追加7 盤1 r4c13 隣接
-OK nyr 追加8 盤1 r5c13 隣接
-OK nyr 追加9 盤1 r5c3 隣接
-OK nime 追加1 盤2 r4c3 隣接
-OK nime 追加2 盤2 r3c3 隣接
-OK nime 追加3 盤2 r12c13 隣接
-OK nime 追加4 盤2 r13c13 隣接
-OK nime 追加5 盤1 r5c3 隣接
-OK nime 追加6 盤1 r13c9 隣接
-OK nime 追加7 盤4 r11c11 隣接
-OK nime 追加8 盤2 r3c4 隣接
-OK nime 追加9 盤2 r6c9 隣接
+OK nyr 付け替え1 盤1 r5c8 接続と残り3点
+OK nyr 付け替え2 盤1 r11c5 接続と残り6点
+OK nyr 付け替え3 盤2 r5c9 接続と残り9点
+OK nyr 付け替え4 盤2 r3c3 接続と残り5点
+OK nyr 付け替え5 盤2 r13c12 接続と残り4点
+OK nyr 付け替え6 盤2 r13c13 接続と残り0点
+OK nyr 付け替え7 盤2 r11c13 接続と残り3点
+OK nyr 付け替え8 盤1 r5c3 接続と残り1点
+OK nyr 付け替え9 盤2 r11c12 接続と残り2点
+OK nyr 付け替え10 盤1 r13c9 接続と残り0点
+OK nyr 付け替え11 盤1 r11c7 接続と残り1点
+OK nyr 付け替え12 盤3 r7c7 接続と残り2点
+OK nyr 付け替え13 盤4 r11c11 接続と残り0点
+OK nyr 付け替え14 盤4 r10c10 接続と残り1点
+OK nyr 付け替え15 盤2 r10c10 接続と残り0点
+OK nyr 付け替え後の収支と全盤一致
+OK nyr 追加1 盤1 r9c6 隣接
+OK nyr 追加2 盤3 r13c6 隣接
+OK nyr 追加3 盤4 r5c14 隣接
+OK nyr 追加4 盤1 r4c13 隣接
+OK nyr 追加5 盤1 r5c13 隣接
+OK nyr 追加6 盤2 r3c4 隣接
+OK nyr 追加7 盤2 r6c11 隣接
+OK nyr 追加8 盤4 r9c7 隣接
+OK nyr 追加9 盤4 r4c14 隣接
+OK nyr 追加10 盤4 r3c14 隣接
+OK nyr 追加11 盤2 r7c4 隣接
+OK nyr 追加12 盤2 r8c4 隣接
+OK nyr 追加13 盤2 r9c12 隣接
+OK nyr 追加14 盤2 r9c13 隣接
+OK nyr 追加15 盤1 r5c4 隣接
+OK nyr 追加16 盤1 r6c13 隣接
+OK nime 付け替え1 盤4 r8c2 接続と残り3点
+OK nime 付け替え2 盤4 r3c6 接続と残り2点
+OK nime 付け替え3 盤4 r3c5 接続と残り1点
+OK nime 付け替え4 盤4 r5c10 接続と残り4点
+OK nime 付け替え5 盤4 r3c4 接続と残り1点
+OK nime 付け替え6 盤2 r4c3 接続と残り0点
+OK nime 付け替え7 盤2 r11c13 接続と残り3点
+OK nime 付け替え8 盤1 r5c3 接続と残り1点
+OK nime 付け替え9 盤2 r13c11 接続と残り0点
+OK nime 付け替え10 盤4 r11c14 接続と残り3点
+OK nime 付け替え11 盤1 r13c9 接続と残り1点
+OK nime 付け替え12 盤1 r11c5 接続と残り4点
+OK nime 付け替え13 盤4 r11c11 接続と残り2点
+OK nime 付け替え14 盤2 r13c12 接続と残り1点
+OK nime 付け替え15 盤4 r5c6 接続と残り0点
+OK nime 付け替え16 盤4 r7c12 接続と残り2点
+OK nime 付け替え17 盤1 r10c5 接続と残り3点
+OK nime 付け替え18 盤2 r11c12 接続と残り4点
+OK nime 付け替え19 盤2 r3c3 接続と残り0点
+OK nime 付け替え20 盤4 r7c13 接続と残り1点
+OK nime 付け替え21 盤4 r6c13 接続と残り2点
+OK nime 付け替え22 盤4 r9c2 接続と残り3点
+OK nime 付け替え23 盤4 r10c10 接続と残り4点
+OK nime 付け替え24 盤2 r13c13 接続と残り0点
+OK nime 付け替え後の収支と全盤一致
+OK nime 追加1 盤2 r3c4 隣接
+OK nime 追加2 盤2 r6c9 隣接
+OK nime 追加3 盤2 r13c10 隣接
+OK nime 追加4 盤4 r2c4 隣接
+OK nime 追加5 盤2 r5c11 隣接
+OK nime 追加6 盤2 r6c11 隣接
+OK nime 追加7 盤4 r7c4 隣接
+OK nime 追加8 盤4 r7c3 隣接
+OK nime 追加9 盤4 r7c10 隣接
 OK nime 追加10 盤4 r7c11 隣接
 OK nime 追加11 盤2 r7c12 隣接
-OK azema 追加1 盤3 r5c5 隣接
-OK azema 追加2 盤3 r5c4 隣接
-OK azema 追加3 盤4 r12c4 隣接
-OK azema 追加4 盤4 r13c4 隣接
-OK azema 追加5 盤3 r7c10 隣接
-OK azema 追加6 盤3 r7c11 隣接
-OK azema 追加7 盤4 r8c10 隣接
-OK azema 追加8 盤4 r9c10 隣接
-OK azema 追加9 盤1 r4c3 隣接
-OK azema 追加10 盤1 r9c3 隣接
-OK azema 追加11 盤1 r10c9 隣接
-OK azema 追加12 盤1 r13c8 隣接
-OK nimeya 追加1 盤1 r5c3 隣接
-OK nimeya 追加2 盤3 r3c5 隣接
-OK nimeya 追加3 盤4 r11c11 隣接
-OK nimeya 追加4 盤1 r13c8 隣接
-OK nimeya 追加5 盤1 r13c9 隣接
-OK nimeya 追加6 盤1 r7c12 隣接
-OK nimeya 追加7 盤2 r3c4 隣接
-OK nimeya 追加8 盤2 r4c13 隣接
-OK nimeya 追加9 盤2 r6c3 隣接
-OK nimeya 追加10 盤2 r6c11 隣接
-OK nimeya 追加11 盤2 r7c7 隣接
-OK nimeya 追加12 盤3 r4c6 隣接
-OK nimeya 追加13 盤3 r6c7 隣接
+OK nime 追加12 盤4 r2c3 隣接
+OK nime 追加13 盤4 r14c4 隣接
+OK nime 追加14 盤4 r2c2 隣接
+OK nime 追加15 盤4 r3c2 隣接
+OK nime 追加16 盤4 r4c2 隣接
+OK azema 付け替え1 盤2 r3c7 接続と残り3点
+OK azema 付け替え2 盤2 r3c6 接続と残り4点
+OK azema 付け替え3 盤3 r7c10 接続と残り3点
+OK azema 付け替え4 盤3 r7c11 接続と残り0点
+OK azema 付け替え5 盤4 r5c2 接続と残り3点
+OK azema 付け替え6 盤4 r5c3 接続と残り4点
+OK azema 付け替え7 盤4 r8c10 接続と残り3点
+OK azema 付け替え8 盤4 r9c10 接続と残り0点
+OK azema 付け替え9 盤1 r8c13 接続と残り3点
+OK azema 付け替え10 盤3 r5c5 接続と残り2点
+OK azema 付け替え11 盤3 r10c12 接続と残り1点
+OK azema 付け替え12 盤3 r3c8 接続と残り4点
+OK azema 付け替え13 盤3 r5c4 接続と残り1点
+OK azema 付け替え14 盤4 r12c4 接続と残り0点
+OK azema 付け替え15 盤3 r11c11 接続と残り1点
+OK azema 付け替え16 盤3 r12c11 接続と残り2点
+OK azema 付け替え17 盤3 r12c10 接続と残り3点
+OK azema 付け替え18 盤4 r13c4 接続と残り0点
+OK azema 付け替え後の収支と全盤一致
+OK azema 追加1 盤1 r4c3 隣接
+OK azema 追加2 盤1 r9c3 隣接
+OK azema 追加3 盤1 r10c9 隣接
+OK azema 追加4 盤1 r13c8 隣接
+OK azema 追加5 盤2 r6c3 隣接
+OK azema 追加6 盤2 r6c9 隣接
+OK azema 追加7 盤2 r11c6 隣接
+OK azema 追加8 盤3 r4c3 隣接
+OK azema 追加9 盤3 r6c7 隣接
+OK azema 追加10 盤3 r7c13 隣接
+OK azema 追加11 盤3 r10c4 隣接
+OK azema 追加12 盤3 r13c5 隣接
+OK azema 追加13 盤3 r13c9 隣接
+OK azema 追加14 盤3 r13c12 隣接
+OK azema 追加15 盤4 r3c11 隣接
+OK azema 追加16 盤4 r6c6 隣接
+OK azema 追加17 盤4 r7c3 隣接
+OK azema 追加18 盤4 r7c11 隣接
+OK azema 追加19 盤4 r11c10 隣接
+OK azema 追加20 盤4 r11c13 隣接
+OK nimeya 付け替え1 盤1 r11c5 接続と残り3点
+OK nimeya 付け替え2 盤1 r5c3 接続と残り1点
+OK nimeya 付け替え3 盤1 r13c8 接続と残り0点
+OK nimeya 付け替え4 盤2 r11c4 接続と残り2点
+OK nimeya 付け替え5 盤1 r13c9 接続と残り0点
+OK nimeya 付け替え6 盤1 r3c5 接続と残り1点
+OK nimeya 付け替え7 盤1 r12c9 接続と残り0点
+OK nimeya 付け替え8 盤1 r9c13 接続と残り1点
+OK nimeya 付け替え9 盤2 r4c13 接続と残り0点
+OK nimeya 付け替え10 盤2 r4c7 接続と残り1点
+OK nimeya 付け替え11 盤2 r5c13 接続と残り0点
+OK nimeya 付け替え12 盤2 r11c5 接続と残り1点
+OK nimeya 付け替え13 盤2 r6c13 接続と残り0点
+OK nimeya 付け替え14 盤2 r7c10 接続と残り2点
+OK nimeya 付け替え15 盤3 r3c5 接続と残り0点
+OK nimeya 付け替え16 盤2 r7c11 接続と残り1点
+OK nimeya 付け替え17 盤2 r7c7 接続と残り0点
+OK nimeya 付け替え18 盤2 r11c6 接続と残り1点
+OK nimeya 付け替え19 盤2 r9c4 接続と残り0点
+OK nimeya 付け替え20 盤2 r11c7 接続と残り3点
+OK nimeya 付け替え21 盤2 r9c3 接続と残り0点
+OK nimeya 付け替え22 盤2 r11c8 接続と残り1点
+OK nimeya 付け替え23 盤2 r10c3 接続と残り0点
+OK nimeya 付け替え24 盤2 r11c9 接続と残り1点
+OK nimeya 付け替え25 盤3 r6c7 接続と残り0点
+OK nimeya 付け替え26 盤3 r3c12 接続と残り1点
+OK nimeya 付け替え27 盤3 r13c12 接続と残り0点
+OK nimeya 付け替え28 盤3 r5c10 接続と残り1点
+OK nimeya 付け替え29 盤4 r2c4 接続と残り0点
+OK nimeya 付け替え30 盤3 r8c10 接続と残り1点
+OK nimeya 付け替え31 盤4 r2c3 接続と残り0点
+OK nimeya 付け替え32 盤3 r12c3 接続と残り1点
+OK nimeya 付け替え33 盤4 r3c10 接続と残り0点
+OK nimeya 付け替え34 盤3 r11c3 接続と残り2点
+OK nimeya 付け替え35 盤4 r11c11 接続と残り0点
+OK nimeya 付け替え36 盤3 r11c4 接続と残り1点
+OK nimeya 付け替え37 盤4 r3c11 接続と残り0点
+OK nimeya 付け替え38 盤4 r4c4 接続と残り1点
+OK nimeya 付け替え39 盤4 r8c6 接続と残り0点
+OK nimeya 付け替え40 盤4 r4c9 接続と残り1点
+OK nimeya 付け替え41 盤4 r9c13 接続と残り0点
+OK nimeya 付け替え42 盤4 r5c9 接続と残り1点
+OK nimeya 付け替え43 盤4 r9c14 接続と残り0点
+OK nimeya 付け替え44 盤4 r7c12 接続と残り2点
+OK nimeya 付け替え45 盤4 r11c10 接続と残り1点
+OK nimeya 付け替え46 盤4 r12c7 接続と残り0点
+OK nimeya 付け替え47 盤4 r6c10 接続と残り1点
+OK nimeya 付け替え48 盤4 r11c7 接続と残り0点
+OK nimeya 付け替え49 盤4 r5c10 接続と残り3点
+OK nimeya 付け替え50 盤4 r7c6 接続と残り0点
+OK nimeya 付け替え51 盤4 r9c2 接続と残り1点
+OK nimeya 付け替え52 盤4 r6c6 接続と残り0点
+OK nimeya 付け替え53 盤4 r13c11 接続と残り1点
+OK nimeya 付け替え54 盤4 r7c5 接続と残り0点
+OK nimeya 付け替え後の収支と全盤一致
+OK nimeya 追加1 盤1 r7c12 隣接
+OK nimeya 追加2 盤2 r3c4 隣接
+OK nimeya 追加3 盤2 r6c3 隣接
+OK nimeya 追加4 盤3 r4c6 隣接
+OK nimeya 追加5 盤1 r13c12 隣接
+OK nimeya 追加6 盤1 r13c11 隣接
+OK nimeya 追加7 盤2 r5c11 隣接
+OK nimeya 追加8 盤2 r6c11 隣接
+OK nimeya 追加9 盤2 r12c6 隣接
+OK nimeya 追加10 盤2 r11c6 隣接
+OK nimeya 追加11 盤3 r5c9 隣接
+OK nimeya 追加12 盤3 r5c8 隣接
+OK nimeya 追加13 盤3 r9c4 隣接
 OK nimeya 追加14 盤3 r10c4 隣接
-OK nimeya 追加15 盤3 r13c12 隣接
-OK nimeya 追加16 盤4 r2c4 隣接
+OK nimeya 追加15 盤4 r4c14 隣接
+OK nimeya 追加16 盤4 r3c14 隣接
+OK nimeya 追加17 盤4 r7c4 隣接
+OK nimeya 追加18 盤4 r7c3 隣接
+OK nimeya 追加19 盤4 r7c10 隣接
+OK nimeya 追加20 盤4 r7c11 隣接
+OK nimeiya 付け替え1 盤1 r3c11 接続と残り2点
+OK nimeiya 付け替え2 盤1 r13c5 接続と残り4点
+OK nimeiya 付け替え3 盤1 r13c9 接続と残り6点
+OK nimeiya 付け替え4 盤1 r7c5 接続と残り3点
+OK nimeiya 付け替え5 盤3 r11c5 接続と残り0点
+OK nimeiya 付け替え6 盤3 r3c10 接続と残り2点
+OK nimeiya 付け替え7 盤3 r6c9 接続と残り4点
+OK nimeiya 付け替え8 盤2 r12c11 接続と残り6点
+OK nimeiya 付け替え9 盤2 r7c13 接続と残り3点
+OK nimeiya 付け替え10 盤4 r3c12 接続と残り0点
+OK nimeiya 付け替え11 盤2 r4c5 接続と残り2点
+OK nimeiya 付け替え12 盤1 r3c5 接続と残り1点
+OK nimeiya 付け替え13 盤1 r5c3 接続と残り3点
+OK nimeiya 付け替え14 盤3 r5c3 接続と残り2点
+OK nimeiya 付け替え15 盤3 r3c5 接続と残り4点
+OK nimeiya 付け替え16 盤3 r9c13 接続と残り3点
+OK nimeiya 付け替え17 盤3 r9c10 接続と残り5点
+OK nimeiya 付け替え18 盤4 r5c2 接続と残り2点
+OK nimeiya 付け替え19 盤4 r2c2 接続と残り6点
+OK nimeiya 付け替え20 盤4 r11c9 接続と残り5点
+OK nimeiya 付け替え21 盤4 r11c11 接続と残り7点
+OK nimeiya 付け替え22 盤4 r14c3 接続と残り6点
+OK nimeiya 付け替え23 盤4 r11c2 接続と残り8点
+OK nimeiya 付け替え24 盤4 r3c11 接続と残り7点
+OK nimeiya 付け替え25 盤2 r9c5 接続と残り6点
+OK nimeiya 付け替え26 盤2 r9c6 接続と残り4点
+OK nimeiya 付け替え27 盤2 r6c7 接続と残り6点
+OK nimeiya 付け替え28 盤2 r8c12 接続と残り5点
+OK nimeiya 付け替え29 盤2 r13c7 接続と残り3点
+OK nimeiya 付け替え30 盤2 r10c9 接続と残り5点
+OK nimeiya 付け替え31 盤2 r13c12 接続と残り4点
+OK nimeiya 付け替え32 盤2 r13c13 接続と残り0点
+OK nimeiya 付け替え後の収支と全盤一致
 OK nimeiya 追加1 盤2 r7c10 隣接
 OK nimeiya 追加2 盤2 r11c4 隣接
 OK nimeiya 追加3 盤4 r7c12 隣接
 OK nimeiya 追加4 盤3 r11c4 隣接
 OK nimeiya 追加5 盤3 r11c3 隣接
-OK nimeiya 追加6 盤2 r13c12 隣接
-OK nimeiya 追加7 盤2 r13c13 隣接
-OK nimeiya 追加8 盤3 r4c13 隣接
-OK nimeiya 追加9 盤3 r3c13 隣接
-OK nimeia 追加1 盤1 r3c12 隣接
-OK nimeia 盤3 r4c13を外した後の接続
-OK nimeia 追加1 盤2 r7c10 隣接
-OK nimeia 追加2 盤2 r11c4 隣接
-OK nimeia 追加3 盤4 r7c12 隣接
-OK nimeia 追加4 盤2 r3c4 隣接
-OK nimeia 追加5 盤2 r6c3 隣接
-OK nimeia 追加6 盤2 r6c11 隣接
-OK nimeia 追加7 盤3 r4c6 隣接
-OK nimeia 追加8 盤3 r5c8 隣接
-OK nimeia 追加9 盤3 r6c7 隣接
-OK nimeia 追加10 盤3 r9c7 隣接
-OK nimeia 追加11 盤3 r13c9 隣接
-OK nimeia 追加12 盤3 r13c12 隣接
-OK nimeia 追加13 盤4 r3c11 隣接
-OK nimeia 追加14 盤4 r7c3 隣接
-OK nimeia 追加15 盤4 r7c11 隣接
-OK nimeia 追加16 盤4 r10c3 隣接
-OK azeyma 追加1 盤1 r7c8 隣接
-OK azeyma 追加2 盤1 r7c7 隣接
-OK azeyma 追加3 盤1 r7c6 隣接
-OK azeyma 追加4 盤1 r7c5 隣接
-OK azeyma 追加5 盤2 r8c9 隣接
-OK azeyma 追加6 盤2 r7c9 隣接
-OK azeyma 追加7 盤2 r7c10 隣接
-OK azeyma 追加8 盤2 r7c11 隣接
-OK azeyma 追加9 盤2 r7c12 隣接
-OK azeyma 追加10 盤2 r7c13 隣接
-OK azeyma 追加11 盤1 r7c4 隣接
-OK azeyma 追加12 盤3 r7c8 隣接
-OK azeyma 追加13 盤4 r9c8 隣接
-OK azeyma 追加14 盤2 r6c13 隣接
-OK azeyma 追加15 盤2 r5c13 隣接
+OK nimeiya 追加6 盤3 r4c13 隣接
+OK nimeiya 追加7 盤3 r3c13 隣接
+OK nimeiya 追加8 盤3 r12c3 隣接
+OK nimeiya 追加9 盤3 r13c3 隣接
+OK nimeia 付け替え1 盤2 r9c3 接続と残り3点
+OK nimeia 付け替え2 盤1 r4c13 接続と残り2点
+OK nimeia 付け替え3 盤1 r4c11 接続と残り3点
+OK nimeia 付け替え4 盤1 r6c13 接続と残り2点
+OK nimeia 付け替え5 盤1 r5c11 接続と残り5点
+OK nimeia 付け替え6 盤2 r7c5 接続と残り2点
+OK nimeia 付け替え7 盤2 r5c5 接続と残り1点
+OK nimeia 付け替え8 盤2 r6c5 接続と残り0点
+OK nimeia 付け替え9 盤2 r7c3 接続と残り1点
+OK nimeia 付け替え10 盤2 r6c6 接続と残り0点
+OK nimeia 付け替え11 盤2 r9c4 接続と残り1点
+OK nimeia 付け替え12 盤3 r4c9 接続と残り0点
+OK nimeia 付け替え13 盤2 r9c5 接続と残り1点
+OK nimeia 付け替え14 盤3 r4c13 接続と残り0点
+OK nimeia 付け替え15 盤3 r4c11 接続と残り1点
+OK nimeia 付け替え16 盤3 r5c9 接続と残り0点
+OK nimeia 付け替え17 盤3 r5c11 接続と残り3点
+OK nimeia 付け替え18 盤2 r4c5 接続と残り1点
+OK nimeia 付け替え19 盤4 r8c4 接続と残り0点
+OK nimeia 付け替え20 盤4 r8c6 接続と残り1点
+OK nimeia 付け替え21 盤4 r6c4 接続と残り0点
+OK nimeia 付け替え22 盤4 r7c6 接続と残り3点
+OK nimeia 付け替え23 盤1 r11c8 接続と残り0点
+OK nimeia 付け替え後の収支と全盤一致
+OK nimeia 追加1 盤2 r3c4 隣接
+OK nimeia 追加2 盤2 r6c11 隣接
+OK nimeia 追加3 盤3 r4c6 隣接
+OK nimeia 追加4 盤3 r5c8 隣接
+OK nimeia 追加5 盤3 r6c7 隣接
+OK nimeia 追加6 盤3 r13c12 隣接
+OK nimeia 追加7 盤4 r3c11 隣接
+OK nimeia 追加8 盤4 r4c2 隣接
+OK nimeia 追加9 盤4 r7c11 隣接
+OK nimeia 追加10 盤4 r12c2 隣接
+OK nimeia 追加11 盤2 r7c9 隣接
+OK nimeia 追加12 盤2 r6c9 隣接
+OK nimeia 追加13 盤3 r9c4 隣接
+OK nimeia 追加14 盤3 r10c4 隣接
+OK nimeia 追加15 盤4 r4c14 隣接
+OK nimeia 追加16 盤4 r3c14 隣接
+OK nimeia 追加17 盤1 r4c6 隣接
+OK nimeia 追加18 盤1 r4c7 隣接
+OK nimeia 追加19 盤1 r5c7 隣接
+OK azeyma 付け替え1 盤4 r14c2 接続と残り4点
+OK azeyma 付け替え2 盤2 r7c3 接続と残り3点
+OK azeyma 付け替え3 盤2 r7c4 接続と残り2点
+OK azeyma 付け替え4 盤2 r8c4 接続と残り1点
+OK azeyma 付け替え5 盤2 r9c4 接続と残り0点
+OK azeyma 付け替え6 盤4 r14c14 接続と残り4点
+OK azeyma 付け替え7 盤2 r9c3 接続と残り1点
+OK azeyma 付け替え8 盤2 r10c3 接続と残り0点
+OK azeyma 付け替え9 盤4 r2c8 接続と残り4点
+OK azeyma 付け替え10 盤2 r11c3 接続と残り3点
+OK azeyma 付け替え11 盤2 r12c3 接続と残り2点
+OK azeyma 付け替え12 盤4 r14c3 接続と残り3点
+OK azeyma 付け替え13 盤4 r14c13 接続と残り4点
+OK azeyma 付け替え14 盤2 r13c3 接続と残り0点
+OK azeyma 付け替え15 盤4 r2c9 接続と残り1点
+OK azeyma 付け替え16 盤1 r7c8 接続と残り0点
+OK azeyma 付け替え17 盤1 r8c6 接続と残り1点
+OK azeyma 付け替え18 盤1 r8c10 接続と残り0点
+OK azeyma 付け替え19 盤1 r4c10 接続と残り1点
+OK azeyma 付け替え20 盤1 r4c11 接続と残り2点
+OK azeyma 付け替え21 盤2 r13c4 接続と残り1点
+OK azeyma 付け替え22 盤4 r14c4 接続と残り2点
+OK azeyma 付け替え23 盤4 r14c12 接続と残り3点
+OK azeyma 付け替え24 盤2 r13c5 接続と残り0点
+OK azeyma 付け替え後の収支と全盤一致
+OK azeyma 追加1 盤3 r9c13 隣接
+OK azeyma 追加2 盤3 r9c12 隣接
+OK azeyma 追加3 盤3 r10c12 隣接
+OK azeyma 追加4 盤3 r11c12 隣接
+OK azeyma 追加5 盤3 r11c13 隣接
+OK azeyma 追加6 盤3 r12c13 隣接
+OK azeyma 追加7 盤3 r13c13 隣接
+OK azeyma 追加8 盤1 r3c12 隣接
+OK azeyma 追加9 盤1 r4c3 隣接
+OK azeyma 追加10 盤1 r7c12 隣接
+OK azeyma 追加11 盤1 r10c9 隣接
+OK azeyma 追加12 盤1 r13c8 隣接
+OK azeyma 追加13 盤2 r3c4 隣接
+OK azeyma 追加14 盤2 r6c9 隣接
+OK azeyma 追加15 盤2 r10c10 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -323,13 +547,13 @@ OK azeyma 盤4 職共通データと一致
 OK azeyma 盤5 職共通データと一致
 OK azeyma 盤6 職共通データと一致
 OK azeyma 盤7 職共通データと一致
-OK nyr 盤面ステータスの集計一致（10種）
-OK nime 盤面ステータスの集計一致（10種）
-OK azema 盤面ステータスの集計一致（10種）
-OK nimeya 盤面ステータスの集計一致（10種）
-OK nimeiya 盤面ステータスの集計一致（15種）
+OK nyr 盤面ステータスの集計一致（13種）
+OK nime 盤面ステータスの集計一致（13種）
+OK azema 盤面ステータスの集計一致（12種）
+OK nimeya 盤面ステータスの集計一致（12種）
+OK nimeiya 盤面ステータスの集計一致（16種）
 OK nimeia 盤面ステータスの集計一致（15種）
-OK azeyma 盤面ステータスの集計一致（0種）
+OK azeyma 盤面ステータスの集計一致（8種）
 OK nyr boss 配置表に 挑発
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 神の懲罰
@@ -355,8 +579,8 @@ OK nime pvp 配置表に 滅火
 OK nime pvp 配置表に 暴風の呪文
 OK nime pvp 配置は12枠
 OK azema boss 配置表に 大地の懲罰
-OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 増幅の祈り
+OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 高潔な気
 OK azema boss 配置表に ユスティエルの権能
 OK azema boss 配置は12枠
@@ -392,8 +616,8 @@ OK nimeiya pvp 配置表に 冬眠
 OK nimeiya pvp 配置は12枠
 OK nimeia boss 配置表に 爆発の矢
 OK nimeia boss 配置表に バイゼルの権能
-OK nimeia boss 配置表に 祝福のボウ
 OK nimeia boss 配置表に グリフォンの矢
+OK nimeia boss 配置表に 祝福のボウ
 OK nimeia boss 配置表に 支援射撃
 OK nimeia boss 配置は12枠
 OK nimeia pvp 配置表に バイゼルの権能
@@ -402,19 +626,33 @@ OK nimeia pvp 配置表に グリフォンの矢
 OK nimeia pvp 配置表に 爆発の矢
 OK nimeia pvp 配置表に 支援射撃
 OK nimeia pvp 配置は12枠
+OK azeyma boss 配置表に 全力
+OK azeyma boss 配置表に 激怒
+OK azeyma boss 配置表に 分身
+OK azeyma boss 配置表に 集中ガード
+OK azeyma boss 配置表に 拳気放出
 OK azeyma boss 配置は12枠
+OK azeyma pvp 配置表に 激怒
+OK azeyma pvp 配置表に 血流遮断
+OK azeyma pvp 配置表に 集中ガード
+OK azeyma pvp 配置表に 分身
+OK azeyma pvp 配置表に 全力
 OK azeyma pvp 配置は12枠
 OK 盤面の凡例に 白1・緑2・青3・橙4（7件）
 OK 旧凡例の残りなし
 OK 凡例の置換: 中央の紋章＝開始
 OK 凡例の置換: vg>取得済み（琥珀枠）
-OK 凡例の置換: る（青枠・数字＝取得順）
-OK 凡例の置換: 今回外す（赤い点線・×）
+OK 凡例の置換: 開ける（青枠・手順番号）
+OK 凡例の置換: す（赤い点線・手順番号）
 OK 凡例の置換: "/></svg>未取得
 OK 再リサーチの節を追加
 OK シーズン2の根拠とキャラ別の変更点を表示
-OK 比較の文言を新しい盤面案に合わせる
-OK 比較の文言を新しい盤面案に合わせる
+OK nime 比較表の現在と使用点が一致
+OK nime 比較表の現予算案と使用点が一致
+OK nime 比較表の将来案と使用点が一致
+OK nimeya 比較表の現在と使用点が一致
+OK nimeya 比較表の現予算案と使用点が一致
+OK nimeya 比較表の将来案と使用点が一致
 OK nyr boss スキルカード
 OK nyr pvp スキルカード
 OK nyr 雑魚狩りの単独プリセットは無し
@@ -458,11 +696,11 @@ OK 共通の資料の更新: 特化は①Lv5 ②Lv10 ③Lv1…
 OK 共通の資料の更新: スティグマ⑤の解放Lv（25と推定）…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-21 22:15 に更新
+OK 公式データの取得日時を 2026-12-23 12:17 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（180件）
-OK ページ内リンク 154件（欠け []）
+OK id重複なし（215件）
+OK ページ内リンク 153件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク
@@ -478,5 +716,5 @@ OK nimeiya 所持点内で5枠を装着
 OK nimeia 組み合わせ欄へのリンク
 OK nimeia 所持点内で5枠を装着
 OK azeyma 組み合わせ欄へのリンク
-OK azeyma 所持点内で0枠を装着
+OK azeyma 所持点内で5枠を装着
 OK 書き出し後に古い文言が残っていない

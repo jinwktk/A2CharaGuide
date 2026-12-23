@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, '.')
 import growplan
+import boardstudy
+import boardview
 import updater
 from guide_art import LOGO, SYMBOLS, art_css, icon
 import editor as ED
@@ -243,12 +245,18 @@ def pending_items(k):
     p = st['pnow']
     if p and (p['added'] or p['removed']):
         out.append(('通常盤', '付け替え', f'{len(p["added"])}マス開ける／{len(p["removed"])}マス外す'))
+    elif C.get('study_status') in ('levels', 'layout', 'changed'):
+        out.append(('通常盤', '要確認', boardstudy.REASONS[C['study_status']]))
     return out
 
 def pending_list(k):
     items = pending_items(k)
     if not items: return '<p class="pdok">スティグマ・素Lv・通常盤は推奨どおりです。特化とマクロはゲーム内でご確認ください。</p>'
-    return '<ul class="pdl">' + ''.join(f'<li><span class="pdk">{E(a)}</span><b>{E(b)}</b><span>{E(c)}</span></li>' for a, b, c in items) + '</ul>'
+    rows = []
+    for category, name, detail in items:
+        label = f'<a href="#{k}-board">{E(name)}を見る</a>' if category == '通常盤' else E(name)
+        rows.append(f'<li><span class="pdk">{E(category)}</span><b>{label}</b><span>{E(detail)}</span></li>')
+    return '<ul class="pdl">' + ''.join(rows) + '</ul>'
 
 PEND_NOTE = ('公式データとおすすめの差を、スティグマLv・スキルの素Lv・通常盤で比較しています。ゲーム内で変更したあとに更新すると、反映済みの項目が消えます。'
              '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。')
@@ -320,7 +328,7 @@ def char_page(k):
                  f'<p class="rnote">{E(C["board_rule"])}</p></details>' + board)
         if st['pnow']:
             board = board.replace('</h5>', f' <span class="gain">火力指数 {C["now_gain"]:+.2f}%</span></h5>', 1)
-    board_tip = 'スキルのLvを上げる前に、盤面のマスを開いてください。' if any(b <= 4 for b in C.get('open_boards', (1,))) else ''
+    board_tip = '通常4盤のPvE案です。' if st['pnow'] else ''
     edit = ED.edit_section(k).replace('class="preset p-edit"', 'class="preset p-edit" data-tab="edit"')
     edit = re.sub(r'<header class="ph">.*?</header>', '', edit, flags=re.S)
     rp = sys.modules.get("research_patch")
@@ -345,7 +353,7 @@ def char_page(k):
 
 
 COMMON_LINKS = [('season2', 'シーズン2の変更点'), ('research', '計算方法と履歴'), ('rules', '前提と計算ルール'), ('gust', '疾風乱舞の扱い'),
-                ('compare', 'にめ × にめーや'), ('rank', '上位者の傾向'), ('src', '出典')]
+                ('compare', 'にめ × にめーや'), ('rank', '6職の上位調査'), ('src', '出典')]
 
 
 def common_links():
@@ -367,7 +375,8 @@ def card(k):
 <div class="power">{icon("power")}<span>戦闘力</span><strong>{p["combatPower"]:,}</strong></div>
 <div class="crystals"><span>スキル {C["declared"]["skill"]}</span><span>スティグマ {C["declared"]["stig"]}</span><span>通常 {st["n0"]}</span></div>
 </a>
-<a class="card-action" href="#changes-{k}" aria-label="{E(C["name"])}の反映状況を確認">{pending_badge(len(pending_items(k)))}{icon("next")}</a>
+<div class="card-foot"><a class="board-jump" href="#{k}-board" aria-label="{E(C['name'])}の盤面を確認">{boardstudy.short_label(st)}</a>
+<a class="card-action" href="#changes-{k}" aria-label="{E(C["name"])}の反映状況を確認">{pending_badge(len(pending_items(k)))}{icon("next")}</a></div>
 </article>'''
 
 
@@ -433,11 +442,11 @@ def page():
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">
 <title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title>
-<style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}</style>
-{growplan.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
+<style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}{boardstudy.CSS}</style>
+{growplan.CSS}{boardview.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
 {topbar()}<main>{body}</main>
 <script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{synergy.JS}</script><script>{tuning.JS}</script><script>{pet_guide.JS}</script>
-{updater.JS}{growplan.JS}<script>{SITE_JS}</script></body></html>'''
+{updater.JS}{growplan.JS}{boardview.JS}<script>{SITE_JS}</script></body></html>'''
 
 
 def post(html_):
@@ -449,8 +458,8 @@ def post(html_):
     chk('レア2' not in html_ and 'レジェンド3' not in html_, '旧凡例の残りなし')
     L = lambda sym, c: f'<svg class="lgi {c}" viewBox="0 0 10 10" aria-hidden="true"><use href="#{sym}" width="10" height="10"/></svg>'
     for a, b in (('<span class="lg st">★</span>中央（開始）', '中央の紋章＝開始'), ('<span class="lg op">N</span>取得済み', L('nd-N', 'op') + '取得済み（琥珀枠）'),
-                 ('<span class="lg ad">1</span>今回追加（数字＝取得順）', L('nd-Nd', 'ad') + '今後開ける（青枠・数字＝取得順）'),
-                 ('<span class="lg rm">×</span>今回外す', L('nd-N', 'rm') + '今回外す（赤い点線・×）'), ('<span class="lg cl">N</span>未取得', L('nd-Nd', '') + '未取得')):
+                 ('<span class="lg ad">1</span>今回追加（数字＝取得順）', L('nd-Nd', 'ad') + '開ける（青枠・手順番号）'),
+                 ('<span class="lg rm">×</span>今回外す', L('nd-N', 'rm') + '外す（赤い点線・手順番号）'), ('<span class="lg cl">N</span>未取得', L('nd-Nd', '') + '未取得')):
         chk(a in html_, f'凡例の置換: {b[-12:]}'); html_ = html_.replace(a, b)
     return html_
 
@@ -483,6 +492,8 @@ def svg_board(k, b, S_base, added=(), removed=(), title=''):
     r0 = min(r for r, c in B); r1 = max(r for r, c in B); c0 = min(c for r, c in B); c1 = max(c for r, c in B)
     cs = 32; pad = 16; Wd = pad + (c1 - c0 + 1) * cs + 2; Ht = pad + (r1 - r0 + 1) * cs + 2
     addn = {q: i for i, bb, q in added if bb == b}; rem = {q for bb, q in removed if bb == b}
+    moves = (STATE[k].get('pnow') or {}).get('steps', ()) if rem else ()
+    order = {q: i for i, (board, q, _, _) in enumerate(moves, 1) if board == b}
     out = [f'<svg viewBox="0 0 {Wd} {Ht}" class="board" role="img" aria-label="{E(title)}">']
     out += [f'<text x="{pad + (c - c0) * cs + cs / 2}" y="11" class="ax">{c}</text>' for c in range(c0, c1 + 1)]
     out += [f'<text x="7" y="{pad + (r - r0) * cs + cs / 2 + 4}" class="ax">{r}</text>' for r in range(r0, r1 + 1)]
@@ -490,11 +501,11 @@ def svg_board(k, b, S_base, added=(), removed=(), title=''):
         x = pad + (c - c0) * cs; y = pad + (r - r0) * cs; g = GLT.get(n['grade'], '')
         if n['type'] == 'Start': cl, lab, sym = 'st', '', f'nd-{cls}'
         elif (r, c) in addn: cl, lab, sym = 'ad', str(addn[(r, c)]), f'nd-{g}d'
-        elif (r, c) in rem: cl, lab, sym = 'rm', '×', f'nd-{g}'
+        elif (r, c) in rem: cl, lab, sym = 'rm', str(order.get((r, c), '×')), f'nd-{g}'
         elif (r, c) in S_base: cl, lab, sym = 'op', '', f'nd-{g}'
         else: cl, lab, sym = 'cl', '', f'nd-{g}d'
         t = f'<text x="{x + cs / 2}" y="{y + cs / 2 + 5}">{lab}</text>' if lab else ''
-        out.append(f'<g class="{cl}"><use href="#{sym}" x="{x + 1}" y="{y + 1}" width="{cs - 2}" height="{cs - 2}"/>'
+        out.append(f'<g class="{cl}" data-row="{r}" data-col="{c}"><use href="#{sym}" x="{x + 1}" y="{y + 1}" width="{cs - 2}" height="{cs - 2}"/>'
                    f'<rect class="fr" x="{x + 1.5}" y="{y + 1.5}" width="{cs - 3}" height="{cs - 3}" rx="4"/>{t}'
                    f'<title>{r}行{c}列 {"中央（開始）" if cl == "st" else f"{G.COST[n["grade"]]}結晶 " + E(G.eff(n))}</title></g>')
     out.append('</svg>')

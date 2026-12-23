@@ -58,7 +58,8 @@ class SynergyTest(unittest.TestCase):
         self.assertIn("右4の滅火", synergy.REASONS["CHANTER"])
         self.assertIn("Lv5で連続発動", synergy.REASONS["CHANTER"])
         self.assertIn("スティグマ5枠とクイックスロット12枠、マクロ", synergy.REASONS["CHANTER"])
-        self.assertIn("炎系を優先", synergy.REASONS["SORCERER"])
+        self.assertIn("炎系主力を維持", synergy.REASONS["SORCERER"])
+        self.assertIn("氷鎖は長期戦②④、短期戦②③", synergy.REASONS["SORCERER"])
         self.assertIn("通常時の目安", synergy.REASONS["FIGHTER"])
         self.assertIn("激怒・全力・破砕・分身・集中ガード", synergy.REASONS["FIGHTER"])
 
@@ -104,7 +105,7 @@ class SynergyTest(unittest.TestCase):
         self.assertIn("推奨", html)
         self.assertIn("対ボス 100.00 ／ 雑魚 100.00", html)
 
-    def test_tactics_keep_guard_and_skip_the_ice_combo(self):
+    def test_tactics_keep_guard_and_use_ice_chain_without_the_optional_combo(self):
         def picks(priority, level):
             return []
 
@@ -131,7 +132,10 @@ class SynergyTest(unittest.TestCase):
         use, _ = synergy.tactics(chanter, picks)
         self.assertIn("左2の暴風の呪文", use)
         use, _ = synergy.tactics(sorcerer, picks)
-        self.assertIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
+        self.assertIn("氷鎖は冬の束縛の後や主力の再使用待ちに手動", use)
+        self.assertIn("長期戦は②④、短期戦だけ②③", use)
+        self.assertIn("氷結・氷結爆発は任意の足止め用", use)
+        self.assertNotIn("氷鎖・氷結・氷結爆発は通常のPvE回しに入れない", use)
 
     def test_cleric_party_swaps_only_use_known_alternatives(self):
         current = {"保護の光": 15, "大地の懲罰": 20}

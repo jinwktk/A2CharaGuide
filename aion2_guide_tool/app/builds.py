@@ -19,6 +19,7 @@ class Character(TypedDict, total=False):
     board_now: Optional[str]
     board_future: list[tuple]
     board_rule: str
+    study_status: str
     future_note: str
     now_gain: float
     optional_pve: list[str]

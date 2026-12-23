@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-# 盤面の推奨を火力計算で求める（対ボス・期待値）。現予算案＝火力に効かないマスを外して効くマスへ付け替え、将来案＝追加結晶で伸びの大きい順
+# 通常盤の付け替えと将来案。調査済みのキャラは本人の盤と照合し、火力指数を別に評価する。
 import json, re, sys
 sys.path.insert(0, ".")
 from bd import COST, connected, dist_from, eff, nb, opened, path
 import stats as ST
+import boardstudy
 F = json.load(open('formula.json', encoding='utf-8'))
 REMOVABLE: dict[str, list[str]] = {
     'TEMPLAR': ['MP +50'],
@@ -48,9 +49,12 @@ import fx as FXM
 class Model:
     """火力モデル（スキルLv＋特化＋スティグマ）。stg=計算に使うスティグマLv、equip=対ボスの装着"""
     def __init__(self, k, B, cls, X, stg, equip, stig_cur):
+        self.avoid = set()
+        self.study_status = ''
         self._bsc = {}; self.base, _, self.board0 = ST.collect(k); self.B = B; self.cls = cls; self.X = X; self.stg = stg; self.equip = equip; self.stig_cur = stig_cur
         S0 = {b: opened(B[b]) for b in B}; b0 = skill_bonus(B, S0)
-        eq = json.load(open(f'{k}_equip.json', encoding='utf-8'))
+        with open(f'{k}_equip.json', encoding='utf-8') as equipment_file:
+            eq = json.load(equipment_file)
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
         # 付け替え前の基準値は、推奨に含まれない現在装着中の効果も反映する。
         self.equip = [name for name, level in stig_cur.items() if level > 0]
@@ -93,6 +97,8 @@ class Model:
     def auto_path(self, board, prev, source, target):
         """通常回しから外した技を開ける道は採らず、結晶のかかる迂回もしない。"""
         steps = path(prev, source, target)
+        if any((board, pos) in self.avoid for pos in steps):
+            return []
         optional = self.X.get('optional_pve', ())
         if optional:
             for pos in steps:
@@ -143,12 +149,22 @@ def removable(cls, B, S, protect, boards=BOARDS):
                 if n['type'] == 'Start' or (b, p) in protect or eff(n) != pref: continue
                 if connected(B[b], S[b] - {p}): out.append((b, p))
     return out
-def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None, prio=(), open_boards=BOARDS):
+def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_cur=None, prio=(), open_boards=BOARDS, study=None):
     # 現予算の付け替えだけを解放済みの通常盤に限る。将来案は4盤解放後の試算。
     current_boards = tuple(b for b in BOARDS if b in open_boards)
     M = Model(k, B, cls, X, stg, equip, stig_cur); S = {b: set(opened(B[b])) for b in B}; S0 = {b: set(s) for b, s in S.items()}
     d0 = M.dps(S); added = []; removed = []; protect = set()
-    while True:  # 現予算: 外せるマスの分だけ付け替える
+    if study is not None:
+        M.study_status, steps = boardstudy.exchange(study, B, S0, current_boards, M.skbase)
+        M.avoid = boardstudy.exclusions(study, B)
+        for i, (b, pos, delta, _) in enumerate(steps, 1):
+            if delta > 0:
+                S[b].remove(pos)
+                removed.append((b, pos))
+            else:
+                S[b].add(pos)
+                added.append((i, b, pos))
+    while study is None:  # 個別調査のないキャラのみ、従来の期待値による等価交換を使う。
         # 外せる総数の上限を求める（1つずつ外して数える）
         T = {b: set(s) for b, s in S.items()}
         cap = 0
@@ -192,6 +208,8 @@ def optimize(k, cls, B, extra=FUTURE_EXTRA, X=None, stg=None, equip=None, stig_c
     assert addcost == rmcost, (k, addcost, rmcost)
     now = {'k': k, 'B': B, 'S': {b: set(s) for b, s in S.items()}, 'added': added, 'removed': removed, 'addcost': addcost, 'rmcost': rmcost, 'budget': 0,
            'gain': (M.dps(S) / d0 - 1) * 100} if added else None
+    if now and study is not None:
+        now['steps'] = steps
     d1 = M.dps(S); fadded = []; left = extra  # 将来: 上位プレイヤーと同じマス（prio の順・近い順）→ 追加結晶で伸びの大きい順
     ftop = []
     for pre in prio:

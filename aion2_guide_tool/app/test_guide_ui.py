@@ -22,12 +22,15 @@ class GuideUiTest(unittest.TestCase):
                     self.assertIn('data-c="s:暴風の呪文:lv"', cards)
                     self.assertNotIn("疾走のマントラ", cards)
 
-    def test_optional_ice_skills_only_leave_the_pve_checklist(self):
+    def test_ice_chain_stays_in_pve_while_optional_ice_combo_leaves_the_checklist(self):
         pve = SITE.skill_cards("nimeiya", "boss")
         pvp = SITE.skill_cards("nimeiya", "pvp")
-        for name in ("氷鎖", "氷結", "氷結爆発"):
+        self.assertIn('<b>氷鎖</b>', pve)
+        self.assertIn('data-c="a:氷鎖:lv"', pve)
+        for name in ("氷結", "氷結爆発"):
             self.assertIn(f'<b>{name}</b>', pve)
             self.assertNotIn(f'data-c="a:{name}:', pve)
+        for name in ("氷鎖", "氷結", "氷結爆発"):
             self.assertIn(f'data-c="a:{name}:lv"', pvp)
         self.assertIn('data-c="a:地獄の火炎:lv"', pve)
 

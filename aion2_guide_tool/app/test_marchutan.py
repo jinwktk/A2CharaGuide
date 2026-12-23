@@ -204,7 +204,6 @@ class MarchutanBoardTests(unittest.TestCase):
                 self.assertFalse((root / "_new").exists())
 
     def test_saved_board_data_is_complete_and_connected(self):
-        opened_counts = {}
         for key in gen.STATE:
             with self.subTest(key=key):
                 raw = json.loads((ROOT / f"{key}_b7.json").read_text(encoding="utf-8"))
@@ -212,8 +211,11 @@ class MarchutanBoardTests(unittest.TestCase):
                 board = bd.load(key, 7)
                 current = bd.opened(board)
                 self.assertTrue(bd.connected(board, current))
-                opened_counts[key] = len(current) - 1  # 中央の開始点を除く
-        self.assertEqual({"nyr": 0, "nime": 0, "azema": 0, "nimeya": 0, "nimeiya": 5, "nimeia": 0, "azeyma": 0}, opened_counts)
+                board_id = fetch.BOARDS[gen.STATE[key]["C"]["cls"]][6]
+                summaries = gen.STATE[key]["info"]["daevanion"]["boardList"]
+                summary = next(b for b in summaries if b["id"] == board_id)
+                self.assertEqual(summary["openNodeCount"], len(current) - 1)
+                self.assertEqual(summary["totalNodeCount"], len(board) - 1)
 
     def test_all_saved_boards_have_the_expected_id_and_15_by_15_shape(self):
         for key, state in gen.STATE.items():
@@ -232,21 +234,34 @@ class MarchutanBoardTests(unittest.TestCase):
                 self.assertEqual(state["marchutan"], data["chars"][key]["budget"]["marchutan"])
                 self.assertEqual(state["marchutan"], state["C"]["declared"]["marchutan"])
                 self.assertEqual(state["n0"], state["C"]["declared"]["normal"])
-        self.assertEqual(6, gen.STATE["nimeiya"]["marchutan"])
-        self.assertTrue(all(gen.STATE[k]["marchutan"] == 0 for k in gen.STATE if k != "nimeiya"))
+                budget = sum(
+                    bd.COST[node["grade"]] for node in bd.load(key, 7).values()
+                    if node.get("open") and node["type"] != "Start"
+                )
+                self.assertEqual(budget, state["marchutan"])
+                self.assertEqual(state["S0"][7], state["S1"][7])
+                self.assertEqual(state["S0"][7], state["fut"]["S"][7])
 
     def test_current_marchutan_stats_are_in_the_damage_inputs(self):
+        # 公式の効果合計と各マスの計算結果を照合する。更新で増える所持点に依存しない。
         _, _, board_stats = stats.collect("nimeiya")
+        raw = json.loads((ROOT / "nimeiya_b7.json").read_text(encoding="utf-8"))
         expected = {}
-        for node in bd.load("nimeiya", 7).values():
-            if not node.get("open") or node["type"] != "Stat":
-                continue
-            for effect in node.get("effectList") or []:
-                key, value = stats.parse_desc(effect["desc"])
-                if key:
-                    expected[key] = expected.get(key, 0) + value
-        self.assertEqual({"addAtk": 3.0}, expected)
-        self.assertGreaterEqual(board_stats["addAtk"], expected["addAtk"])
+        for effect in raw["openStatEffectList"]:
+            key, value = stats.parse_desc(effect["desc"])
+            if key:
+                expected[key] = expected.get(key, 0) + value
+        self.assertIn("addAtk", expected)
+        without = {}
+        for index in range(1, 7):
+            for node in bd.load("nimeiya", index).values():
+                if node.get("open") and node["type"] == "Stat":
+                    for effect in node["effectList"]:
+                        key, value = stats.parse_desc(effect["desc"])
+                        if key:
+                            without[key] = without.get(key, 0) + value
+        for key, value in expected.items():
+            self.assertAlmostEqual(board_stats[key] - without.get(key, 0), value)
 
     def test_adjustment_ui_keeps_old_saves_and_adds_a_separate_group(self):
         self.assertIn("['marchutan','マルクタン',[7]]", editor.JS)

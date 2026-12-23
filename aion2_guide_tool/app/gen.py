@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 import json, re, sys, collections, html
 import bd
+import boardstudy
+import boardview
 sys.path.insert(0, '.')
 from bd import *
 from gdata import *
@@ -119,6 +121,21 @@ for C in CHARS:
 # 経路検算: 追加マスは追加順に、既存または前の追加マスと隣接していること
 def verify_order(k, plan, S_before):
     B = STATE[k]['B']; S = {b: set(s) for b, s in S_before.items()}
+    if plan.get('steps'):
+        balance = 0
+        for i, (b, pos, delta, left) in enumerate(plan['steps'], 1):
+            cost = bd.COST[B[b][pos]['grade']]
+            if delta > 0:
+                ok = pos in S[b] and delta == cost
+                S[b].discard(pos)
+            else:
+                ok = pos not in S[b] and -delta == cost and any(q in S[b] for q in bd.nb(pos, B[b]))
+                S[b].add(pos)
+            balance += delta
+            chk(ok and balance == left >= 0 and bd.connected(B[b], S[b]),
+                f'{k} 付け替え{i} 盤{b} r{pos[0]}c{pos[1]} 接続と残り{left}点')
+        chk(balance == 0 and S == plan['S'], f'{k} 付け替え後の収支と全盤一致')
+        return
     for i, b, q in plan['added']:
         ok = any(nb_ in S[b] for nb_ in nb(q, B[b])); chk(ok, f'{k} 追加{i} 盤{b} r{q[0]}c{q[1]} 隣接'); S[b].add(q)
     for b, p in plan['removed']:
@@ -161,8 +178,8 @@ def plan_table(k, plan, S_before):
     for i, b, q in plan['added']:
         n = B[b][q]; rows.append(f'<tr class="adr"><td>開ける</td><td>{BN[b]}</td><td>{q[0]}行</td><td>{q[1]}列</td><td>{i}</td><td>{E(eff(n))}</td><td>+{COST[n["grade"]]}</td></tr>')
     tot = plan['addcost'] - plan['rmcost']
-    return ('<div class="tw"><table><thead><tr><th>操作</th><th>盤</th><th>上から</th><th>左から</th><th>順</th><th>効果</th><th>結晶</th></tr></thead><tbody>'
-            + ''.join(rows) + f'</tbody><tfoot><tr><td colspan="6">手順: 先に「開ける」を番号順に取り、最後に「外す」。合計（開ける{plan["addcost"]} − 戻る{plan["rmcost"]}）</td><td>{tot:+d}</td></tr></tfoot></table></div>')
+    return ('<div class="tw board-plan"><table><thead><tr><th>操作</th><th>盤</th><th>上から</th><th>左から</th><th>順</th><th>効果</th><th>結晶</th></tr></thead><tbody>'
+            + ''.join(rows) + f'</tbody><tfoot><tr><td colspan="6">番号順に開けるときの必要点（開ける{plan["addcost"]} − 戻る{plan["rmcost"]}）</td><td>{tot:+d}</td></tr></tfoot></table></div>')
 
 def boards_html(k, plan, S_before, label):
     bs = sorted({b for _, b, _ in plan['added']} | {b for b, _ in plan['removed']})
@@ -286,20 +303,22 @@ def layout_table(k, pur):
 
 def board_section(k):
     st = STATE[k]; C = st['C']; out = ['<h4>ディーヴァニオン（通常結晶）</h4>']
+    out.append(boardstudy.panel(k, st))
     if not any(b <= 4 for b in C.get('open_boards', (1, 2, 3, 4))):
         out.append('<h5>通常盤は未解放です</h5><p>以下は通常4盤が解放された後の参考例です。</p>')
     elif st['pnow']:
         out.append(f'<h5>現予算案（{C["declared"]["normal"]}点のまま付け替え）</h5>')
-        out.append(plan_table(k, st['pnow'], st['S0']))
-        out.append(boards_html(k, st['pnow'], st['S0'], '現予算'))
+        if st['pnow'].get('steps'):
+            out.append(boardview.exchange(k, st, svg_board))
+        else:
+            out.append(plan_table(k, st['pnow'], st['S0']))
+            out.append(boards_html(k, st['pnow'], st['S0'], '現予算'))
     else:
-        reason = ('炎系を軸にするため、氷鎖や氷結爆発への付け替えは不要です。'
-                  if C.get('optional_pve') else '今のマスを外して火力が上がる付け替えはありません。')
-        out.append(f'<h5>現予算案</h5><p><b>変更なし。</b>通常盤は現在の{st["n0"]}点を維持します。{reason}</p>')
+        out.append(f'<h5>現予算案</h5><p>通常盤は現在の{st["n0"]}点を維持します。</p>')
     f = st['fut']
     if any(bd.eff(st['B'][b][p]).startswith('冷気のローブ +') for _, b, p in f['added']):
         out.append('<p class="note">将来案の「冷気のローブ」は防御用のパッシブです。氷系の攻撃を使わなくても効果があります。</p>')
-    out.append(f'<h5>将来案（結晶が増えたら +{f["addcost"]}点）</h5><p class="note">{E(C["future_note"])} 現予算案の盤から続けて開ける順。</p>')
+    out.append(f'<h5>将来案（結晶が増えたら +{f["addcost"]}点）</h5><p class="note">{E(C["future_note"])} 現予算案を反映したあと、番号順に開けます。</p>')
     out.append(plan_table(k, f, st['S1']))
     out.append(boards_html(k, f, st['S1'], '将来'))
     out.append(LEGEND)
@@ -357,20 +376,25 @@ def agg(k, S):
     return c
 
 def compare_section():
-    a = agg('nime', STATE['nime']['S0']); a1 = agg('nime', STATE['nime']['S1'])
-    b = agg('nimeya', STATE['nimeya']['S0']); b2 = agg('nimeya', STATE['nimeya']['fut']['S'])
     keys = ['追加攻撃力', 'クリティカル', 'HP', 'ダメージ耐性%', 'ダメージ増幅%', '追加防御力', 'クリティカル抵抗', 'MP',
-            '撃破砕', '百裂撃', '岩撃砕', '回転撃', '突進撃破', '打撃砕', '震動砕', '波動撃', '裂波撃', '快癒の呪文', '激怒の呪文', '衝撃解除']
-    f = lambda v: f'{v:g}'
-    rows = ''.join(f'<tr><td>{E(x)}</td><td>{f(a[x])}</td><td>{f(a1[x])}</td><td>{f(b[x])}</td><td>{f(b2[x])}</td></tr>' for x in keys)
+            '撃破砕', '百裂撃', '岩撃砕', '回転撃', '突進撃破', '打撃砕', '震動砕', '波動撃', '裂波撃',
+            '快癒の呪文', '生命の祝福', '激怒の呪文', '衝撃解除']
+    headings = []
+    columns = []
+    for k in ('nime', 'nimeya'):
+        st = STATE[k]
+        for label, selected in [('現在', st['S0']), ('現予算案', st['S1']), ('将来案', st['fut']['S'])]:
+            total = spent(selected, st['B'], (1, 2, 3, 4))
+            headings.append(f'<th>{E(st["C"]["name"])}<br>{label} {total}点</th>')
+            columns.append(agg(k, selected))
+    rows = ''.join(f'<tr><th scope="row">{E(key)}</th>'
+                   + ''.join(f'<td>{column[key]:g}</td>' for column in columns) + '</tr>' for key in keys)
     return f'''<section id="compare"><h2>にめ と にめーや の盤面比較（チャンター同士）</h2>
-<p>通常盤4枚の取得マスから効果を合計（装備・タイトルは別。両者のタイトル効果は同じ）。</p>
-<div class="tw"><table><thead><tr><th>効果</th><th>にめ 現在356</th><th>にめ 現予算案356</th><th>にめーや 現在324</th><th>にめーや 356にした案</th></tr></thead><tbody>{rows}</tbody></table></div>
-<ul>
-<li><b>ボスなら にめ型。</b>同じ356点でも、にめは追加攻撃力+{f(a["追加攻撃力"]-b["追加攻撃力"])}・クリティカル+{f(a["クリティカル"]-b["クリティカル"])}で、ボスに効く単体火力の素材が多い。今回の付け替えで、にめーやだけが持っていた激怒の呪文+4（グロッキー・衝撃系状態の対象に追加ダメ）も取り込む。</li>
-<li><b>雑魚狩りなら にめーや型。</b>突進撃破+4（④撃破でCD初期化の起点）・打撃砕+4（①広域化）・HP+{f(b["HP"]-a["HP"])}・ダメージ耐性+3%が、ソロで群れを抱える時の生存と回転に向く。</li>
-<li><b>丸ごとコピーする価値はない。</b>どちらの盤も開始点からの経路が違い、コピーには外して取り直す結晶が大きく、得るものはクリティカル・追加攻撃力の差（ノーマルマス数十個分）にとどまる。にめーやは356にそろう時、上の「356にした案」（快癒の呪文+1、波動撃+4で表示8→12、残りクリティカル）を足す方が、にめーやの雑魚狩り向きの形を保てる。</li>
-<li>通常結晶・アスフェル・アリエルは別予算。アスフェルは両者とも同一（36）。アリエルは両者とも0/152で手持ち不明。</li></ul></section>'''
+<p>通常4盤の合計です。技の数字は盤から得るLvのみを示します。装備、素Lv、専用結晶の効果は含みません。</p>
+<div class="tw"><table><thead><tr><th>効果</th>{"".join(headings)}</tr></thead><tbody>{rows}</tbody></table></div>
+<p>同じ職でも、次の特化までの距離と既に取っているマスが違います。表示Lvと手順は
+<a href="#nime-board">にめの盤面</a>・<a href="#nimeya-board">にめーやの盤面</a>で確認してください。</p></section>'''
+
 
 def gust_section():
     rows = []
@@ -387,7 +411,7 @@ def gust_section():
     return f'''<section id="gust"><h2>疾風乱舞の再検証</h2>
 <ul><li><b>条件:</b> グロッキー状態の対象にだけ使える単体攻撃（射程4m、静止して使用）。威力は120＋攻撃力の82.5%（Lv1）。雑魚の群れはグロッキーにならないので、雑魚狩りでは使い道がない。</li>
 <li><b>特化:</b> ①HP吸収 ②MP120回復 ③移動可能 ④（表示Lv12）必ず多段ヒット ⑤（表示Lv16）的中ごとに全スキルCD-1s。韓国の攻略では、⑤はグロッキー1回で合計11〜14秒前後のCD短縮になり、Lv16止め（④⑤）が定番。</li>
-<li><b>素Lvに振るコスト:</b> 素Lv8で13点、素Lv10で21点。4人とも383点を使い切っているので、主力スキルを1つ素Lv1まで落とさないと素Lv10にできない。盤面は各盤に1マスずつ（計+4）。</li>
+<li><b>素Lvに振るコスト:</b> 素Lv8で13点、素Lv10で21点。余りのスキル結晶だけで足りない場合は、既存の技との配分調整が必要です。盤面は各盤に1マスずつ（計+4）。</li>
 <li><b>表示Lv16の④⑤を使える場合の価値:</b> グロッキー中の連打で全スキルCDが回り、回転撃・疾風の権能・滅火を早く再使用できる。ただし素10＋盤4＝14が上限で、<b>⑤には装備の疾風乱舞+2が必要</b>。2人とも現装備に疾風乱舞のオプションは0。</li></ul>
 <div class="tw"><table><thead><tr><th>キャラ</th><th>現在の表示Lv</th><th>盤4マスの結晶</th><th>表示12（④）に素Lvで要る点</th><th>表示16（⑤）に素Lvで要る点</th><th>今回の扱い</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <p><b>結論:</b> 2人とも<b>ボス・雑魚ともに今は投資しない</b>。ボスで④だけ（表示12〜14）にしても、⑤のCD短縮がないと主力1つを捨てる損の方が大きい。装備で疾風乱舞+2が付いた時点で「素10＋盤4＋装備2＝16」を狙い、主力からの付け替えを再検討する。上位チャンター6人も疾風乱舞は低Lvか未装着だった。</p></section>'''
@@ -399,7 +423,9 @@ def ranking_section():
     cj = {'Templar': 'テンプラー', 'Chanter': 'チャンター', 'Cleric': 'クレリック'}
     r1 = ''.join(f'<tr><td>{cj[x["mb"][2]]}</td><td><a href="{link(x["characterId"])}" target="_blank" rel="noopener">{E(x["mb"][1])}</a></td><td>#{x["mb"][0]}</td><td>{x["mb"][4]:,}</td></tr>' for x in tp)
     r2 = ''.join(f'<tr><td>{cj[x["mb"][2]]}</td><td>' + (f'<a href="{link(x["characterId"])}" target="_blank" rel="noopener">{E(x["mb"][1])}</a>' if x.get('characterId') else E(x['mb'][1]) + '（公式検索で未発見）') + '</td></tr>' for x in dp)
-    return f'''<section id="rank"><h2>ユスティエルの上位者（2026-11-28 23時台に取得）</h2>
+    return f'''<section id="rank"><h2>ディーヴァニオンの上位調査</h2>
+{boardstudy.overview(STATE)}
+<details class="reason"><summary>過去の資料　ユスティエルの上位者（2026-11-28 23時台に取得）</summary>
 <p><b>戦闘力順位とボスDPS順位は別物です。</b>戦闘力上位17人は、DPS記録サイトの上位に1人も入っていませんでした。公式サイトに全体ランキングのページはなく、公式APIの順位欄も空でした。</p>
 <h4>戦闘力（MetaBot「Top 100 on Yustiel」のサーバー内順位、値は公式の戦闘力と一致）</h4>
 <div class="tw"><table><thead><tr><th>職</th><th>名前（公式プロフィール）</th><th>サーバー順位</th><th>戦闘力</th></tr></thead><tbody>{r1}</tbody></table></div>
@@ -411,12 +437,12 @@ def ranking_section():
 <li><b>チャンター（6人）:</b> 岩撃砕20.7・百裂撃19.0・回転撃と撃破砕18.3。疾風乱舞は低Lvか未装着。スティグマは不敗のマントラ6/6（Lv20）・守護の祝福6/6、マルクタン・疾走・疾風の権能が5/6。にめ・にめーやのPvEではガードを優先し、集中防御を左2に置く。クイックスロットとマクロは共通で、Lvは所持点に合わせる。</li>
 <li><b>クレリック（6人）:</b> 断罪20.3が最高。スティグマは大地の懲罰6/6・増幅の祈り5/6・保護の光5/6・高潔な気4/6・破滅の声3/6。あーぜまの推奨5枠はこれと同じ組み合わせ。</li>
 <li>3職とも衝撃解除はアクティブ枠に装着していなかった。盤の開放率は通常4盤が約65〜71%、アリエル約71〜74%、アスフェル約39〜47%（アスフェルは後回し）。</li>
-<li>特化番号・マクロは公開されていない。このページの特化とマクロは、現行の日本版スキル効果と用途からの提案。</li></ul></section>'''
+<li>特化番号・マクロは公開されていない。このページの特化とマクロは、現行の日本版スキル効果と用途からの提案。</li></ul></details></section>'''
 
 def rules_section():
     return '''<section id="rules"><h2>前提と読み方</h2>
 <ul><li><b>特化:</b> 表示スキルLv8で①②③、12で④、16で⑤が選べるようになる。同時に付けられる数は表示Lv8で1つ、12で2つ、20で3つ。表示Lv＝素Lv＋盤面＋装備・アルカナのスキルLvオプション（判定に加算分が入るのは攻略情報からの推定）。</li>
-<li><b>スキル結晶（素Lv）:</b> 素Lv2〜4は1点、5〜7は2点、8〜10は4点（素Lv10まで累計21点）。4人とも383点を使い切っている（公式表示から逆算して一致）。</li>
+<li><b>スキル結晶（素Lv）:</b> 素Lv2〜4は1点、5〜7は2点、8〜10は4点（素Lv10まで累計21点）。各自の使用点は公式の表示Lvから盤面・装備分を引いて計算しています。</li>
 <li><b>スティグマ:</b> Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点。特化は①Lv5 ②Lv10 ③Lv15 ④Lv20 ⑤Lv25（⑤は推定）。にめ95点・にめーや75点は表示Lvからの計算と一致。Nyrneia（申告86点）とあーぜま（申告49点）は表示Lvから計算すると103点・79点になり、申告より多い。にめの申告と同じく申告値が古い可能性が高いため、<b>この案は現在使っている103点・79点の中で組み替え</b>ている。申告値どおりしかない場合は、表の「戻る」側だけを先に行い、増やす側は足りる分だけにする。</li>
 <li><b>盤面の結晶:</b> ノーマル1・レア2・レジェンド3・ユニーク4。取得済みマスの合計は申告（366／356／366／324、アスフェル36）と一致。</li>
 <li><b>共通と用途別:</b> 素Lv・スティグマLv・盤面は全プリセット共通、用途で替えるのは特化・装着スティグマ・キー配置。</li>
@@ -435,7 +461,7 @@ def sources_section():
 <li>Nyrneia・あーぜまのスティグマ点数の申告値と表示Lvの差の理由。</li>
 <li>疾風乱舞・快癒の呪文のCD（データ上空欄）。HP吸収系特化の数値（データベース側の表示異常）。</li>
 <li>混沌のエレシュランタ表層の人数・形式（Lv45・アイテムLv1,000で入場、週3時間、装備・スキル・スティグマLvが正規化されることは確認）。表層専用のビルド記事は見つからなかった。</li>
-<li>アリエル専用結晶の手持ち（4人とも不明）。盤面のマスを個別に外す時の費用。</li></ul></section>'''
+<li>専用結晶の未使用分と、現在のゲーム内での解除費用。</li></ul></section>'''
 
 CSS = '''
 :root{--bg:#fff;--fg:#1b1f24;--mut:#5c6670;--line:#d9dee3;--acc:#2f6fdb;--add:#1f9d55;--rm:#d64545;--op:#c9d8f2;--cl:#f2f4f6;--st:#f0b429;--hd:#f6f8fa}

@@ -48,6 +48,18 @@ def build_data():
         C['openBoards'] = char.get('open_boards', list(range(1, 8)))
         C['stigSlots'] = char.get('stig_slots', 5)
         model = RP._opt(k)[2]
+        C['boardAvoid'] = {
+            b: [i for i, n in enumerate(nodes) if (int(b), (n[0], n[1])) in model.avoid]
+            for b, nodes in D['boards'][C['cls']].items()
+        }
+        if char['study_status'] in ('ready', 'done'):
+            indexes = {b: {(n[0], n[1]): i for i, n in enumerate(nodes)}
+                       for b, nodes in D['boards'][C['cls']].items() if b <= 4}
+            C['study'] = {
+                'steps': len((STATE[k]['pnow'] or {}).get('steps', [])),
+                'future': [[b, indexes[b][pos]] for _, b, pos in STATE[k]['fut']['added']],
+                'extra': STATE[k]['fut']['addcost'],
+            }
         C['critRes0'] = model.crit_res
         if C['cls'] == 'FIGHTER':
             C['enemy'] = model.enemy
@@ -251,8 +263,8 @@ document.querySelectorAll('.ed').forEach(root=>{
   const optionalPve=new Set(X.optional_pve||[]);
   function skipAutoNode(b,i){
     const node=BD[b][i];
-    return S.mode!=='pvp' && optionalPve.size>0 && node[4]===1 &&
-      optionalPve.has(node[5].split(' +')[0]);
+    return S.mode!=='pvp' && (C.boardAvoid[b]?.includes(i) ||
+      (node[4]===1 && optionalPve.has(node[5].split(' +')[0])));
   }
   function picks(pref,lv){if(lv<8)return[];const slots=lv<12?1:lv<20?2:3;return pref.filter(x=>x<=3||(x===4&&lv>=12)||(x===5&&lv>=16)).slice(0,slots)}
   const EM=()=>S.mode==='hyb'?'boss':S.mode;
@@ -355,6 +367,9 @@ document.querySelectorAll('.ed').forEach(root=>{
   // ---------- おすすめ順（スライダー用）。公式の現在を起点に、外す順と開ける順を火力計算で決める ----------
   S.seq={};
   const nodeAdd=(bs,sb,b,i,sg)=>{const n=BD[b][i];if(n[7])for(const a in n[7])bs[a]=(bs[a]||0)+sg*n[7][a];if(n[4]===1&&n[5]&&!/%/.test(n[5])){const x=n[5].match(/^(.+) \+(\d+)$/);if(x)sb[x[1]]=(sb[x[1]]||0)+sg*(+x[2])}};
+  // 兼用の通常4盤では現予算案と同じ盤を起点にし、将来案まで共通の順序を使う。
+  const useStudy=bl=>C.study && S.mode==='hyb' && bl.length===4 && bl.every(b=>b<=4);
+  const studySteps=()=>C.study.future.map(([b,i])=>[b,[i],cost(b,i)]);
   function route(bl){ // bl = 盤の番号の配列
     const key=bl.join(',');
     // 同じ盤のスライダー操作中は経路を再利用し、他の盤が変わった時だけ計算し直す。
@@ -372,7 +387,13 @@ document.querySelectorAll('.ed').forEach(root=>{
         if(!best||k<best.k-1e-12)best={k,b,i,d,b2,s2}}
       if(!best)break;O[best.b].delete(best.i);bs=best.b2;sb=best.s2;cur=best.d;down.push([best.b,best.i])}
     // 開ける順: 道のりの結晶も含めて、1結晶あたりの伸びが一番大きいマスから（伸びが無くなったら安い順）
-    O=mk();[bs,sb]=tot(O);cur=dpsOf(bs,sb);const up=[];
+    O=mk();
+    const up=useStudy(bl)?studySteps():[];
+    if(useStudy(bl)){
+      if(C.plans.now)bl.forEach(b=>O[b]=new Set(C.plans.now[b]));
+      for(const [b,path] of up)for(const i of path)O[b].add(i);
+    }
+    [bs,sb]=tot(O);cur=dpsOf(bs,sb);
     for(let g=0;g<600;g++){let best=null;
       for(const b of bl){const PA=pathsAll(b,O[b],path=>{
         const nextStats={...bs},nextSkills={...sb};
@@ -386,11 +407,11 @@ document.querySelectorAll('.ed').forEach(root=>{
   }
   const curUsed=bl=>bl.reduce((t,b)=>t+C.plans.cur[b].reduce((u,i)=>u+cost(b,i),0),0);
   const maxUsed=bl=>bl.reduce((t,b)=>t+BD[b].reduce((u,n,i)=>u+cost(b,i),0),0);
-  function setUsed(bl,v){ // 公式の現在を起点に、結晶 v 個ぶんのおすすめへ
-    const R=route(bl);bl.forEach(b=>S.open[b]=new Set(C.plans.cur[b]));let u=curUsed(bl);
-    if(v>=u){for(const [b,p,c] of R.up){if(u+c>v)break;p.forEach(x=>S.open[b].add(x));u+=c}}
-    else{for(const [b,i] of R.down){if(u<=v)break;S.open[b].delete(i);u-=cost(b,i)}}
-    return u}
+  function setUsed(bl,v){
+    const R=recOpen(bl,v);
+    bl.forEach(b=>S.open[b]=R.O[b]);
+    return R.u
+  }
   function stepUsed(bl,d){ // おすすめ順に1つ進める／戻す
     const R=route(bl),u0=bl.reduce((t,b)=>t+usedB(b),0),c0=curUsed(bl);let target=u0;
     if(d>0){let u=c0;if(u0<c0){let x=c0;const st=[];for(const [b,i] of R.down){if(x<=u0)break;x-=cost(b,i);st.push(x)}target=st.length>1?st[st.length-2]:c0}
@@ -401,10 +422,25 @@ document.querySelectorAll('.ed').forEach(root=>{
   // ---------- 点数に合わせたおすすめ配分 ----------
   const stigUsed0=()=>C.stigs.reduce((t,x)=>t+D.stigCost[C.stig_cur[x.n]||0],0);
   function recOpen(bl,v){ // その結晶数でのおすすめ（盤面は変えずに求める）
-    const R=route(bl),O={};bl.forEach(b=>O[b]=new Set(C.plans.cur[b]));let u=curUsed(bl);const add=[],rm=[];
-    if(v>=u){for(const [b,p,c] of R.up){if(u+c>v)break;p.forEach(x=>{O[b].add(x);add.push([b,x])});u+=c}}
-    else{for(const [b,i] of R.down){if(u<=v)break;O[b].delete(i);rm.push([b,i]);u-=cost(b,i)}}
-    return {O,add,rm,u}}
+    let u=curUsed(bl);
+    const guided=useStudy(bl)&&v>=u,plan=guided&&C.plans.now?C.plans.now:C.plans.cur;
+    const O={},add=[],rm=[];
+    bl.forEach(b=>O[b]=new Set(plan[b]));
+    if(v>=u){
+      const up=guided&&v-u<=C.study.extra?studySteps():route(bl).up;
+      for(const [b,path,c] of up){
+        if(u+c>v)break;
+        for(const i of path){O[b].add(i);add.push([b,i])}
+        u+=c
+      }
+    }else{
+      for(const [b,i] of route(bl).down){
+        if(u<=v)break;
+        O[b].delete(i);rm.push([b,i]);u-=cost(b,i)
+      }
+    }
+    return {O,add,rm,u,swap:guided?C.study.steps:0}
+  }
   function refRoute(points){
     const levels=Object.fromEntries(C.stigs.map(x=>[x.n,0]));
     const names=[...new Set(C.refSteps.map(([n])=>n))].slice(0,C.stigSlots);
@@ -522,7 +558,8 @@ document.querySelectorAll('.ed').forEach(root=>{
     const list=(R.rm.length?R.rm.map((x,k)=>li(x,k,-1)):R.add.map((x,k)=>li(x,k,1)));
     const same=bl.every(b=>S.open[b].size===R.O[b].size&&[...S.open[b]].every(i=>R.O[b].has(i)));
     return `<div class="adv"><h5>所持 ${v} 個でのおすすめ <span class="${gn>0.004?'up':gn<-0.004?'dn':''}">火力指数 ${gn>=0?'+':''}${gn.toFixed(2)}%</span> <span class="mut">（公式の現在から。${R.u}個使用・余り${v-R.u}個）</span></h5>
-      ${list.length?`<ol class="advl">${list.slice(0,10).join('')}</ol>${list.length>10?`<p class="note">ほか ${list.length-10} マス（「このおすすめにする」で盤面に表示されます）。</p>`:''}<p class="note">${R.rm.length?'所持数が今の使用数より少ないので、損が小さい順に外します。':'上から順に開けます（道のりのマスも含みます）。'}</p>`:'<p class="note">公式の現在のままがおすすめです（この数では開けられるマスがありません）。</p>'}
+      ${R.swap?`<p class="note">先に<a href="#${k}-board">現予算案の付け替え（${R.swap}手）</a>を行います。</p>`:''}
+      ${list.length?`<ol class="advl">${list.slice(0,10).join('')}</ol>${list.length>10?`<p class="note">ほか ${list.length-10} マス（「このおすすめにする」で盤面に表示されます）。</p>`:''}<p class="note">${R.rm.length?'所持数が今の使用数より少ないので、損が小さい順に外します。':'上から順に開けます（道のりのマスも含みます）。'}</p>`:R.swap?'':'<p class="note">現在の盤を維持します。次の候補には追加結晶が必要です。</p>'}
       <button data-a="bd-rec" ${same?'disabled':''}>${same?'✓ このおすすめを表示中':'このおすすめにする'}</button></div>`}
   function boardHTML(){
     const b=S.b,g=grpOf(b),u=used(g),bud=S.budget[g],left=bud-u,N=BD[b],cur=curOf(b),O=S.open[b];
@@ -549,9 +586,9 @@ document.querySelectorAll('.ed').forEach(root=>{
         <span><b class="${left<0?'dn':''}">使用 ${u}</b> ／ 残り <b class="${left<0?'dn':left>0?'up':''}">${left}</b></span><span class="bar ${left<0?'over':''}"><i style="width:${Math.min(100,bud?u/bud*100:0)}%"></i></span>
         <span>ゲーム内の余り <span class="numb"><input type="number" min="0" data-rest="${g}" value="${Math.max(0,bud-curUsed(gBoards(g)))}" aria-label="結晶の余り"></span> 個 <span class="mut">（今使っている ${curUsed(gBoards(g))} ＋ 余り ＝ 所持）</span></span>
         <button data-a="undo" ${S.undo[g]?.length?'':'disabled'}>↩ 1つ戻す</button><button data-a="bd-cur">公式の現在に戻す</button>${pl}</div>
-      <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="おすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="おすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
-      ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤でおすすめ順に1つ外す">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤でおすすめ順に1つ開ける">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
-      <p class="note">スライダーか −／＋ で結晶の数を増減すると（動かしている間も盤面に反映されます）、公式の現在を起点に、火力計算のおすすめ順でマスが開いたり外れたりします（外すのは損が小さい末端から、開けるのは1結晶あたりの伸びが大きい順）。所持数は使った数に合わせて変わります。マスを直接クリックして手で変えることもできます。</p></div>
+      <div class="slb"><div class="slr"><b>結晶の合計（${GROUPS.find(x=>x[0]===g)[1]}）</b><button data-a="sl" data-t="g" data-d="-1" aria-label="合計点を減らして再配分">−</button><input type="range" min="0" max="${maxUsed(gBoards(g))}" value="${u}" data-sl="g" aria-label="結晶の合計"><button data-a="sl" data-t="g" data-d="1" aria-label="合計点を増やして再配分">＋</button><span class="slv"><b data-slv="g">${u}</b> / ${maxUsed(gBoards(g))}</span></div>
+      ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤の点数を減らして再配分">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤の点数を増やして再配分">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
+      <p class="note">スライダーと −／＋ は使用点に合わせて再配分し、結果をこの端末に保存します。${useStudy(gBoards(g))?'合計が現在の使用点以上なら、現予算案の付け替えを含みます。単独の盤は公式の現在から再計算します。':'公式の現在から、指定した範囲のマスを再計算します。'} 1マスずつ変えるには盤を直接タップしてください。</p></div>
       ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルは公式の使用点を初期値にしています。余りがあれば入力してください。</p>':''}
       ${boardAdvice(g)}
       <div class="msg ${S.mcls}">${esc(S.msg)}</div>
@@ -634,7 +671,18 @@ document.querySelectorAll('.ed').forEach(root=>{
     else if(a==='mode'){S.mode=bt.dataset.m;save('calc')}
     else if(a==='calc-reset'){del(KEY('calc'));loadGroup('calc')}
     else if(a==='bb'){pushUndo();S.budget[g]=Math.max(0,S.budget[g]+d);save(g)}
-    else if(a==='sl'){pushUndo();const bl=bt.dataset.t==='g'?gBoards(g):[S.b];stepUsed(bl,d);S.budget[g]=bt.dataset.t==='g'?used(g):Math.max(S.budget[g],used(g));save(g);S.msg='おすすめ順に'+(d>0?'1つ開けました':'1つ外しました')+'（使用 '+used(g)+'）';S.mcls='ok'}
+    else if(a==='sl'){
+      pushUndo();
+      const group=bt.dataset.t==='g',bl=group?gBoards(g):[S.b];
+      const before=bl.map(b=>S.open[b]);
+      stepUsed(bl,d);
+      const added=bl.reduce((n,b,i)=>n+[...S.open[b]].filter(q=>!before[i].has(q)).length,0);
+      const removed=bl.reduce((n,b,i)=>n+[...before[i]].filter(q=>!S.open[b].has(q)).length,0);
+      S.budget[g]=group?used(g):Math.max(S.budget[g],used(g));
+      save(g);
+      S.msg=added+removed?'再配分しました（追加 '+added+'マス・解除 '+removed+'マス／使用 '+used(g)+'点）':'使用点と盤面に変更はありません';
+      S.mcls='ok'
+    }
     else if(a==='st-rec'){S.stig=stigRoute(S.stigBudget);save('stig')}
     else if(a==='bd-rec'){pushUndo();const R=recOpen(gBoards(g),S.budget[g]);gBoards(g).forEach(b=>S.open[b]=R.O[b]);save(g);S.msg='所持 '+S.budget[g]+' 個でのおすすめにしました';S.mcls='ok'}
     else if(a==='ssl'){S.stigBudget=Math.max(0,S.stigBudget+d);S.stig=stigRoute(S.stigBudget);save('stig')}
@@ -677,24 +725,23 @@ def main(path):
     out = out.replace('<section class="pn" id="rules">', RP.RESEARCH_HTML + '<section class="pn" id="rules">', 1)
     chk('id="research"' in out, '再リサーチの節を追加')
     chk('id="season2"' in out and out.count('class="season-note"') == len(STATE), 'シーズン2の根拠とキャラ別の変更点を表示')
-    for a, b in (('今回の付け替えで、にめーやだけが持っていた激怒の呪文+4（グロッキー・衝撃系状態の対象に追加ダメ）も取り込む。', ''),
-                 ('上の「356にした案」（快癒の呪文+1、波動撃+4で表示8→12、残りクリティカル）を足す方が', '上の「356にした案」（火力計算で伸びの大きい順に、追加攻撃力とクリティカルのマス）を足す方が')):
-        chk(a in out, '比較の文言を新しい盤面案に合わせる'); out = out.replace(a, b)
+    for key in ('nime', 'nimeya'):
+        st = STATE[key]
+        for label, total in [('現在', st['n0']), ('現予算案', st['n1']),
+                             ('将来案', st['n1'] + st['fut']['addcost'])]:
+            chk(f'<th>{st["C"]["name"]}<br>{label} {total}点</th>' in out,
+                f'{key} 比較表の{label}と使用点が一致')
     for k in STATE:
         for pu, _ in SITE.PURP2: chk(f'data-key="aion2guide:v1:{k}:chk:{pu}"' in out, f'{k} {pu} スキルカード')
         chk(f'id="{k}-mob"' not in out and f'#{k}-mob' not in out, f'{k} 雑魚狩りの単独プリセットは無し')
     chk(out.count('<article class="char view"') == len(STATE), f'キャラ詳細 {len(STATE)}件')
     chk(len(re.findall(r'<span class="ico( p| s)?">', out)) == 0, 'スキルアイコンはすべて画像')
-    CHECKS[:] = [c for c in CHECKS if 'にめーや356案の追加' not in c]
     chk(0 < STATE['nimeya']['fut']['addcost'] <= RP.EXTRA['nimeya'], f"にめーや将来案の追加 {STATE['nimeya']['fut']['addcost']}（{RP.EXTRA['nimeya']}以内）")
     a_ = '未取得のスティグマ（下表の※）は入手が必要です。'
     chk(a_ in out, '表層PvPの注記を差し替え'); out = out.replace(a_, '装着は取得済みのスティグマだけで組んでいます。')
     for k in STATE:
         acq = {x['name'] for x in STATE[k]['eq']['skill']['skillList'] if x['category'] == 'Dp' and x.get('acquired')}
         chk(set(STATE[k]['C']['equip']['pvp']) <= acq, f'{k} 表層PvPの装着はすべて取得済み')
-    _n = STATE['nimeya']['fut']['addcost']; _a = STATE['nime']['n0']; _b = STATE['nimeya']['n0']
-    out = out.replace('356にした案', f'{_b + _n}にした案（+{_n}結晶）').replace('にめーやは356にそろう時', 'にめーやは結晶が増えた時')
-    out = out.replace('にめ 現在356', f'にめ 現在{_a}').replace('にめ 現予算案356', f'にめ 現予算案{_a}').replace('にめーや 現在324', f'にめーや 現在{_b}').replace('同じ356点でも、', '')
     out = out.replace('取得済みマスの合計は申告（366／356／366／324、アスフェル36）と一致。', '取得済みマスの合計（通常盤）は ' + '／'.join(str(STATE[k]['n0']) for k in STATE) + '。')
     budgets = '・'.join(f'{STATE[k]["C"]["name"]} {RP.SEL[k]["budget"]}点' for k in STATE)
     FIX = [
