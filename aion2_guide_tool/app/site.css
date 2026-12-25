@@ -106,11 +106,11 @@ main { padding-bottom: 72px }
 .update-result>div:has(#updMsg:empty) { display: none }
 #updDismiss { color: var(--fg); width: 34px; height: 34px; flex: none; padding: 0; background: transparent; border: 0 }
 .update-result>div { display: inline-flex; align-items: center; gap: 10px; max-width: min(640px,92vw); max-height: 40dvh; overflow: auto; pointer-events: auto; background: #242940; font-size: .87rem; box-shadow: 0 4px 20px #03060e66; border: 1px solid #474f70; border-radius: 12px; padding: 10px 15px; overflow-wrap: anywhere }
-#updCfg { width: min(92%, 530px); padding: var(--pad); background: var(--card); color: var(--fg); border: 1px solid #3b435a; border-radius: 18px; box-shadow: 0 20px 80px #0005; font-size: .91rem }
-#updCfg::backdrop { background: #030610b3; backdrop-filter: blur(6px) }
+#updCfg,#copy-manual { width: min(92%, 530px); padding: var(--pad); background: var(--card); color: var(--fg); border: 1px solid #3b435a; border-radius: 18px; box-shadow: 0 20px 80px #0005; font-size: .91rem }
+#updCfg::backdrop,#copy-manual::backdrop { background: #030610b3; backdrop-filter: blur(6px) }
 .dialog-heading,.updr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .dialog-heading { justify-content: space-between }
-#updTok { width: 100%; padding: 10px 12px; font-size: 1rem; margin-top: 6px; border-color: #49526a }
+#updTok,#copy-manual input { width: 100%; padding: 10px 12px; font-size: 1rem; margin-top: 6px; border-color: #49526a }
 #updError { color: var(--rm) }
 .updr a { margin-right: auto }
 #updDel { color: var(--rm) }
@@ -157,9 +157,31 @@ main { padding-bottom: 72px }
 .bc { position: relative; border: 1px solid #303649; border-radius: 16px; background: var(--card); transition: border-color .2s, box-shadow .2s; min-width: 0 }
 .bc:hover,.bc:focus-within { border-color: color-mix(in srgb, var(--job) 65%, var(--line)); box-shadow: 0 10px 25px #0002 }
 .bc a:hover { text-decoration: none }
-.open-build,.card-action { display: block; color: inherit; border-radius: inherit; --inset: clamp(15px, 1.42vw, 21px) }
+.build-body,.card-action { color: inherit; border-radius: inherit; --inset: clamp(15px, 1.42vw, 21px) }
+/* 名前のリンクを画像とステータスまで広げ、コピーだけをその手前に置く。 */
+.build-body { display: flow-root; position: relative; isolation: isolate }
+.open-build { color: inherit }
+.open-build::after { content: ""; position: absolute; inset: 0; border-radius: 14px }
+.name-line { display: flex; align-items: center; gap: 7px }
+.copy-name { display: none }
+.js .copy-name {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; gap: 5px; min-width: 34px; height: 34px; margin-block: -3px; padding: 0 7px;
+  border: 1px solid #ffffff20; background: #ffffff08; color: #c8cfe4; font-size: .82rem; line-height: 1;
+}
+.copy-name .ui { width: 17px; height: 17px }
+.character-head .copy-name { background: #161b29ab; color: var(--fg) }
+.bc .copy-name span { display: none }
+.copy-name:is(:hover,:focus-visible) { color: white; border-color: var(--acc); background: #383455 }
+.copy-name:active { background: #514a80 }
+#copy-status:not(:empty) {
+  position: fixed; z-index: 100; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  width: max-content; max-width: calc(100% - 24px); padding: 10px 15px; border-radius: 11px; pointer-events: none;
+  color: var(--fg); background: #222b3e; border: 1px solid #53617b; box-shadow: 0 6px 24px #0005;
+  font-size: .88rem; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+}
 .art {
-  height: clamp(166px, 14vw, 200px); border-radius: 15px 15px 0 0; overflow: hidden; isolation: isolate; position: relative;
+  height: clamp(166px, 14vw, 200px); border-radius: 15px 15px 0 0; overflow: hidden; isolation: isolate; position: relative; z-index: -1;
   background: radial-gradient(ellipse at 50% 42%,#000 14%,#03040ba6 39%,#09091b22 70%),
               linear-gradient(180deg,color-mix(in srgb,var(--aura) 53%,var(--hd)),var(--aura));
 }
@@ -189,7 +211,7 @@ main { padding-bottom: 72px }
 .art [data-portrait=nimeya] { background-position: 50% 12% }
 .art [data-portrait=nime],.art [data-portrait=azema] { background-position: 50% 8% }
 .main-label { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 4px; background: #211d32e0; color: #ffe0a6; font-size: .72rem; font-weight: 650; letter-spacing: .04em; line-height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid #e4be7145 }
-.identity { position: relative; margin: -14px var(--inset) 0 }
+.identity { margin: -14px var(--inset) 0 }
 .identity h3 { font-size: 1.36rem; letter-spacing: .03em; color: white }
 .job,.power,.card-action,.pdn { display: flex; align-items: center }
 .job { gap: 6px; font-size: .86rem; font-weight: 500; color: var(--job); margin-top: 5px }
@@ -208,11 +230,11 @@ main { padding-bottom: 72px }
 .pdn:not(.z)::before { content:""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
 .pdn.z { color: var(--add) }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .bcs:not(.as-list) .open-build:hover .portrait { transform: scale(1.04) }
+  .bcs:not(.as-list) .build-body:has(.open-build:hover) .portrait { transform: scale(1.04) }
 }
 .bcs.as-list { grid-template-columns: minmax(0, 1fr); gap: 9px }
 .as-list .bc { display: flex; align-items: center; border-radius: 13px }
-.as-list .open-build { display: grid; grid-template-columns: 64px minmax(140px,1fr) minmax(114px,.6fr) 1.75fr; align-items: center; gap: 20px; flex: 1; padding: 12px 20px; min-width: 0 }
+.as-list .build-body { display: grid; grid-template-columns: 64px minmax(140px,1fr) minmax(114px,.6fr) 1.75fr; align-items: center; gap: 20px; flex: 1; padding: 12px 20px; min-width: 0 }
 .as-list .art { width: 64px; height: 64px; border-radius: 10px }
 .as-list .art::after,.as-list .art::before,.as-list .main-label { display: none }
 .as-list .portrait { background-size: 118%; background-position: 50% 26% }
@@ -452,7 +474,7 @@ ul.sgsp { display: grid; gap: 6px }
   .power { gap: 5px }
   .power strong { font-size: 1rem }
   .power .ui { display: none }
-  .as-list .open-build { grid-template-columns: 64px 1fr 1fr }
+  .as-list .build-body { grid-template-columns: 64px 1fr 1fr }
   .as-list .crystals { display: none }
   .tools,.ref-links { gap: 10px }
   .tool { padding: 16px; gap: 12px; font-size: 1rem }
@@ -482,7 +504,7 @@ ul.sgsp { display: grid; gap: 6px }
   .character-head { gap: 18px; padding: 22px }
   .character-head .portrait { width: 86px; height: 86px }
   .character-power strong { font-size: 1.5rem }
-  .as-list .open-build { grid-template-columns: 60px minmax(0,1fr) 100px; gap: 14px; padding: 10px 14px }
+  .as-list .build-body { grid-template-columns: 60px minmax(0,1fr) 100px; gap: 14px; padding: 10px 14px }
   .as-list .card-action { width: 126px; padding-inline: 12px }
 }
 @media (max-width:640px) {
@@ -527,7 +549,9 @@ ul.sgsp { display: grid; gap: 6px }
   .bc { border-radius: 13px }
   .art { border-radius: 12px 12px 0 0 }
   .main-label { top: 7px; left: 7px; padding: 0 5px; line-height: 19px; font-size: .66rem }
-  .open-build,.card-action { --inset: 12px }
+  .build-body,.card-action { --inset: 12px }
+  .name-line { gap: 4px }
+  .copy-name span { display: none }
   .identity h3 { font-size: 1.1rem }
   .job,.job span { font-size: .77rem }
   .job span { margin-left: 0 }
@@ -535,7 +559,7 @@ ul.sgsp { display: grid; gap: 6px }
   .power { margin-block: 8px 12px; font-size: .78rem }
   .card-action { min-height: 44px; font-size: .75rem }
   .pdn { font-size: .75rem; gap: 5px }
-  .as-list .open-build { padding: 10px; grid-template-columns: 65px 1fr; gap: 3px 11px }
+  .as-list .build-body { padding: 10px; grid-template-columns: 65px 1fr; gap: 3px 11px }
   .as-list .art { grid-row: span 2; height: 68px; width: 65px }
   .as-list .identity h3 { font-size: 1.03rem }
   .as-list .job { line-height: 1.4; margin-top: 2px }
@@ -636,12 +660,12 @@ ul.sgsp { display: grid; gap: 6px }
   .job-filter:has(:checked:not([value=""])) { background: #393558 }
   .job-filter:has(:checked:not([value=""])) .ui { color: #ddd7ff }
   .roster-controls { gap: 6px }
-  .as-list .open-build { grid-template-columns: 54px minmax(0,1fr); gap: 3px 8px; padding: 9px }
+  .as-list .build-body { grid-template-columns: 54px minmax(0,1fr); gap: 3px 8px; padding: 9px }
   .as-list .art { width: 54px; height: 62px }
   .as-list .card-action { width: 93px; padding-inline: 6px }
   .bc .job { gap: 2px; font-size: .73rem }
   .bc .job span { font-size: .72rem }
-  .card-action,.open-build { --inset: 9px }
+  .card-action,.build-body { --inset: 9px }
   .character-head .portrait { width: 54px; height: 54px }
   .character-head { padding: 13px; gap: 10px }
   .character-power strong { font-size: 1rem }

@@ -160,6 +160,41 @@
   filter.addEventListener('change', filterCards);
   window.addEventListener('pageshow', filterCards);
 
+  const copyStatus = byId('copy-status');
+  let copyTimer;
+  let copyRequest = 0;
+  async function copyName(text) {
+    const request = ++copyRequest;
+    clearTimeout(copyTimer);
+    copyStatus.textContent = '';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // 連続で選んだときに、前の失敗で新しいコピーを上書きしない。
+      if (request !== copyRequest) return;
+      // ローカルファイルなどで Clipboard API が使えない場合は選択範囲をコピーする。
+      const dialog = byId('copy-manual');
+      if (!dialog.showModal) {
+        window.prompt('下の文字列を選択してコピーしてください。', text);
+        return;
+      }
+      const field = dialog.querySelector('input');
+      field.value = text;
+      dialog.showModal();
+      field.select();
+      try {
+        if (!document.execCommand('copy')) return;
+      } catch { return; } // 手動コピー用に選択したまま残す。
+      dialog.close();
+    }
+    if (request !== copyRequest) return;
+    copyStatus.textContent = text + ' をコピーしました';
+    copyTimer = setTimeout(() => { copyStatus.textContent = ''; }, 2400);
+  }
+  for (const button of document.querySelectorAll('[data-copy-name]')) {
+    button.addEventListener('click', () => copyName(button.dataset.copyName));
+  }
+
   // チェックはキャラクター・プリセット別に従来のキーで読み書きする。
   for (const box of document.querySelectorAll('.skills[data-key]')) {
     const key = box.dataset.key.slice('aion2guide:v1:'.length);

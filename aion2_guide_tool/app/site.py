@@ -301,6 +301,14 @@ def portrait(k):
     return f'<span class="portrait" data-portrait="{k}" aria-hidden="true"></span>'
 
 
+def copy_name_button(name, profile):
+    server = profile.get("serverName") or "ユスティエル"
+    short = "ユステ" if server == "ユスティエル" else server
+    text = E(f"{name}[{short}]")
+    return (f'<button type="button" class="copy-name" data-copy-name="{text}" '
+            f'aria-label="{text} をコピー" title="{text} をコピー">{icon("copy")}<span>コピー</span></button>')
+
+
 def level_label(profile):
     level = str(profile.get("characterLevel", ""))
     return f'<span>Lv.{level}</span>' if re.fullmatch(r"[1-9][0-9]*", level) else ""
@@ -363,7 +371,8 @@ def char_page(k):
 <nav class="crumb" aria-label="現在位置"><a href="#top">ホーム</a><i>›</i><span>{E(C["clsj"])}</span><i>›</i><b>{E(C["name"])}</b></nav>
 <header class="character-head">{portrait(k)}
 <div><div class="job">{emb(C["cls"], 20)}{E(C["clsj"])}{level_label(p)}</div>
-<h1>{E(C["name"])}</h1><p>{E(C["role"])}　<a href="{E(C["url"])}" target="_blank" rel="noopener">公式プロフィール {icon("external")}</a></p></div>
+<div class="name-line"><h1>{E(C["name"])}</h1>{copy_name_button(C["name"], p)}</div>
+<p>{E(C["role"])}　<a href="{E(C["url"])}" target="_blank" rel="noopener">公式プロフィール {icon("external")}</a></p></div>
 <div class="character-power"><small>戦闘力</small><strong>{p["combatPower"]:,}</strong></div></header>
 {character_nav(k, C["name"])}
 {combo}
@@ -394,13 +403,13 @@ def card(k):
     p = st['info']['profile']
     main = f'<span class="main-label">{icon("crown")}メイン</span>' if k == "nimeiya" else ''
     return f'''<article class="bc" data-cls="{C["cls"]}">
-<a class="open-build" href="#{k}">
+<div class="build-body">
 <div class="art">{portrait(k)}{main}</div>
-<div class="identity"><h3>{E(C["name"])}</h3>
+<div class="identity"><div class="name-line"><h3><a class="open-build" href="#{k}">{E(C["name"])}</a></h3>{copy_name_button(C["name"], p)}</div>
 <div class="job">{emb(C["cls"], 20)}{E(C["clsj"])}{level_label(p)}</div></div>
 <div class="power">{icon("power")}<span>戦闘力</span><strong>{p["combatPower"]:,}</strong></div>
 <div class="crystals"><span>スキル {C["declared"]["skill"]}</span><span>スティグマ {C["declared"]["stig"]}</span><span>通常 {st["n0"]}</span></div>
-</a>
+</div>
 <div class="card-foot"><a class="board-jump" href="#{k}-board" aria-label="{E(C['name'])}の盤面を確認">{boardstudy.short_label(st)}</a>
 <a class="card-action" href="#changes-{k}" aria-label="{E(C["name"])}の反映状況を確認">{pending_badge(len(pending_items(k)))}{icon("next")}</a></div>
 </article>'''
@@ -483,6 +492,14 @@ def page():
 <style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}{boardstudy.CSS}</style>
 {growplan.CSS}{boardview.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
 {topbar()}<main>{body}</main>
+<div id="copy-status" role="status"></div>
+<dialog id="copy-manual" aria-labelledby="copy-label">
+<form method="dialog">
+<div class="dialog-heading"><h2 id="copy-label">キャラ名をコピー</h2>
+<button class="btn settings" aria-label="閉じる">{icon("cross")}</button></div>
+<p class="note">自動でコピーできませんでした。下の文字列を選択してコピーしてください。</p>
+<input readonly autofocus aria-label="サーバー名付きのキャラ名">
+</form></dialog>
 <script type="application/json" id="aion-data">{data}</script><script>{ED.JS}</script><script>{synergy.JS}</script><script>{tuning.JS}</script><script>{pet_guide.JS}</script>
 {updater.JS}{growplan.JS}{boardview.JS}<script>{SITE_JS}</script></body></html>'''
 

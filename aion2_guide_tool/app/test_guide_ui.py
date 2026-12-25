@@ -173,6 +173,31 @@ class GuideUiTest(unittest.TestCase):
                 job = state["C"]["cls"]
                 self.assertEqual(home.count(f'<option value="{job}">'), 1)
 
+    def test_copy_buttons_use_the_exact_character_and_short_server_names(self):
+        expected = {
+            "nyr": "Nyrneia[ユステ]",
+            "nime": "にめ[ユステ]",
+            "azema": "あーぜま[ユステ]",
+            "nimeya": "にめーや[ユステ]",
+            "nimeiya": "にめいや[ユステ]",
+            "nimeia": "にめいあ[ユステ]",
+            "azeyma": "Azeyma[ユステ]",
+        }
+        self.assertEqual(set(expected), set(STATE))
+        for key, copy_name in expected.items():
+            with self.subTest(character=key):
+                button = f'type="button" class="copy-name" data-copy-name="{copy_name}"'
+                self.assertEqual(SITE.card(key).count(button), 1)
+                self.assertEqual(SITE.char_page(key).count(button), 1)
+
+    def test_card_copy_button_is_outside_the_character_link(self):
+        for key in STATE:
+            with self.subTest(character=key):
+                before_footer = SITE.card(key).split('<div class="card-foot">', 1)[0]
+                self.assertEqual(before_footer.count('<a '), 1)
+                self.assertIn('class="copy-name"', before_footer)
+                self.assertLess(before_footer.index('</a>'), before_footer.index('class="copy-name"'))
+
     def test_missing_or_invalid_profile_level_is_optional(self):
         profile = STATE["nime"]["info"]["profile"]
         with patch.dict(profile):
@@ -193,6 +218,9 @@ class GuideUiTest(unittest.TestCase):
             for fragment in [SITE.card("nime"), SITE.topbar(), SITE.pending_home()]:
                 self.assertIn("&quot;&gt;&lt;i&gt;", fragment)
                 self.assertNotIn('"><i>', fragment)
+            for fragment in [SITE.card("nime"), SITE.char_page("nime")]:
+                self.assertIn('data-copy-name="&quot;&gt;&lt;i&gt;[ユステ]"', fragment)
+                self.assertNotIn('data-copy-name=""><i>[ユステ]"', fragment)
 
     def test_character_navigation_and_saved_checks(self):
         for key in STATE:
