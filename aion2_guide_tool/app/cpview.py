@@ -67,11 +67,14 @@ Nyrneiaはスティグマとアリエル盤の既知分が推定+1,413に対し�
 
 def home(states, keys, plan_for):
     rows = []
+    special = ""
     for k in keys:
         st = states[k]
         cp = st["info"]["profile"]["combatPower"]
         plan = plan_for(k)
         a = plan["main"]
+        if plan.get("special_only"):
+            special = f'<a class="cp-link" href="#{e(k)}-cp-special">{e(st["C"]["name"])}の特別盤だけを振り直す ›</a>'
         policy = "メイン・火力を下げない" if plan.get("guarded") else "サブ・戦闘力優先"
         rows.append(f"""<a class="cp-row" href="#{e(k)}-cp">
 <strong>{e(st["C"]["name"])}<small class="cp-policy">{policy}</small>
@@ -87,6 +90,7 @@ def home(states, keys, plan_for):
 <div class="cp-list"><div class="cp-row cp-head" aria-hidden="true"><span>キャラクター</span><span>公式CP</span>
 <span>スキル</span><span>スティグマ</span><span>盤面</span><span>増減</span><span>変更後の推定CP</span></div>
 {"".join(rows)}</div>
+{special}
 <p class="note">タイトルや装備の交換、追加の結晶は含めていません。サブは戦闘力を優先するため、火力・回復量・耐久力が下がる場合があります。</p>
 <p class="note">{_link("https://jinwktk.github.io/A2CharaGuide/cp-20261225.html", "2026年12月25日の振り直し早見表（当時の記録）")}　14時41分時点の旧配分です。現在はこのページの方針を優先してください。</p>
 {_method()}</section>"""
@@ -433,6 +437,68 @@ def _boards(k, st, plan, svg_board):
     return "".join(body)
 
 
+def _special_only(k, st, routes, svg_board):
+    """通常盤とスキルを触らない案。単独の差と、上から順に反映した累計を分ける。"""
+    if not routes:
+        return ""
+    current = st["info"]["profile"]["combatPower"]
+    rows, maps, cautions = [], [], []
+    applied = []
+    total = 0
+    for board, route in routes.items():
+        name = e(bd.BN[board])
+        moves = route["swaps"]
+        if not moves:
+            action = "未解放" if route["locked"] else "維持"
+            rows.append(
+                f'<tr><th scope="row">{name}<small>{route["spent"]}点</small></th>'
+                f'<td colspan="3">{action}</td></tr>'
+            )
+            continue
+        if board == 6:
+            cautions.append(
+                f"PvP回避を残すなら、<b>{current + total:,} CP</b>で止めます。"
+                "アスフェルは任意です。MPが50増え、PvP回避が3下がります。"
+            )
+        total = route["total_gain"]
+        rows.append(
+            f'<tr><th scope="row"><a href="#{e(k)}-cp-special-{board}">{name}</a>'
+            f"<small>{route['spent']}点・{len(moves)}手</small></th>"
+            f"<td><b>{current + total:,}</b><small>この盤 {_signed(route['gain'])}</small></td>"
+            f"<td>{_rate(route['total_boss'])}</td><td>{_rate(route['total_mob'])}</td></tr>"
+        )
+        if not cpplan.meets_floor(route["boss"], route["mob"]):
+            cautions.append(
+                f"{'、'.join(applied)}を終えてから{name}へ進んでください。"
+                f"この盤だけだと対ボス {_rate(route['boss'])}、雑魚 {_rate(route['mob'])} です。"
+            )
+        applied.append(name)
+        stats = _stat_changes(st, moves)
+        gained = "、".join(
+            f"{e(label)} +{amount:f}{unit}" for (label, unit), amount in sorted(stats.items()) if amount > 0
+        )
+        lost = _lost_stats(stats)
+        maps.append(
+            f'<div class="cp-isolated"><h4>{len(applied)}．{name}{"（任意）" if board == 6 else ""}</h4>'
+            f"<p><b>増える能力</b>　{gained or 'なし'}</p>"
+            f'<p class="cp-caution"><b>減る能力</b>　{lost or "なし"}</p>'
+            + boardview.cp_exchange(k, st, svg_board, bd.BN[board], route, special_only=True)
+            + f'<p><a href="#{e(k)}-cp-special">特別盤の比較に戻る ↑</a></p></div>'
+        )
+    body = f"<p>基準は現在の <b>{current:,} CP</b> です。スキル・スティグマ・通常4盤は変えません。上の全体案とは併用しません。</p>"
+    if maps:
+        body += "<p>盤名を押すと手順を開けます。推定CPと火力指数は、上から順に各盤を最後まで反映したときの累計です。</p>"
+    body += _table(("変更順", "推定CP", "対ボス", "雑魚"), rows, "cp-special")
+    body += "".join(f'<p class="cp-special-note">{text}</p>' for text in cautions)
+    if maps:
+        body += (
+            '<p class="note">専用結晶は盤ごとに使います。途中で止めると火力が下がることがあります。'
+            "解除費用はゲーム内で確認してください。"
+            "PvP専用効果は0 CPと仮定し、PvE回避・再生貫通など係数不明の効果は加点していません。</p>"
+        )
+    return _fold("特別盤だけの振り直し", f"{_signed(total)} CP", body + "".join(maps), f"{k}-cp-special")
+
+
 def _titles(titles):
     parts = [
         "<p>比較は装着効果だけです。所持効果は外しても残るので引きません。"
@@ -601,6 +667,9 @@ def _measure(st, plan):
         ("振り直し全体", a.gain),
         ("特化を保つ別案全体", plan["kept"].gain),
     ]
+    for board, route in (plan.get("special_only") or {}).items():
+        if route["swaps"]:
+            options.append((f"特別盤のみ・{bd.BN[board]}までの累計", route["total_gain"]))
     for row in plan["titles"].values():
         for _, name, _, _, _, delta in row["options"]:
             options.append((f"タイトルを「{name}」に変更", None if row["unknown"] else delta))
@@ -671,6 +740,7 @@ def character(k, st, plan, svg_board, picks):
         ("board", "ディーヴァニオン", a.board_gain, _boards(k, st, plan, svg_board)),
     ]:
         parts.append(_fold(label, f"{_signed(gain)} CP", body, f"{k}-cp-{slug}"))
+    parts.append(_special_only(k, st, plan.get("special_only"), svg_board))
     alt = (
         ("<p><b>メインの火力条件で選んだ案ではありません。</b>　" if guarded else "<p>")
         + "こちらは上の案と併用せず、公式の現在値から選びます。盤は動かさず、パッシブLvと"

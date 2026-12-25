@@ -12,6 +12,7 @@ import cpalloc
 import cpboard
 import cpgear
 import cpsearch
+import specialboard
 import synergy
 from cpmodel import skill_cp, stat_cp, stigma_cp
 from gdata import SKILL_COST, STIG_COST
@@ -407,6 +408,180 @@ def _stop_power(state, model, main, plans, order):
             prior += route["gain"]
 
 
+def _special_stage(state, model, raw, stigmas, replacements):
+    """公式のスキル・スティグマ・通常盤を固定した特別盤の累計値。"""
+    boards = dict(state["S0"])
+    boards.update(replacements)
+    return allocation(state, model, raw, stigmas, boards)
+
+
+def _stay_special_only(state, model, raw, stigmas, board, prior, *, locked=False):
+    """付け替えを安全に案内できない特別盤を、累計値を保って維持する。"""
+    current = set(state["S0"][board])
+    single = _special_stage(state, model, raw, stigmas, {})
+    cumulative = _special_stage(state, model, raw, stigmas, prior)
+    return dict(
+        now={board: current},
+        future={board: set(current)},
+        swaps=[],
+        stops=[],
+        growth=[],
+        gain=0.0,
+        future_gain=0.0,
+        spent=cpboard._spent(state, {board: current}, (board,)),
+        remaining=0,
+        locked=locked,
+        boss=single.boss,
+        mob=single.mob,
+        total_gain=cumulative.gain,
+        total_boss=cumulative.boss,
+        total_mob=cumulative.mob,
+    )
+
+
+def _asfel_special_only(state, model, raw, stigmas, prior):
+    """PvP主要効果を変えず、MPとPvP回避の交換だけを厳密に照合する。"""
+    board = 6
+    moves = [
+        (board, (1, 12), -3),
+        (board, (2, 13), 1),
+        (board, (3, 15), -2),
+        (board, (9, 7), 1),
+        (board, (9, 8), 1),
+        (board, (7, 6), -1),
+        (board, (1, 12), 3),
+    ]
+    nodes = state["B"].get(board)
+    if not nodes or board not in set(state["C"].get("open_boards", state["B"])):
+        return _stay_special_only(state, model, raw, stigmas, board, prior, locked=True)
+    current = set(state["S0"][board])
+    expected_effects = {
+        (1, 12): ("Legend", "状態異常抵抗 +1%"),
+        (2, 13): ("Common", "PvP防御力 +30"),
+        (3, 15): ("Rare", "PvP攻撃力 +3;PvP防御力 +30"),
+        (9, 7): ("Common", "PvP攻撃力 +3"),
+        (9, 8): ("Common", "MP +50"),
+        (7, 6): ("Common", "PvP回避 +3"),
+    }
+    board_id = nodes.get((8, 8), {}).get("boardId")
+    if any(
+        position not in nodes
+        or nodes[position].get("type") != "Stat"
+        or nodes[position].get("grade") != grade
+        or nodes[position].get("boardId") != board_id
+        or nodes[position].get("open") != int(position in current)
+        or len(nodes[position].get("effectList") or ()) != len(effect.split(";"))
+        or bd.eff(nodes[position]) != effect
+        for position, (grade, effect) in expected_effects.items()
+    ):
+        return _stay_special_only(state, model, raw, stigmas, board, prior)
+    before = {(1, 12), (3, 15), (7, 6)}
+    state_at_nodes = current & expected_effects.keys()
+    if state_at_nodes != before:
+        return _stay_special_only(state, model, raw, stigmas, board, prior)
+    target = set(current)
+    balance = 0
+    stops = []
+    for index, (_, position, amount) in enumerate(moves, 1):
+        node = nodes.get(position)
+        if node is None or node["type"] == "Start" or bd.COST[node["grade"]] != abs(amount):
+            return _stay_special_only(state, model, raw, stigmas, board, prior)
+        if (position in target) != (amount < 0):
+            return _stay_special_only(state, model, raw, stigmas, board, prior)
+        if amount < 0:
+            target.remove(position)
+        else:
+            target.add(position)
+        balance -= amount
+        if balance < 0 or not bd.connected(nodes, target):
+            return _stay_special_only(state, model, raw, stigmas, board, prior)
+        if balance == 0:
+            stops.append((index, stat_diff(state, {board: target})))
+    expected = {("MP", 50.0, False), ("PvP回避", -3.0, False)}
+    if balance or set(specialboard.changes(nodes, current, target)) != expected:
+        return _stay_special_only(state, model, raw, stigmas, board, prior)
+
+    single = _special_stage(state, model, raw, stigmas, {board: target})
+    cumulative = _special_stage(state, model, raw, stigmas, {**prior, board: target})
+    if single.board_gain <= 0 or not meets_floor(cumulative.boss, cumulative.mob):
+        return _stay_special_only(state, model, raw, stigmas, board, prior)
+    return dict(
+        now={board: target},
+        future={board: set(target)},
+        swaps=moves,
+        stops=stops,
+        growth=[],
+        gain=single.board_gain,
+        future_gain=0.0,
+        spent=cpboard._spent(state, {board: target}, (board,)),
+        remaining=0,
+        locked=False,
+        boss=single.boss,
+        mob=single.mob,
+        total_gain=cumulative.gain,
+        total_boss=cumulative.boss,
+        total_mob=cumulative.mob,
+    )
+
+
+def _special_only(state, model, plans):
+    """今のスキルと通常盤のまま、7→5盤の各完了時に火力を保つCP最大案。"""
+    raw = {skill["name"]: skill["base0"] for skill in state["skills"]}
+    stigmas = {name: level for name, level in state["stig_cur"].items() if level}
+    options = cpsearch.special_layouts(state, GROUPS, plans, raw)
+    ariel = []
+    for section5 in options.get(5, ()):
+        cells = section5[5]
+        route = cpboard.route(state, raw, {5: cells}, extra=0)
+        if route is not None:
+            ariel.append((route, _special_stage(state, model, raw, stigmas, {5: cells})))
+    candidates = []
+    for section7 in options.get(7, ()):  # 火力を先に補う。
+        marchutan = section7[7]
+        route7 = cpboard.route(state, raw, {7: marchutan}, extra=0)
+        if route7 is None:
+            continue
+        stage7 = _special_stage(state, model, raw, stigmas, {7: marchutan})
+        if not meets_floor(stage7.boss, stage7.mob):
+            continue
+        for route5, single5 in ariel:
+            final = _special_stage(state, model, raw, stigmas, {7: marchutan, 5: route5["now"][5]})
+            if not meets_floor(final.boss, final.mob):
+                continue
+            score = (
+                final.board_gain,
+                min(final.boss, final.mob),
+                final.boss + final.mob,
+                -len(route7["swaps"]) - len(route5["swaps"]),
+            )
+            candidates.append((score, route7, stage7, route5, single5, final))
+    if not candidates:
+        return None
+    _, route7, stage7, route5, single5, final = max(candidates, key=lambda item: item[0])
+    result = {}
+    for board, route, single, cumulative in (
+        (7, route7, stage7, stage7),
+        (5, route5, single5, final),
+    ):
+        result[board] = {
+            **route,
+            "boss": single.boss,
+            "mob": single.mob,
+            "total_gain": cumulative.gain,
+            "total_boss": cumulative.boss,
+            "total_mob": cumulative.mob,
+        }
+    route6 = _asfel_special_only(
+        state,
+        model,
+        raw,
+        stigmas,
+        {7: route7["now"][7], 5: route5["now"][5]},
+    )
+    result[6] = route6
+    return result
+
+
 def build(state, model):
     raw, normal = skill_and_board(state)
     current = state["S0"]
@@ -426,10 +601,13 @@ def build(state, model):
     excluded = None
     order, stages = [], []
     if guarded:
+        special_only = _special_only(state, model, plans)
         main, plans, excluded = _guarded(state, model, plans, main, kept)
         raw, selected = main.raw, main.stigmas
         boards = {b: cells for plan in plans.values() for b, cells in plan["now"].items()}
         order, stages = _stages(state, model, main, plans)
+    else:
+        special_only = None
     _stop_power(state, model, main, plans, order)
     if not isclose(sum(plan["gain"] for plan in plans.values()), main.board_gain, abs_tol=1e-5):
         raise ValueError("盤のステータスと表示Lvの合計が合いません")
@@ -444,6 +622,7 @@ def build(state, model):
         guarded=guarded,
         order=order,
         stages=stages,
+        special_only=special_only,
         unconstrained=excluded,
         main=main,
         kept=kept,

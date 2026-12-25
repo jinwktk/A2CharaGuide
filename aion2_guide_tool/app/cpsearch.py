@@ -36,8 +36,8 @@ def _key(boards):
     return tuple((b, frozenset(boards[b])) for b in sorted(boards))
 
 
-def layouts(state, groups, plans, raw, kept):
-    """過去のCPや火力を採用しない。今の盤から動かせる候補だけを残して、素Lvも振り直す。"""
+def layout_options(state, groups, plans, raw):
+    """公式の現盤から、現在の素Lvで実際に付け替えられる盤面だけを返す。"""
     study = json.loads(Path(__file__).with_name("cpstudy.json").read_text(encoding="utf-8"))
     options = {}
     for name, group in groups.items():
@@ -58,6 +58,19 @@ def layouts(state, groups, plans, raw, kept):
                     continue
                 found[_key(target)] = target
         options[name] = tuple(found.values())
+    return options
+
+
+def special_layouts(state, groups, plans, raw):
+    """アリエルとマルクタンの、各専用結晶内で到達可能な候補。"""
+    selected = {name: group for name, group in groups.items() if group in ((5,), (7,))}
+    options = layout_options(state, selected, {name: plans[name] for name in selected}, raw)
+    return {group[0]: options[name] for name, group in selected.items()}
+
+
+def layouts(state, groups, plans, raw, kept):
+    """過去のCPや火力を採用しない。今の盤から動かせる候補だけを残して、素Lvも振り直す。"""
+    options = layout_options(state, groups, plans, raw)
 
     # スキルマスの配置が同じなら、現在の装備での最適配分も同じ。
     base = {s["name"]: s["base0"] for s in state["skills"]}

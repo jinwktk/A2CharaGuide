@@ -80,6 +80,17 @@
 .cp-table.cp-sequence :is(td,th):first-child { width: 8%; text-align: center }
 .cp-table.cp-sequence :is(td,th):nth-child(2) { width: 32%; text-align: left }
 .cp-table.cp-sequence :is(td,th):nth-child(n+3) { width: 20%; text-align: center }
+.cp-table.cp-special :is(td,th):first-child { width: 31% }
+.cp-table.cp-special :is(td,th):nth-child(2) { width: 25% }
+.cp-special a { text-decoration: underline; text-underline-offset: 3px }
+.cp-special td { font-variant-numeric: tabular-nums }
+.cp-special td span { white-space: nowrap }
+.cp-guide .cp-isolated { scroll-margin-top: var(--jump); margin-block: 26px 14px }
+.cp-guide .cp-isolated>.bv-exchange { margin: 8px 0 0 }
+.cp-guide .cp-isolated p { margin: 5px 0 8px }
+.cp-isolated .bv-stats>span { white-space: nowrap }
+.cp-isolated .bv-stats { column-gap: 14px; font-size: .85rem }
+.cp-special-note { padding: 9px 12px; border-left: 3px solid var(--acc); background: var(--op) }
 .cp-table small { display: block; font-weight: 400; font-size: .8em; color: var(--mut) }
 .cp-table.cp-route :is(td,th):first-child { width: 8% }
 .cp-table.cp-route :is(td,th):nth-child(2) { width: 24%; text-align: left }
@@ -114,6 +125,7 @@
   .cp-overview { margin-block: 28px }
 }
 @media (max-width: 600px) {
+  .cp-isolated .bv-map figcaption { display: grid; gap: 2px }
   .cp-guide .cp-impact { gap: 1px 10px; font-size: .85rem }
   .cp-impact span:first-child { margin-left: auto }
   .cp-focus b { display: block; margin-bottom: 3px }

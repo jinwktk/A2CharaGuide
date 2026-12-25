@@ -9,6 +9,48 @@ from planner import SITE, STATE
 
 
 class CombatPowerViewTest(unittest.TestCase):
+    def test_main_special_board_option_has_separate_maps_and_cumulative_totals(self):
+        k = "nimeiya"
+        st = STATE[k]
+        cp = st["info"]["profile"]["combatPower"]
+        plan = SITE.power_plan(k)
+        pages = SITE.char_page(k)
+        self.assertIn('href="#nimeiya-cp-special"', SITE.home())
+        self.assertNotIn("nime-cp-special", SITE.char_page("nime"))
+        self.assertEqual(pages.count('id="nimeiya-cp-special"'), 1)
+        self.assertIn("スキル・スティグマ・通常4盤は変えません", pages)
+        self.assertIn("上の全体案とは併用しません", pages)
+        measurement = cpview._measure(st, plan)
+        for b, route in plan["special_only"].items():
+            with self.subTest(board=b):
+                anchor = f"nimeiya-cp-special-{b}"
+                self.assertEqual(pages.count(f'id="{anchor}"'), int(bool(route["swaps"])))
+                if not route["swaps"]:
+                    continue
+                self.assertIn(f'href="#{anchor}"', pages)
+                section = pages.split(f'id="{anchor}"', 1)[1].split("</section>", 1)[0]
+                self.assertEqual(section.count("data-bv-step="), len(route["swaps"]))
+                self.assertIn(f'id="{anchor}-map-{b}"', section)
+                self.assertIn(f"{cp + route['total_gain']:,}", pages)
+                self.assertIn(cpview._rate(route["total_boss"]), pages)
+                self.assertIn(cpview._rate(route["total_mob"]), pages)
+                self.assertIn(f'<option value="{route["total_gain"]}">特別盤のみ', measurement)
+                if route["boss"] < 0 or route["mob"] < 0:
+                    self.assertIn("この盤だけだと", pages)
+                if b == 6:
+                    self.assertIn("PvP回避を残すなら", pages)
+                    self.assertIn("PvP回避 -3", pages)
+
+    def test_main_special_board_option_omits_maps_for_unchanged_or_locked_boards(self):
+        stays = {b: {"locked": b == 7, "swaps": [], "spent": 0, "total_gain": 0} for b in (7, 5, 6)}
+        html = cpview._special_only("nimeiya", STATE["nimeiya"], stays, None)
+        self.assertIn("未解放", html)
+        self.assertIn("維持", html)
+        self.assertNotIn("data-bv-step", html)
+        self.assertNotIn("PvP回避を残すなら", html)
+        self.assertNotIn("href=", html)
+        self.assertEqual(cpview._special_only("nime", STATE["nime"], None, None), "")
+
     def test_all_routes_use_the_same_plan_and_current_cp(self):
         home = SITE.home()
         self.assertEqual(home.count('id="cp-overview"'), 1)

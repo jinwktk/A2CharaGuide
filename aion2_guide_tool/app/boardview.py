@@ -280,7 +280,7 @@ def _render(k, st, svg_board, *, root_id, steps, boards, base, heading, intro,
     )
 
 
-def cp_exchange(k, st, svg_board, group, plan):
+def cp_exchange(k, st, svg_board, group, plan, *, special_only=False):
     """CP計算の費用をこのビューの残高増減へ変換し、実際の順番で地図に番号を振る。"""
     moves = plan['swaps']
     if not moves:
@@ -299,11 +299,16 @@ def cp_exchange(k, st, svg_board, group, plan):
     def draw(*args):
         return svg_board(*args, step_order=moves)
 
+    variant = 'special' if special_only else 'swap'
+    stats = f'<span>使用 {plan["spent"]}点</span><span>推定 {round(plan["gain"]):+,} CP</span>'
+    if special_only:
+        transferred = sum(cost for _, _, cost in moves if cost > 0)
+        stats += f'<span>振り替える結晶 {transferred}点</span>'
     return _render(
-        k, st, draw, root_id=f'{_safe_id(k)}-cp-swap-{boards[0]}',
+        k, st, draw, root_id=f'{_safe_id(k)}-cp-{variant}-{boards[0]}',
         steps=_steps(st, raw_steps), boards=boards, base=st['S0'],
         heading=f'{group}の付け替え', intro='公式の現在盤から、外す手と開ける手を番号順に進めます。',
-        stats=f'<span>使用 {plan["spent"]}点</span><span>推定 {round(plan["gain"]):+,} CP</span>',
+        stats=stats,
         note='残り0から始めます。＋は外して戻る結晶、−は開ける費用です。',
         tabs=len(boards) > 1, map_title='戦闘力優先の交換順')
 

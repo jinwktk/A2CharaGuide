@@ -119,6 +119,12 @@
     }
     if (view.id === 'pets') destination = view;
     if (destination.tagName === 'DETAILS') destination.open = true;
+    // 特別盤の個別リンクからも、手順の入った折りたたみを開いてから移動する。
+    const guide = destination.closest('details.cp-fold');
+    if (guide) {
+      guide.open = true;
+      destination = destination.closest('.cp-isolated') || destination;
+    }
     jump = view.querySelector('.jump');
     sections = jump ? [...jump.querySelectorAll('a:not(.return)')].map(link => {
       const panel = byId(link.hash.slice(1));
