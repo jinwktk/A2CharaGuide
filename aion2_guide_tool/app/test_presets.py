@@ -76,7 +76,18 @@ class PresetTests(unittest.TestCase):
         row = character("nimeiya")
         optional = {"氷結", "氷結爆発"}
         model = presets._current_model(row)
-        self.assertEqual(row["stig_now"], presets.SEL["nimeiya"]["stg"])
+        # 装着中のLvとPvE案は独立。手動の氷鎖を追加しても従来の推奨配分を保つ。
+        official = json.loads((ROOT / "nimeiya_equip.json").read_text(encoding="utf-8"))
+        equipped = {
+            skill["name"]: skill["skillLevel"]
+            for skill in official["skill"]["skillList"]
+            if skill["category"] == "Dp" and skill["skillLevel"] > 0
+        }
+        self.assertEqual(equipped, row["stig_now"])
+        self.assertEqual(
+            {"元素強化": 20, "冷気暴風": 20, "氷河強打": 20, "火の障壁": 20, "遅延爆発": 20, "鋼鉄のバリア": 10},
+            presets.SEL["nimeiya"]["stg"],
+        )
         boss, mob, pvp = presets.P["SORCERER"]["氷鎖"]
         self.assertEqual([2, 4], skill_picks(boss, 14))
         self.assertEqual([2, 4], skill_picks(mob, 14))

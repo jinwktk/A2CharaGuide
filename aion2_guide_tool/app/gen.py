@@ -10,7 +10,7 @@ from bd import *
 from gdata import *
 from builds import *
 from builds import CHARS
-from gdata import STIG
+from gdata import SPEC, STIG
 import plans as PL
 # 単独で読み込んだ場合も、古い固定座標でなく公式データに基づく再計算を使う。
 import research_patch as _research_patch  # noqa: F401
@@ -392,22 +392,32 @@ def compare_section():
 def gust_section():
     rows = []
     for k in ('nime', 'nimeya'):
-        st = STATE[k]; s = next(x for x in st['skills'] if x['name'] == '疾風乱舞')
-        B = st['B']; S = st['S1']
-        tot = 0
+        st = STATE[k]
+        s = next(x for x in st['skills'] if x['name'] == '疾風乱舞')
+        gear, maximum = s['g'], s['bmax']
+        total = 0
         for b in range(1, 5):
-            D, prev = dist_from(B[b], S[b])
-            tgt = next(p for p, n in B[b].items() if eff(n) == '疾風乱舞 +1')
-            tot += D[tgt]
-        c12 = SKILL_COST[8] - SKILL_COST[s['base0']]; c16 = SKILL_COST[10] - SKILL_COST[s['base0']]
-        rows.append(f'<tr><td>{E(st["C"]["name"])}</td><td>素{s["base0"]}＋盤{s["b0"]}＋装備{s["g"]}＝{s["d0"]}</td><td>{tot}</td><td>{c12}</td><td>{c16}（＋装備+2が必要）</td><td>{"素Lv5→1で5点回収" if s["base0"]>1 else "素Lv1のまま"}</td></tr>')
+            nodes = st['B'][b]
+            distances, _ = dist_from(nodes, st['S0'][b])
+            target = next(p for p, n in nodes.items() if eff(n) == '疾風乱舞 +1')
+            total += distances[target]
+
+        def required(level):
+            raw = max(1, min(10, level - maximum - gear))
+            points = max(0, SKILL_COST[raw] - SKILL_COST[s['base0']])
+            short = max(0, level - raw - maximum - gear)
+            need = f'・装備があと+{short}必要' if short else ''
+            return f'素{raw}（追加{points}点{need}）'
+
+        rows.append(f'<tr><td>{E(st["C"]["name"])}</td>'
+                    f'<td>素{s["base0"]}＋盤{s["b0"]}＋装備{gear}＝{s["d0"]}</td>'
+                    f'<td>{total}点</td><td>{required(12)}</td><td>{required(16)}</td>'
+                    f'<td><a href="#{k}-cp">戦闘力優先の配分</a></td></tr>')
     return f'''<section id="gust"><h2>疾風乱舞の再検証</h2>
-<ul><li><b>条件:</b> グロッキー状態の対象にだけ使える単体攻撃（射程4m、静止して使用）。威力は120＋攻撃力の82.5%（Lv1）。雑魚の群れはグロッキーにならないので、雑魚狩りでは使い道がない。</li>
-<li><b>特化:</b> ①HP吸収 ②MP120回復 ③移動可能 ④（表示Lv12）必ず多段ヒット ⑤（表示Lv16）的中ごとに全スキルCD-1s。韓国の攻略では、⑤はグロッキー1回で合計11〜14秒前後のCD短縮になり、Lv16止め（④⑤）が定番。</li>
-<li><b>素Lvに振るコスト:</b> 素Lv8で13点、素Lv10で21点。余りのスキル結晶だけで足りない場合は、既存の技との配分調整が必要です。盤面は各盤に1マスずつ（計+4）。</li>
-<li><b>表示Lv16の④⑤を使える場合の価値:</b> グロッキー中の連打で全スキルCDが回り、回転撃・疾風の権能・滅火を早く再使用できる。ただし素10＋盤4＝14が上限で、<b>⑤には装備の疾風乱舞+2が必要</b>。2人とも現装備に疾風乱舞のオプションは0。</li></ul>
-<div class="tw"><table><thead><tr><th>キャラ</th><th>現在の表示Lv</th><th>盤4マスの結晶</th><th>表示12（④）に素Lvで要る点</th><th>表示16（⑤）に素Lvで要る点</th><th>今回の扱い</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-<p><b>結論:</b> 2人とも<b>ボス・雑魚ともに今は投資しない</b>。ボスで④だけ（表示12〜14）にしても、⑤のCD短縮がないと主力1つを捨てる損の方が大きい。装備で疾風乱舞+2が付いた時点で「素10＋盤4＋装備2＝16」を狙い、主力からの付け替えを再検討する。上位チャンター6人も疾風乱舞は低Lvか未装着だった。</p></section>'''
+<p>グロッキー状態の単体に使う近接攻撃です。表示Lv12で④{E(SPEC["CHANTER"]["疾風乱舞"][3])}、Lv16で⑤{E(SPEC["CHANTER"]["疾風乱舞"][4])}も選べます。</p>
+<p>通常4盤で各+1を取り、素Lv10と装備・アルカナの補正+2が揃うと表示Lv16です。表の盤の費用は公式の現在盤からの最短経路で、付け替えによる払い戻しを含みません。</p>
+<div class="tw"><table><thead><tr><th>キャラ</th><th>現在の表示Lv</th><th>盤4マスまで</th><th>表示12（④）</th><th>表示16（⑤）</th><th>振り直し</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<p>表示CPを上げる目的なら、ホットバーに入れずにLvを上げられます。実戦では表示16に届いたとき、対ボスのグロッキー中に④⑤を手動で試す候補です。短縮量は実測していないため、従来のマクロと雑魚狩りの回しは維持しています。</p></section>'''
 
 def ranking_section():
     tp = json.load(open('../top/official_index.json', encoding='utf-8'))

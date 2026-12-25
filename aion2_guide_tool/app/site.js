@@ -21,6 +21,35 @@
     else link.removeAttribute('aria-current');
   }
 
+  // ゲームでの前後差をその場で確認する。公式スナップショットや保存した設定は書き換えない。
+  for (const box of document.querySelectorAll('.cp-measure')) {
+    const stage = box.querySelector('select');
+    const before = box.querySelector('[data-before]');
+    const after = box.querySelector('[data-after]');
+    const output = box.querySelector('output');
+    const signed = n => n.toLocaleString('ja-JP', {signDisplay: 'exceptZero'});
+    const value = input => {
+      const raw = input.value.normalize('NFKC').trim();
+      if (!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(raw)) return null;
+      const number = Number(raw.replaceAll(',', ''));
+      return Number.isSafeInteger(number) && number > 0 ? number : null;
+    };
+    const compare = () => {
+      const a = value(before), b = value(after);
+      if (a === null || b === null) {
+        output.textContent = '変更前と変更後のCPを正の整数で入力してください。';
+        return;
+      }
+      const gap = b - a;
+      const estimate = stage.value === '' ? null : Number(stage.value);
+      output.textContent = '実測 ' + signed(gap) + ' CP' + (estimate === null
+        ? '　比較できる推定値はありません。'
+        : '　推定 ' + signed(estimate) + ' CP　実測と推定の差 ' + signed(gap - estimate) + ' CP');
+    };
+    box.addEventListener('input', compare);
+    stage.addEventListener('change', compare);
+  }
+
   function setTab(article, tab) {
     for (const panel of article.querySelectorAll('.preset')) {
       panel.classList.toggle('on', panel.dataset.tab === tab);

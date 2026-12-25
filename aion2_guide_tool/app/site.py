@@ -5,8 +5,11 @@ import json
 import os
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 sys.path.insert(0, '.')
+import cpplan
+import cpview
 import growplan
 import boardstudy
 import boardview
@@ -288,13 +291,19 @@ def pending_list(k):
         rows.append(f'<li><span class="pdk">{E(category)}</span><b>{label}</b><span>{E(detail)}</span></li>')
     return '<ul class="pdl">' + ''.join(rows) + '</ul>'
 
-PEND_NOTE = ('公式データとおすすめの差を、スティグマLv・スキルの素Lv・通常盤・特別盤で比較しています。ゲーム内で変更したあとに更新すると、反映済みの項目が消えます。'
+PEND_NOTE = ('ここは従来のPvE推奨と公式データの差です。戦闘力優先の配分を使うと差が残ります。スティグマLv・スキルの素Lv・通常盤・特別盤を比較します。'
              '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。')
 
 
 def roster():
     # メインを先頭にし、サブキャラは従来の順序を保つ。
     return sorted(STATE, key=lambda key: key != "nimeiya")
+
+
+@lru_cache(maxsize=None)
+def power_plan(k):
+    """同じ取得データからホームとキャラ別の表示を生成する。"""
+    return cpplan.build(STATE[k], G._research_patch._opt(k)[2])
 
 
 def portrait(k):
@@ -344,7 +353,7 @@ PURP2 = [('boss', 'PvE兼用（対ボス・雑魚狩り）'), ('pvp', '表層PvP
 
 
 def character_nav(k, name):
-    sections = [('combo', '組み合わせ', '概要'), ('grow', '育成プラン', '育成'),
+    sections = [('cp', '戦闘力', 'CP'), ('combo', '組み合わせ', '概要'), ('grow', '育成プラン', '育成'),
                 ('pending', '未反映', '差分'), ('board', '盤面', '盤面'),
                 ('boss', 'PvE兼用', 'PvE'), ('pvp', '表層PvP', 'PvP'), ('edit', '調整', '調整')]
     links = ''.join(f'<a href="#{k}-{key}" aria-label="{label}"><span>{label}</span><span>{short}</span></a>'
@@ -375,6 +384,7 @@ def char_page(k):
 <p>{E(C["role"])}　<a href="{E(C["url"])}" target="_blank" rel="noopener">公式プロフィール {icon("external")}</a></p></div>
 <div class="character-power"><small>戦闘力</small><strong>{p["combatPower"]:,}</strong></div></header>
 {character_nav(k, C["name"])}
+{panel("戦闘力優先", cpview.character(k, st, power_plan(k), svg_board, picks), "cp-guide", f"{k}-cp")}
 {combo}
 {growplan.panel(k, C["name"])}
 {pending_char(k)}
@@ -424,6 +434,7 @@ def home():
 <h1>ビルドガイド</h1>
 <p class="realm">ユスティエル <span>Global · AS</span></p>
 <p class="last-read">{icon("clock")}最終更新 <time>2026-11-28 20:31</time> <small>JST</small></p>
+<a class="cp-link" href="#cp-overview">{icon("power")} 戦闘力の伸びしろを見る {icon("down")}</a>
 </div></header>
 <section aria-labelledby="roster-title">
 <div class="roster-bar">
@@ -436,6 +447,7 @@ def home():
 <button type="button" data-layout="list" aria-label="リスト表示" title="リスト表示">{icon("list")}</button></div></div></div>
 <div class="bcs">{"".join(card(k) for k in roster())}</div>
 </section>
+{cpview.home(STATE, roster(), power_plan)}
 {synergy.home(STATE)}
 {pending_home()}
 <section class="references"><h2>共通資料</h2>{common_links()}</section>
@@ -484,12 +496,19 @@ def page():
     rp = sys.modules.get("research_patch")
     gear = tuning.view(winter, model=rp._opt('nimeiya')[2] if rp else None, board=main['S0'])
     body = home() + ''.join(char_page(k) for k in STATE) + gear + pet_guide.view(STATE) + common
+    chk('回転撃・疾風の権能・滅火を早く再使用できる' not in body
+        and '2人とも現装備に疾風乱舞のオプションは0' not in body
+        and E(SPEC['CHANTER']['疾風乱舞'][4]) in body,
+        '疾風乱舞の特化⑤は現行の効果を使い、装備補正を固定しない')
+    for k in STATE:
+        chk(body.count(f'id="{k}-cp"') == 1 and f'href="#{k}-cp"' in body,
+            f'{k} 戦闘力優先の配分とホームからのリンク')
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0c0f18">
 {FAVICON_LINK}
 <title>AION2 ユスティエル {len(STATE)}キャラ ビルドガイド（2026-11-28）</title>
-<style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}{boardstudy.CSS}</style>
+<style>{art_css(STATE)}{ICON_CSS}{SITE_CSS}{NODE_CSS}{tuning.CSS}{pet_guide.CSS}{synergy.CSS}{boardstudy.CSS}{cpview.CSS}</style>
 {growplan.CSS}{boardview.CSS}</head><body>{SYM_DEFS}{SYMBOLS}
 {topbar()}<main>{body}</main>
 <div id="copy-status" role="status"></div>
@@ -542,7 +561,7 @@ SYM_DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="tr
             + ''.join(f'<symbol id="{i}" viewBox="0 0 {s} {s}"><image href="data:image/webp;base64,{d}" width="{s}" height="{s}"/></symbol>' for i, (d, s) in SYMS.items())
             + '</defs></svg>')
 
-def svg_board(k, b, S_base, added=(), removed=(), title=''):
+def svg_board(k, b, S_base, added=(), removed=(), title='', *, step_order=None):
     B = STATE[k]['B'][b]; cls = STATE[k]['C']['cls']
     r0 = min(r for r, c in B); r1 = max(r for r, c in B); c0 = min(c for r, c in B); c1 = max(c for r, c in B)
     cs = 32; pad = 16; Wd = pad + (c1 - c0 + 1) * cs + 2; Ht = pad + (r1 - r0 + 1) * cs + 2
@@ -550,6 +569,8 @@ def svg_board(k, b, S_base, added=(), removed=(), title=''):
     plan = STATE[k]['special'][b] if b > 4 else STATE[k].get('pnow')
     moves = (plan or {}).get('steps', ()) if rem else ()
     order = {q: i for i, (board, q, _, _) in enumerate(moves, 1) if board == b}
+    if step_order is not None:
+        order = {q: i for i, (board, q, _) in enumerate(step_order, 1) if board == b}
     out = [f'<svg viewBox="0 0 {Wd} {Ht}" class="board" role="img" aria-label="{E(title)}">']
     out += [f'<text x="{pad + (c - c0) * cs + cs / 2}" y="11" class="ax">{c}</text>' for c in range(c0, c1 + 1)]
     out += [f'<text x="7" y="{pad + (r - r0) * cs + cs / 2 + 4}" class="ax">{r}</text>' for r in range(r0, r1 + 1)]

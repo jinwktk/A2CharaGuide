@@ -1,0 +1,151 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AION 2　戦闘力優先の振り直し｜2026年12月25日</title>
+<style>
+:root{--ink:#192949;--hot:#006c5f;--faint:#566580;--border:#dae2ea;--paper:#fff;--mint:#e4f7f1;--soft:#f2f6fa;--warn:#804718;--gold:#fff4df}
+*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.75 "Yu Gothic UI","Meiryo",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{width:min(1100px,95%);margin:32px auto 48px}a{color:#1858a4;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--hot)}
+a:focus-visible,summary:focus-visible{outline:3px solid #4c89e4;outline-offset:3px}
+header,article,section{background:var(--paper);border:1px solid var(--border);padding:24px 30px;border-radius:16px;margin-bottom:18px}
+header{color:#fff;background:#132646;border:none}
+header a{color:#a0f5e4}header a:hover{color:#fff}
+header p{margin:10px 0}header strong{color:#81efda}h1,h2,h3{line-height:1.4;margin:0 0 .5em;letter-spacing:.015em}
+h1{font-size:clamp(1.6rem,3.4vw,2.25rem)}h2{font-size:1.38rem}h3{font-size:1.1rem;margin-top:1.1em}p{margin:8px 0}
+.meta{color:#d0dceb;letter-spacing:.08em;font-size:.85rem;margin-bottom:10px}.key{color:var(--hot);font-weight:700}.small,small{font-size:.9rem;color:var(--faint)}
+.advice,.caution{background:var(--mint);border-radius:9px;padding:12px 16px;color:#125b4e;margin:13px 0}
+.caution{background:var(--gold);color:var(--warn)}
+.matrix{display:grid;grid-template-columns:1.3fr repeat(6,1fr);align-items:center;gap:6px;text-align:right;padding:10px 12px;border-bottom:1px solid var(--border)}
+.matrix>*:first-child{text-align:left}.matrix em{display:none;font-weight:400;font-style:normal}
+.matrix:nth-of-type(2){background:var(--mint)}.head{font-size:.83rem;color:var(--faint);background:var(--soft)}.matrix a{font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:9px 23px;align-items:center}.actions a{font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cols>div{border-radius:10px;padding:14px 18px;background:var(--soft)}.cols h3{margin:0}
+.levels span{display:inline-block}.levels b{color:var(--hot)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;margin:10px 0}td,th{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}th{background:var(--soft);font-size:.87em}
+ul,ol{padding-left:1.5em;margin:10px 0}li+li{margin-top:.5em}
+summary{font-weight:700;color:var(--hot);padding:8px 0;cursor:pointer}
+.sides{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 20px;justify-content:space-between}.sides b{color:var(--hot)}
+:target{scroll-margin-top:15px}.stages strong{white-space:nowrap}.stages td:nth-child(2){font-weight:700;color:var(--hot)}.stages tr.keep{background:var(--mint)}
+@media(max-width:780px){
+body{font-size:15px}main{width:calc(100% - 20px);margin:10px auto}header,article,section{padding:18px 14px;border-radius:12px;margin-bottom:12px}
+.cols{grid-template-columns:1fr;gap:10px}.cols>div{padding:12px}.matrix{grid-template-columns:repeat(3,1fr);padding:10px 7px;gap:3px 5px;font-size:.93rem}
+.matrix.head{display:none}.matrix>*:first-child{grid-column:1;grid-row:1}.matrix>*:nth-child(2){grid-column:2;grid-row:1}.matrix>*:last-child{grid-column:3;grid-row:1}
+.matrix>*:nth-child(6){grid-column:1/-1;text-align:right;font-size:1.04rem}.matrix em{display:block;font-size:.78rem;color:var(--faint)}
+.matrix>*:nth-child(6) em{display:inline;margin-right:1em}.matrix>*:nth-child(3){text-align:left}.matrix>*:nth-child(4){text-align:center}
+h2{font-size:1.18rem}.matrix a{font-size:1rem}.stages{table-layout:fixed;font-size:.87rem}.stages :is(th,td){padding:8px 4px}.stages th:first-child{width:17%}.stages th:nth-child(2){width:27%}.stages small{font-size:.8em}
+}
+@media print{main{width:100%;margin:0}body{font-size:10pt;background:white}header,article,section{border:0;padding:10pt 0;margin:0;break-inside:avoid}header,header strong,header a,.meta{color:#172d47;background:white}details>*,details:not([open])>*{display:block}a{text-decoration:none}.actions{display:none}}
+</style><main>
+<header><div class="meta">AION 2　／　ユスティエル　　2026年12月25日 14時41分 取得</div>
+<h1>戦闘力優先の振り直し</h1>
+<p>メインのにめいやは、今のスティグマ6枠を維持。火炎乱射・氷結の素Lvを10まで上げ、通常盤の16手目で<strong>推定312,817 CP</strong>。表示値をさらに優先するなら36手目で<strong>313,617 CP</strong>です。</p>
+<nav class="actions"><a href="#main">にめいやの手順</a><a href="#chants">不敗20との比較</a><a href="#titles">タイトル・装備</a><a href="../aion2_guide_tool/aion2_build_guide.html#cp-overview">盤面つきガイド ↗</a></nav></header>
+<section><h2>7人の現在値と振り直し後の推定</h2>
+<p class="small">名前から各人の配分へ移動できます。使用済みのポイントと結晶だけで試算しました。タイトル・装備の交換、未使用ポイント、追加結晶は含みません。</p>
+<div class="matrix head"><span>キャラ</span><span>公式CP</span><span>スキル</span><span>スティグマ</span><span>盤面</span><span>合計差</span><span>推定CP</span></div>
+<div class="matrix row"><a href="#main">にめいや</a><span><em>公式</em>308,275</span><span><em>スキル</em>+2,800</span><span><em>スティグマ</em>0</span><span><em>盤面</em>+2,542</span><b class="key"><em>合計差</em>+5,342</b><b><em>推定CP</em>313,617</b></div>
+<div class="matrix row"><a href="#nime">にめ</a><span><em>公式</em>135,508</span><span><em>スキル</em>+1,800</span><span><em>スティグマ</em>+1,900</span><span><em>盤面</em>+2,595</span><b class="key"><em>合計差</em>+6,295</b><b><em>推定CP</em>141,803</b></div>
+<div class="matrix row"><a href="#nimeya">にめーや</a><span><em>公式</em>129,189</span><span><em>スキル</em>+2,500</span><span><em>スティグマ</em>+1,900</span><span><em>盤面</em>+1,556</span><b class="key"><em>合計差</em>+5,956</b><b><em>推定CP</em>135,145</b></div>
+<div class="matrix row"><a href="#azema">あーぜま</a><span><em>公式</em>126,548</span><span><em>スキル</em>+2,000</span><span><em>スティグマ</em>+1,000</span><span><em>盤面</em>+1,033</span><b class="key"><em>合計差</em>+4,033</b><b><em>推定CP</em>130,581</b></div>
+<div class="matrix row"><a href="#azeyma">Azeyma</a><span><em>公式</em>80,984</span><span><em>スキル</em>+1,300</span><span><em>スティグマ</em>0</span><span><em>盤面</em>+2,535</span><b class="key"><em>合計差</em>+3,835</b><b><em>推定CP</em>84,819</b></div>
+<div class="matrix row"><a href="#nimeia">にめいあ</a><span><em>公式</em>180,379</span><span><em>スキル</em>+1,700</span><span><em>スティグマ</em>+1,000</span><span><em>盤面</em>+679</span><b class="key"><em>合計差</em>+3,379</b><b><em>推定CP</em>183,758</b></div>
+<div class="matrix row"><a href="#nyr">Nyrneia</a><span><em>公式</em>131,792</span><span><em>スキル</em>+1,600</span><span><em>スティグマ</em>+500</span><span><em>盤面</em>+1,020</span><b class="key"><em>合計差</em>+3,120</b><b><em>推定CP</em>134,912</b></div>
+<p class="small">増分はプレイヤーの解析による目安です。実際の表示値とはずれる場合があります。対ボス・雑魚狩りの数値は同じ装備と従来の回しで比較した火力指数です。実測DPS、回復量、味方への支援、耐久力は別に確認してください。</p></section>
+<article id="main"><h2>にめいや　火炎乱射と氷結を表示Lv16へ</h2>
+<p>アクティブの表示Lv15→16は1段で推定+900。氷結は素Lv、火炎乱射は素Lvとネザカンの1マスで届きます。ボス用マクロへの追加は不要です。</p>
+<div class="cols"><div><h3>1　先に56点戻す</h3>
+<p>極寒の風 10→8。火の印・冷気召喚・冷気のローブ・蘇生の契約をそれぞれ10→7に下げます。</p></div>
+<div><h3>2　55点を使う</h3><p>火炎乱射・氷結を各1→10。氷結爆発を1→7、強化の恩恵を5→7。使用点は382／383で、1点残ります。</p></div></div>
+<p><b>スティグマは390点を維持。</b> 元素強化・冷気暴風・火の障壁・遅延爆発・氷河強打が各20、鋼鉄のバリアが10。Lv配分でこれ以上のCP差は見込めません。</p>
+<h3>3　通常4盤を番号順に付け替える</h3>
+<table class="stages"><thead><tr><th>手数</th><th>推定CP</th><th>得るものと支払うもの</th></tr></thead><tbody>
+<tr><td>0</td><td>311,075<br><small>+2,800</small></td><td>素Lvのみ変更。氷結16、火炎乱射15。</td></tr>
+<tr><td>4</td><td>311,959<br><small>+3,684</small></td><td>ネザカンで火炎乱射16。クリティカル抵抗−15。</td></tr>
+<tr class="keep"><td>16</td><td>312,817<br><small>+4,542</small></td><td><b>日常用の区切り。</b> 生気蒸発21、抵抗の恩恵18。盤の損失はクリティカル抵抗−55。対ボス−0.05%、雑魚−0.03%。</td></tr>
+<tr><td>28</td><td>313,317<br><small>+5,042</small></td><td>抵抗の恩恵20、氷結17。16手からHP−400、MP−200。氷鎖14を維持。</td></tr>
+<tr><td>36</td><td>313,617<br><small>+5,342</small></td><td><b>表示CP優先。</b> 火炎乱射・氷結が各18。28手から氷鎖14→12、極寒の風13→12。対ボス−0.19%、雑魚−0.17%。</td></tr>
+</tbody></table>
+<details open><summary>16手目までの座標と費用</summary>
+<p class="small">上から行、左から列。各行で左のマスを外して右のマスを開けると、結晶の収支が0に戻ります。外す11マスはすべてクリティカル抵抗+5です。</p>
+<table class="stages"><thead><tr><th>手数</th><th>外す位置</th><th>開ける位置と効果</th></tr></thead><tbody>
+<tr><td>1〜4</td><td>ネザカン 3行8列<br>ネザカン 4行11列<br>ネザカン 7行9列</td><td>ネザカン 8行13列<br>火炎乱射 +1（3点）</td></tr>
+<tr><td>5〜7</td><td>ネザカン 9行4列<br>ネザカン 13行4列</td><td>ジケル 4行5列<br>生気蒸発 +1（2点）</td></tr>
+<tr><td>8〜10</td><td>ジケル 6行6列<br>ジケル 9行9列</td><td>ジケル 10行9列<br>生気蒸発 +1（2点）</td></tr>
+<tr><td>11〜13</td><td>ジケル 12行3列<br>バイゼル 3行4列</td><td>バイゼル 9行10列<br>生気蒸発 +1（2点）</td></tr>
+<tr><td>14〜16</td><td>バイゼル 3行7列<br>バイゼル 7行9列</td><td>ジケル 3行9列<br>抵抗の恩恵 +1（2点）</td></tr>
+</tbody></table></details>
+<p>各区分で最大20結晶を追加する例では、通常4盤が約+1,005、マルクタンが約+934、アリエルが既知分で約+239です。36手を終えた状態からの試算で、専用結晶はそれぞれ独立です。アスフェルはPvP用に維持します。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nimeiya-cp-skill">素Lvと特化 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeiya-cp-board">全36手のマップ ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeiya-cp-keep">特化を維持する案 ↗</a></div></article>
+<section id="titles"><h2>タイトルと装備　振り直しとは別に比較</h2>
+<ul><li><b>全員の攻撃・その他は維持。</b> 「種族のしがらみから逃れた」「ああ、着る服がない」を装着済みです。</li>
+<li><b>にめいやの防御は「カチッ」から比較。</b> 所持していれば<a href="https://aion2.th.gl/ja/db/titles/t_13050011">空間を支配する者</a>（翼25個）が推定+551、英雄の歩みが+154、ベルテロンの聖者が+89。装着効果だけの差です。ほかの6人は「万物を治める」の後方ダメージ耐性3%の係数が不明なので、外す前後で表示値を比べます。</li>
+<li><b>にめいやの強化候補。</b> 武器は突破5/5。ガーダーの突破2→3、<a href="https://metabot.gg/ja_JP/aion-2/items/bell-of-punishment">懲罰の鐘</a>+4→+5の破壊+2（約+186）を比較。炎の矢は装備・アルカナで15→16なら外す効果の分を引く前で約+900です。</li>
+<li><b>魔石・魂刻印。</b> グローブの魔石「追加回避+7」を交換できるなら、ダメージ増幅1%へ約+319、攻撃力+10へ約+304。魂刻印完成度もグローブの43.4%が最低です。部位ごとの抽選候補と費用を先に確認してください。</li>
+<li><b>アルカナは懲罰4・不屈2が次の比較先。</b> 守護の鏡から<a href="https://metabot.gg/ja_JP/aion-2/items/mirror-of-punishment">懲罰の鏡</a>に交換する場合は、唯一+5同士、新しい4技が計+9なら、36手後の主神とスキルの差が約+517〜+1,217。懲罰4枚のPvE攻撃力+100が表示CPに反映される場合のみ、さらに約+2,050。発動条件つきのボス増幅は除外しました。現物を比較するまで今の鏡は残します。</li>
+<li><b>万神殿と収集。</b> にめいやは時間・破壊が同じと仮定すると正義45→知恵45で約+1,745。設置済みの内容は未確認です。巨像・石像・名画の空き、クローゼットの次の100点、威力を持つ知性ペットLv3も確認します。</li></ul>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nimeiya-cp-title">防御タイトルの比較 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeiya-cp-gear">装備とコレクション ↗</a></div></section>
+<section id="chants"><h2>チャンター2人　不敗のマントラ20を残す価値</h2>
+<p>表示CPを優先すると、2人とも不敗15・暴風15・疾風15・守護15・集中防御10。マルクタンの怒りだけ、にめ11／にめーや10です。不敗20の完璧+10%を失い、暴風の呪文10で完璧+10%、15で武器ダメージ増幅+10%が付きます。効果が乗る場面や時間は個別に確認してください。</p>
+<table class="stages"><thead><tr><th>不敗</th><th>スティグマ差</th><th>選び方</th></tr></thead><tbody>
+<tr class="keep"><td>15</td><td>+1,900</td><td>上の6枠。表示値を優先するときの候補。</td></tr>
+<tr><td>20</td><td>+900</td><td>暴風・集中防御・マルクタンを各10、疾風15。守護の祝福はにめ11、にめーや10。両者1点余り。</td></tr>
+<tr><td>20</td><td>+400</td><td>今の自動効果の段階を保つ場合。暴風4→5のため、にめは集中防御8→7、にめーやはマルクタン6→5。</td></tr>
+</tbody></table><p class="small">3案はそれぞれ現在の装着との比較です。上の推定CPに重ねて加算しません。</p></section>
+<article id="nime">
+<div class="sides"><h2>にめ</h2><div>135,508 → <b>141,803 CP（+6,295）</b></div></div>
+<p>疾風乱舞は素10＋装備2＋盤4で16。打撃砕と裂波撃も16へ。通常4盤は28手で+2,437、アリエルは別会計の4手で+158。疾風乱舞はグロッキー中の手動候補です。</p>
+<p class="levels"><b>スティグマ 175点</b>　<span>不敗のマントラ <b>15</b></span>　<span>暴風の呪文 <b>15</b></span>　<span>疾風の権能 <b>15</b></span>　<span>守護の祝福 <b>15</b></span>　<span>マルクタンの怒り <b>11</b></span>　<span>集中防御 <b>10</b></span></p>
+<p><b>下げる素Lv</b>　回転撃 10→7、生命の祝福 10→7、保護陣 10→7、激怒の呪文 10→7</p>
+<p><b>上げる素Lv</b>　疾風乱舞 1→10、衝撃解除 1→9、十字防御 6→7、生存意志 3→7</p>
+<p class="caution"><b>通常4盤 28手、アリエル 4手</b>　盤の減少分はPvE攻撃力 -3、PvE防御力 -30、クリティカル -15、ボス攻撃力 -3、ボス防御力 -30、多段ヒット的中 -3.0%。<br>全振り直し後の火力指数は対ボス -0.51%、雑魚 ±0.00%。</p>
+<p>現在は武器+10・突破0/5、ガーダー+9。ガーダーを通常強化上限+15まで優先してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nime-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nime-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nime-cp-keep">特化維持 +2,200 ↗</a></div></article>
+<article id="nimeya">
+<div class="sides"><h2>にめーや</h2><div>129,189 → <b>135,145 CP（+5,956）</b></div></div>
+<p>裂波撃は表示4→17、衝撃解除は8→16。疾風乱舞は装備補正が0です。にめと同じ表示16には届きません。全交換では盤のHPが1,100減ります。</p>
+<p class="levels"><b>スティグマ 171点</b>　<span>不敗のマントラ <b>15</b></span>　<span>暴風の呪文 <b>15</b></span>　<span>疾風の権能 <b>15</b></span>　<span>守護の祝福 <b>15</b></span>　<span>集中防御 <b>10</b></span>　<span>マルクタンの怒り <b>10</b></span></p>
+<p><b>下げる素Lv</b>　震動砕 10→9、回転撃 10→7、生命の祝福 10→7、十字防御 10→7、保護陣 10→7</p>
+<p><b>上げる素Lv</b>　百裂撃 9→10、裂波撃 1→10、衝撃解除 2→10、生存意志 4→7</p>
+<p class="caution"><b>通常4盤 29手</b>　盤の減少分はHP -1100、クリティカル ダメージ増幅 -1.5%、クリティカル抵抗 -5、多段ヒット的中 -3.0%。<br>全振り直し後の火力指数は対ボス +0.16%、雑魚 +1.09%。</p>
+<p>現在は武器+10・突破0/3、ガーダー+5・突破0/3。ガーダーを通常強化上限+15まで優先してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nimeya-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeya-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeya-cp-keep">特化維持 +2,900 ↗</a></div></article>
+<article id="azema">
+<div class="sides"><h2>あーぜま</h2><div>126,548 → <b>130,581 CP（+4,033）</b></div></div>
+<p>苦痛の連鎖を盤で14→16。大地の懲罰20→16で持続+10秒を失います。雑魚狩りの火力指数が下がるため、兼用ならスキルだけの+2,000も候補です。さらに2点なら合計170点で大地15、ユスティエル10にして追加+1,200。</p>
+<p class="levels"><b>スティグマ 168点</b>　<span>大地の懲罰 <b>16</b></span>　<span>保護の光 <b>15</b></span>　<span>破滅の声 <b>15</b></span>　<span>高潔な気 <b>15</b></span>　<span>増幅の祈り <b>10</b></span>　<span>ユスティエルの権能 <b>5</b></span></p>
+<p><b>下げる素Lv</b>　快癒の光輝 10→9、暖かな加護 10→7、集中の祈り 10→7、生存意志 10→7</p>
+<p><b>上げる素Lv</b>　稲妻乱射 1→7、衝撃解除 1→9、神の加護 5→7、回復遮断 1→7</p>
+<p class="caution"><b>通常4盤 11手</b>　盤の減少分はクリティカル -10、クリティカル抵抗 -5、多段ヒット的中 -3.0%。<br>全振り直し後の火力指数は対ボス +0.63%、雑魚 -3.83%。</p>
+<p>現在は武器+8、ガーダー+8・突破0/3。武器を通常強化上限+15まで優先してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#azema-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#azema-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#azema-cp-keep">特化維持 +2,000 ↗</a></div></article>
+<article id="azeyma">
+<div class="sides"><h2>Azeyma</h2><div>80,984 → <b>84,819 CP（+3,835）</b></div></div>
+<p>現在の49点では6枠目に空破斬を入れてもCP差は0。あと1点で破砕・激怒10、残り4つを5にすると追加+600。アルカナは装着を確認できず、解放状況と手持ちを先に確認します。</p>
+<p class="levels"><b>スティグマ 49点</b>　<span>破砕 <b>10</b></span>　<span>激怒 <b>10</b></span>　<span>集中ガード <b>6</b></span>　<span>分身 <b>5</b></span>　<span>全力 <b>5</b></span>　<span>空破斬 <b>2</b></span></p>
+<p><b>下げる素Lv</b>　威勢 10→8、衝撃的中 10→7、巨大な怒り 9→7、蘇生の契約 10→7</p>
+<p><b>上げる素Lv</b>　鉄山靠 1→9、精神転換 1→7、衝撃打 2→7、軽量化 2→6</p>
+<p class="caution"><b>通常4盤 38手</b>　盤の減少分はHP -900、クリティカル ダメージ増幅 -3.0%、クリティカル抵抗 -10、多段ヒット的中 -3.0%、追加攻撃力 -3、追加防御力 -120。<br>全振り直し後の火力指数は対ボス -2.28%、雑魚 -2.02%。</p>
+<p>現在は武器+0、ガーダー+0。武器を通常強化上限+15まで優先してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#azeyma-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#azeyma-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#azeyma-cp-keep">特化維持 +1,300 ↗</a></div></article>
+<article id="nimeia">
+<div class="sides"><h2>にめいあ</h2><div>180,379 → <b>183,758 CP（+3,379）</b></div></div>
+<p>爆発の矢20と強襲強打10を残し、グリフォンの矢と支援射撃を15へ。バイゼルの権能20のクリティカル時の短縮を失います。天秤が未装着で、超越「沈んだ生命の神殿」1段階の18万CPを現在379上回ります。入場のほかの条件を確認してください。</p>
+<p class="levels"><b>スティグマ 230点</b>　<span>爆発の矢 <b>20</b></span>　<span>バイゼルの権能 <b>15</b></span>　<span>祝福のボウ <b>15</b></span>　<span>グリフォンの矢 <b>15</b></span>　<span>支援射撃 <b>15</b></span>　<span>強襲強打 <b>10</b></span></p>
+<p><b>下げる素Lv</b>　鋭穿の矢 10→8、狂風の矢 10→7、集中砲火 10→7、束縛の眼 10→7、ハンターの魂 10→7</p>
+<p><b>上げる素Lv</b>　爆発の罠 1→8、制圧の矢 1→9、近接射撃 4→7、蘇生の契約 3→10</p>
+<p class="caution"><b>通常4盤 24手</b>　盤の減少分はHP -1100、クリティカル抵抗 -10、追加防御力 -30。<br>全振り直し後の火力指数は対ボス +0.16%、雑魚 +0.33%。</p>
+<p>現在は武器+15・突破1/5、ガーダー+15・突破1/5。武器の突破2段階目を次候補にし、必要素材・費用を確認（現在1/5）してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nimeia-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeia-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nimeia-cp-keep">特化維持 +1,200 ↗</a></div></article>
+<article id="nyr">
+<div class="sides"><h2>Nyrneia</h2><div>131,792 → <b>134,912 CP（+3,120）</b></div></div>
+<p>破滅のシールド15は固定。挑発15・神の懲罰6と、挑発6・神の懲罰15は同じ推定CPです。後者は神の懲罰15のPvE増幅を優先する場合。公式の使用点は182で、設定どおり2点余っていればLv6を7へ。公式の前回差と推定に食い違いがあり、変更は1項目ずつ確認してください。</p>
+<p class="levels"><b>スティグマ 182点</b>　<span>破滅のシールド <b>15</b></span>　<span>保護のシールド <b>15</b></span>　<span>挑発 <b>15</b></span>　<span>高潔の甲冑 <b>15</b></span>　<span>戦場の旗 <b>15</b></span>　<span>神の懲罰 <b>6</b></span></p>
+<p><b>下げる素Lv</b>　庇護のシールド 10→9、鉄壁防御 10→7、守護の印章 10→7、苦痛遮断 10→7</p>
+<p><b>上げる素Lv</b>　捕獲 6→8、閃光乱舞 2→7、シールド突撃 5→10、生存意志 1→7</p>
+<p class="caution"><b>通常4盤 10手</b>　盤の減少分はHP -100、MP -50、クリティカル抵抗 -15、多段ヒット的中 -1.5%、追加防御力 -30。<br>全振り直し後の火力指数は対ボス +2.78%、雑魚 +0.87%。</p>
+<p>現在は武器+5・突破0/5、ガーダー+9・突破0/1。武器を通常強化上限+15まで優先してください。防具は同じ費用なら後回しです。</p>
+<div class="actions"><a href="../aion2_guide_tool/aion2_build_guide.html#nyr-cp">配分と実測欄 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nyr-cp-board">盤の手順 ↗</a><a href="../aion2_guide_tool/aion2_build_guide.html#nyr-cp-keep">特化維持 +1,600 ↗</a></div></article>
+<section><h2>判断の根拠と確かめ方</h2>
+<p>各人の公式CPを出発点に、変更する効果の差を本人のCP帯の係数で試算しました。アクティブの表示Lv11→12は+500、15→16は+900、19→20は+1,000。スティグマは使用点に加え5・10・15・20の通過ボーナスが累積します。6枠のLvの組を177,100通り比較しました。通常盤は接続を確かめて1回20結晶以内、推定+100以上の交換を探すため、全組み合わせの最高値は保証できません。</p>
+<p class="caution">12月24日22時03分から25日14時41分までの公式差は、にめいやが+642（既知分の推定+703）、Nyrneiaが−1,478（同+1,413）。複数の項目が同時に変わり、原因は特定できません。ゲーム内で同じ装備・状態を保ち、素Lv → スティグマ → 盤 → タイトルの順に1項目ずつ「実測と比べる」で確認してください。</p>
+<p class="small">参照したのは<a href="https://www.youtube.com/watch?v=WSTg9c9X_rk">りずありすの動画</a>の概要欄と約5秒間隔のプレビューに映る図表です。音声は未確認です。係数は<a href="https://www.loseii.com/aion2-planner/">Loseii CP Planner</a>と照合しました。
+<a href="https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2b7f80792f576aeb65659f">12月23日の公式更新</a> ／ <a href="https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255">12月16日の公式更新</a> ／ <a href="../aion2_guide_tool/aion2_build_guide.html#cp-method">計算条件と動画の該当箇所 ↗</a></p>
+<p class="small">この早見表は2026年12月25日14時41分の記録です。以降にゲームで変更した場合は、盤を動かす前に最新のガイドと照合してください。各項目の ↗ から対応するガイドを開けます。</p></section></main></html>

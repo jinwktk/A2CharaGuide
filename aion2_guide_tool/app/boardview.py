@@ -265,6 +265,34 @@ def _render(k, st, svg_board, *, root_id, steps, boards, base, heading, intro,
     )
 
 
+def cp_exchange(k, st, svg_board, group, plan):
+    """CP計算の費用をこのビューの残高増減へ変換し、実際の順番で地図に番号を振る。"""
+    moves = plan['swaps']
+    if not moves:
+        return ''
+    boards = sorted({board for board, _, _ in moves})
+    raw_steps = []
+    balance = 0
+    for board, pos, cost in moves:
+        balance -= cost
+        raw_steps.append((board, pos, -cost, balance))
+        if balance < 0:
+            raise ValueError('CP案の途中で結晶が足りません')
+    if balance:
+        raise ValueError('CP案の交換で使用点が変わっています')
+
+    def draw(*args):
+        return svg_board(*args, step_order=moves)
+
+    return _render(
+        k, st, draw, root_id=f'{_safe_id(k)}-cp-swap-{boards[0]}',
+        steps=_steps(st, raw_steps), boards=boards, base=st['S0'],
+        heading=f'{group}の付け替え', intro='公式の現在盤から、外す手と開ける手を番号順に進めます。',
+        stats=f'<span>使用 {plan["spent"]}点</span><span>推定 {round(plan["gain"]):+,} CP</span>',
+        note='残り0から始めます。＋は外して戻る結晶、−は開ける費用です。',
+        tabs=len(boards) > 1, map_title='戦闘力優先の交換順')
+
+
 def exchange(k, st, svg_board):
     """現盤からおすすめ盤へ移す順番と、4盤の差分図を返す。"""
     plan = st.get('pnow') or {}

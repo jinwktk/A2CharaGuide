@@ -22,4 +22,8 @@ else
 fi
 "$PY" -I -X utf8 planner.py "$ROOT/public/index.html" || { echo "[build] ガイドの作成に失敗"; exit 1; }
 test -s "$ROOT/public/index.html" || { echo "[build] 出力が空です"; exit 1; }
+# 取得日時を固定した早見表だけを同梱し、各キャラのリンクは公開ガイドへ向ける。
+sed 's|\.\./aion2_guide_tool/aion2_build_guide\.html#|./#|g' \
+  "$ROOT/output/AION2-戦闘力優先-20261225.html" > "$ROOT/public/cp-20261225.html" || exit 1
+test -s "$ROOT/public/cp-20261225.html" || exit 1
 echo "[build] 完了: public/index.html $(wc -c < "$ROOT/public/index.html") bytes"

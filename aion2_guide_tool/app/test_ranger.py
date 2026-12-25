@@ -20,9 +20,14 @@ class RangerTest(unittest.TestCase):
     def test_character_is_a_ranger_with_six_stigmas(self):
         self.assertEqual(self.char["cls"], "RANGER")
         raw = json.loads((ROOT / "nimeia_equip.json").read_text(encoding="utf-8"))
-        equipped = {s["name"] for s in raw["skill"]["skillList"] if s["category"] == "Dp" and s["skillLevel"]}
+        # 装着はプロフィールの更新で変わる。推奨の大自然の息吹と実際の6枠を区別する。
+        stigmas = [s for s in raw["skill"]["skillList"] if s["category"] == "Dp"]
+        equipped = [s for s in stigmas if s["skillLevel"]]
         self.assertEqual(len(equipped), 6)
-        self.assertIn("大自然の息吹", equipped)
+        self.assertEqual(len({s["name"] for s in equipped}), 6)
+        self.assertTrue(all(s["acquired"] and s["equip"] for s in equipped))
+        self.assertIn("大自然の息吹", {s["name"] for s in stigmas if s["acquired"]})
+        self.assertIn("大自然の息吹", dict(refbuild.REF["RANGER"]["steps"]))
 
     def test_boards_are_the_seven_ranger_boards(self):
         self.assertEqual(list(fetch.BOARDS["RANGER"]), list(range(31, 38)))
