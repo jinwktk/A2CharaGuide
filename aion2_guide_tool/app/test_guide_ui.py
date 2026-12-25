@@ -9,6 +9,54 @@ from planner import SITE, STATE
 
 
 class GuideUiTest(unittest.TestCase):
+    def test_allocated_stigma_without_equipment_flag_is_only_a_manual_check(self):
+        rows = [
+            dict(name="空破斬", category="Dp", acquired=1, skillLevel=9, equip=0),
+            dict(name="空欄", category="Dp", acquired=1, skillLevel=0, equip=0),
+            dict(name="未取得", category="Dp", acquired=0, skillLevel=1, equip=0),
+            dict(name="装着値なし", category="Dp", acquired=1, skillLevel=1),
+            dict(name="他の技", category="Active", acquired=1, skillLevel=9, equip=0),
+        ]
+        st = {"eq": {"skill": {"skillList": rows}},
+              "C": {"lay": {"boss": {"slots": [("右4", "手動", ["空破斬"], "", "")]}}}}
+        self.assertEqual(SITE.flagged_stigmas(st), {"空破斬": 9})
+        html = SITE.slot_notice("azeyma", st)
+        self.assertIn("空破斬 Lv9", html)
+        self.assertIn("右4", html)
+        self.assertIn("登録済みなら変更は不要", html)
+        self.assertIn('href="#azeyma-boss-hotbar"', html)
+        rows[0]["name"] = "<img>"
+        self.assertNotIn("<img>", SITE.slot_notice("azeyma", st))
+        rows[0]["equip"] = 1
+        self.assertEqual(SITE.slot_notice("azeyma", st), "")
+        self.assertEqual(SITE.flagged_stigmas({}), {})
+        self.assertEqual(SITE.flagged_stigmas({"eq": {"skill": {"skillList": [
+            {**rows[0], "equip": 0, "skillLevel": "不明"}
+        ]}}}), {})
+
+    def test_held_board_does_not_count_as_a_missed_respec(self):
+        with patch.object(SITE, "pending_items", return_value=[("通常盤", "要確認", "旧案を保留")]), \
+             patch.object(SITE, "flagged_stigmas", return_value={}):
+            badge = SITE.pending_badge("nimeiya")
+            self.assertIn("PvE保留", badge)
+            self.assertNotIn("PvE差", badge)
+            self.assertIn('href="#nimeiya-board">盤面を見る', SITE.pending_list("nimeiya"))
+
+    def test_live_checks_keep_the_cp_and_pve_targets_separate_from_the_archive(self):
+        home = SITE.pending_home()
+        self.assertEqual(home.count('id="respec-20261225"'), 1)
+        self.assertNotIn("未反映", home)
+        for k in STATE:
+            with self.subTest(character=k):
+                panel = SITE.pending_char(k)
+                self.assertLess(panel.index("戦闘力優先（CP）"), panel.index("実戦用（PvE）"))
+                self.assertIn("PvE案に合わせて戻す必要はありません", panel)
+                self.assertIn('href="#respec-20261225"', panel)
+                self.assertNotIn("まだゲームに反映していない", panel)
+                for target in ["cp-skill", "cp-stigma", "cp-board", "cp-title", "boss-changes"]:
+                    self.assertIn(f'href="#{k}-{target}"', panel)
+                    self.assertIn(f'href="#{k}-{target}"', home)
+
     def test_fire_rotation_follows_equipped_levels_even_if_the_plan_is_different(self):
         skills = {s["name"]: s for s in STATE["nimeiya"]["skills"]}
         for lv, stage, spec in [(11, "before", "③"), (15, "before", "③④"),

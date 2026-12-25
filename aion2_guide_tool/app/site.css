@@ -132,6 +132,7 @@ main { padding-bottom: 72px }
 .realm span::before { content:""; background: #ffffff45; width: 1px; height: 13px }
 .last-read { font-size: .84rem; display: flex; gap: 7px; align-items: center; color: #b7bed6; margin: 17px 0 0 }
 .last-read small { color: #a6afc7; font-size: .75rem }
+.check-links { display: flex; flex-wrap: wrap; column-gap: 10px; max-width: 100% }
 .roster-bar,.roster-controls,.job-filter,.layout,.layout button,.home h2 { display: flex; align-items: center }
 .roster-bar { gap: 12px; justify-content: space-between; margin: 9px auto 19px }
 .home h2 { gap: 12px }
@@ -247,7 +248,7 @@ main { padding-bottom: 72px }
 .as-list .crystals { display: flex; gap: 16px; font-size: .86rem; color: #c6cde1 }
 .as-list .card-action { border: 0; border-left: 1px solid var(--line); border-radius: 0; width: 160px; align-self: stretch }
 
-/* 補助ツールと未反映の差分 */
+/* 補助ツールと振り直しの確認 */
 .home>section+section { margin-top: 36px }
 .tools,.ref-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-top: 16px }
 .tools details { min-width: 0 }
@@ -271,6 +272,10 @@ details[open]>.tool { border-radius: var(--radius) var(--radius) 0 0 }
 details[open]>summary .ui-down { transform: rotate(180deg) }
 .lab-body { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 12px var(--pad) var(--pad); background: var(--card); min-width: 0 }
 .changes .note { max-width: 78em }
+.respec-record { margin-top: 12px; font-size: .9rem; line-height: 1.7 }
+.respec-record summary { color: var(--acc); padding-block: 7px }
+.respec-record li+li { margin-top: 7px }
+.respec-record ul { padding-left: 1.4em; max-width: 74em }
 .change-list { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow: clip }
 .change-row+.change-row { border-top: 1px solid var(--line) }
 .change-row summary { padding: 13px var(--pad) }
@@ -279,6 +284,14 @@ details[open]>summary .ui-down { transform: rotate(180deg) }
 .change-row .ui-down { color: var(--mut); margin-left: 14px }
 .change-row>div { padding: 12px var(--pad) 18px; background: var(--hd) }
 .change-row>div a,.pending a { display: inline-block; margin-top: 10px; font-size: .9rem; font-weight: 600 }
+.slot-notice { background: #30271e; border-left: 3px solid var(--amb); border-radius: 7px; padding: 12px 15px; margin: 0 0 16px; font-size: .9rem; line-height: 1.75 }
+.slot-notice strong { color: var(--amb) }
+.build-check h4 { margin: 0 0 8px; color: var(--add); font-size: 1rem }
+.build-check h4:not(:first-child) { color: var(--fg); margin: 18px 0 8px; padding-top: 16px; border-top: 1px solid var(--line) }
+.build-check h4+p { margin: 6px 0; font-size: .9rem }
+.build-check .pdl a { margin-top: 0 }
+.build-check .pdl .pdk { min-width: 7.5em; text-align: center }
+.build-check .pdl b { min-width: 7.3em }
 .pdl { list-style: none; padding: 0; margin: 0; font-size: .93rem }
 .pdl li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 0 }
 .pdl li+li { border-top: 1px solid var(--line) }
@@ -581,6 +594,10 @@ ul.sgsp { display: grid; gap: 6px }
   .pdl li { gap: 4px 8px; font-size: .87rem }
   .pdl b { min-width: 0 }
   .pdl li span:last-child { width: 100% }
+  .build-check .pdl b { min-width: 0 }
+  .build-check .pdl li { gap: 2px 9px }
+  .build-check .pdl li span:last-child { font-size: .81rem }
+  .slot-notice { padding: 10px 12px; font-size: .85rem }
   .crumb { margin-block: 13px; font-size: .81rem }
   .character-head { display: grid; grid-template-columns: auto minmax(0,1fr) auto; padding: 16px; gap: 12px; background-position: center, 58% center }
   .character-head .portrait { width: 66px; height: 66px }

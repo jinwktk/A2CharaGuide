@@ -10,6 +10,79 @@ from planner import SITE, STATE
 
 
 class CombatPowerViewTest(unittest.TestCase):
+    def test_one_more_point_avoids_lowering_a_current_stigma_milestone(self):
+        st = deepcopy(STATE["nimeya"])
+        st["st0"] = 178
+        st["C"]["declared"]["stig"] = 179
+        st["stig_cur"] = {
+            "集中防御": 5,
+            "不敗のマントラ": 16,
+            "暴風の呪文": 10,
+            "マルクタンの怒り": 5,
+            "疾風の権能": 20,
+            "守護の祝福": 15,
+        }
+        chosen = dict.fromkeys(st["stig_cur"], 15)
+        chosen["集中防御"] = 4
+        plan = {
+            "main": SimpleNamespace(stigmas=chosen, stigma_gain=1600),
+            "next_stigma": cpview.cpplan.next_stigma(chosen, 179),
+        }
+        page = cpview._stigma_plan(st, plan)
+        self.assertIn("計180点になったら、集中防御はLv5のまま", page)
+        self.assertLess(page.index("+2,200"), page.index("+1,600"))
+        self.assertIn("現在の使用 178点 ＋ 未使用 1点", page)
+        st["stig_cur"]["集中防御"] = 4
+        self.assertNotIn("あと1点待って振り直す場合", cpview._stigma_plan(st, plan))
+
+    def test_allocation_check_separates_current_cp_differences_from_future_options(self):
+        key = "nyr"
+        st = deepcopy(STATE[key])
+        plan = deepcopy(SITE.power_plan(key))
+        plan["main"].raw = {skill["name"]: skill["base0"] for skill in st["skills"]}
+        plan["main"].stigmas = {name: level for name, level in st["stig_cur"].items() if level}
+        for route in plan["boards"].values():
+            route["now"] = {board: set(st["S0"][board]) for board in route["now"]}
+            route["locked"] = False
+        plan["boards"]["アスフェル"]["spent"] = 0
+        plan["boards"]["マルクタン"]["locked"] = True
+
+        html = cpview.allocation_check(key, st, plan)
+        self.assertIn("今すぐ直す必要がある差はありません", html)
+        self.assertIn("現在0点", html)
+        self.assertIn("未解放", html)
+        self.assertIn("解放後の育成順は漏れ判定に含めません", html)
+        self.assertIn("所持不明の候補は漏れ判定外", html)
+        for anchor in ("cp-skill", "cp-stigma", "cp-board", "cp-title"):
+            self.assertIn(f'href="#{key}-{anchor}"', html)
+
+        first_skill = st["skills"][0]["name"]
+        plan["main"].raw[first_skill] -= 1
+        board, cells = next(iter(plan["boards"]["通常4盤"]["now"].items()))
+        cells.remove(next(iter(cells - {next(iter(st["S0"][board]))})))
+        html = cpview.allocation_check(key, st, plan)
+        self.assertIn("CP案との差が2項目あります", html)
+        self.assertIn("1技差", html)
+        self.assertIn("外す1・開ける0", html)
+
+    def test_allocation_check_treats_fighter_waiting_one_point_as_optional(self):
+        st = deepcopy(STATE["azeyma"])
+        st["st0"] = 88
+        st["C"]["declared"]["stig"] = 89
+        st["stig_cur"] = dict.fromkeys(("破砕", "激怒", "分身", "全力", "集中ガード"), 10)
+        st["stig_cur"]["空破斬"] = 9
+        plan = deepcopy(SITE.power_plan("azeyma"))
+        plan["main"].raw = {skill["name"]: skill["base0"] for skill in st["skills"]}
+        plan["main"].stigmas = cpview.cpalloc.stigmas(st)
+        plan["main"].stigma_gain = 100
+        for route in plan["boards"].values():
+            route["now"] = {board: set(st["S0"][board]) for board in route["now"]}
+
+        html = cpview.allocation_check("azeyma", st, plan)
+        self.assertIn("今は維持可（3技差）", html)
+        self.assertIn("あと1点待つ案があります", html)
+        self.assertIn("今すぐ直す必要がある差はありません", html)
+
     def test_fighter_can_wait_for_the_last_point_instead_of_resetting(self):
         st = deepcopy(STATE["azeyma"])
         st["st0"] = 88

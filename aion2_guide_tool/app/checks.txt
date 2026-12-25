@@ -247,7 +247,7 @@ OK nimeya スティグマ現在 暴風の呪文 Lv10
 OK nimeya スティグマ現在 マルクタンの怒り Lv5
 OK nimeya スティグマ現在 疾風の権能 Lv20
 OK nimeya スティグマ現在 守護の祝福 Lv15
-OK nimeya スティグマ 推奨178 ≤ 所持178
+OK nimeya スティグマ 推奨178 ≤ 所持179
 OK nimeya 通常結晶 現在366 = 申告366
 OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
@@ -358,11 +358,11 @@ OK nimeiya 盤7 専用結晶と最終接続
 OK nimeia スキル結晶 現在使用383 = 申告383
 OK nimeia スキル結晶 推奨後383 ≤ 383
 OK nimeia スティグマ現在 バイゼルの権能 Lv15
-OK nimeia スティグマ現在 祝福のボウ Lv20
-OK nimeia スティグマ現在 大自然の息吹 Lv10
-OK nimeia スティグマ現在 グリフォンの矢 Lv10
+OK nimeia スティグマ現在 祝福のボウ Lv15
+OK nimeia スティグマ現在 大自然の息吹 Lv11
+OK nimeia スティグマ現在 グリフォンの矢 Lv15
 OK nimeia スティグマ現在 爆発の矢 Lv20
-OK nimeia スティグマ現在 支援射撃 Lv11
+OK nimeia スティグマ現在 支援射撃 Lv15
 OK nimeia スティグマ 推奨234 ≤ 所持237
 OK nimeia 通常結晶 現在416 = 申告416
 OK nimeia 通常結晶 現予算案416 = 現在416
@@ -613,9 +613,6 @@ OK nimeiya 追加6 盤3 r4c13 隣接
 OK nimeiya 追加7 盤3 r3c13 隣接
 OK nimeiya 追加8 盤3 r12c3 隣接
 OK nimeiya 追加9 盤3 r13c3 隣接
-OK nimeia 付け替え1 盤2 r11c12 接続と残り1点
-OK nimeia 付け替え2 盤2 r8c4 接続と残り0点
-OK nimeia 付け替え後の収支と全盤一致
 OK nimeia 追加1 盤2 r3c4 隣接
 OK nimeia 追加2 盤2 r6c11 隣接
 OK nimeia 追加3 盤3 r4c6 隣接
@@ -868,11 +865,11 @@ OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: このページの特化とマクロは、現行の日…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-25 19:54 に更新
+OK 公式データの取得日時を 2026-12-25 22:49 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（399件）
-OK ページ内リンク 208件（欠け []）
+OK id重複なし（395件）
+OK ページ内リンク 238件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク

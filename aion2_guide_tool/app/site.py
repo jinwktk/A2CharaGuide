@@ -258,7 +258,7 @@ def preset(k, pur, label):
             + panel('クイックスロットとマクロ', layout_new(C, pur), pid=f'{key}-hotbar'))
     return f'<section class="preset" id="{k}-{pur}" data-tab="{pur}">{body}</section>'
 
-# ---------- まだゲームに反映していない変更（公式データの現在値とおすすめの差） ----------
+# ---------- 公式の現在値と戦闘力案・実戦用PvE案をそれぞれ比較 ----------
 def pending_items(k):
     """[(種類, 対象, 内容)]。スティグマLv・素Lv・現予算での盤の付け替えだけ（公式データで現在値が分かるもの）"""
     st = STATE[k]; C = st['C']; out = []
@@ -283,19 +283,31 @@ def pending_items(k):
 
 def pending_list(k):
     items = pending_items(k)
-    if not items: return '<p class="pdok">スティグマ・素Lv・各盤の現予算案は推奨どおりです。特化とマクロはゲーム内でご確認ください。</p>'
+    if not items: return '<p class="pdok">素Lv・スティグマLv・現在の結晶での盤面はPvE案と一致しています。</p>'
     rows = []
     for category, name, detail in items:
         anchor = {'通常盤': 'board', **{G.BN[b]: slug for b, slug in specialboard.GROUP.items()}}.get(category)
-        label = f'<a href="#{k}-{anchor}">{E(name)}を見る</a>' if anchor else E(name)
+        link_name = '盤面' if name == '要確認' else name
+        label = f'<a href="#{k}-{anchor}">{E(link_name)}を見る</a>' if anchor else E(name)
         rows.append(f'<li><span class="pdk">{E(category)}</span><b>{label}</b><span>{E(detail)}</span></li>')
     return '<ul class="pdl">' + ''.join(rows) + '</ul>'
 
 PEND_NOTE = (
-    'ここは従来のPvE推奨と公式データの差です。メインの戦闘力案は火力を下げない条件、サブは戦闘力優先です。'
-    '戦闘力優先の配分を使うと差が残ります。スティグマLv・スキルの素Lv・通常盤・特別盤を比較します。'
-    '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。'
+    '公式データを2つの案と照合しています。戦闘力優先の配分を使うと差が残りますが、'
+    'PvE案に合わせて戻す必要はありません。'
+    '特化の選択・クイックスロットの配置・マクロはゲーム内で確認してください。'
 )
+
+# 当日の複数の案にまたがる照合記録。下の各キャラの比較は、更新時に公式値から作り直す。
+RESPEC_RECORD = '''<details class="respec-record" id="respec-20261225">
+<summary>12月25日の振り直し記録　<small>22:49時点</small></summary>
+<p>通常盤は7人とも当時の目標位置と一致しました。スキルの素Lvも計154技を照合しました。</p>
+<ul><li><b>にめいや</b>　16:49版の戦闘力案にある素Lvと通常盤36手の最終配置に一致。旧PvE手順の保留は、この36手の振り漏れを示すものではありません。スキル結晶は以前の383点に対し382点使用。差の1点だけで上げられる技はありません。</li>
+<li><b>サブ6人</b>　実戦用の通常盤に一致。ネザカンからトリニエルまで、Nyrneiaは15手、にめは24手、あーぜまは18手、にめーやは54手、にめいあは23手、Azeymaは18手の最終配置を確認しました。</li>
+<li><b>特別3盤</b>　7人とも実戦用の配置と一致しました。特別盤を戦闘力に寄せる別案は、Azeymaを除く6人で差が残りました。</li>
+<li><b>にめいあ</b>　ジケル8行4列とスティグマ6技が20:07版の修正案どおりです。公式戦闘力は180,990から182,047に上がりました。</li></ul>
+<p class="note">2026年12月25日22:28、22:32、22:49の公式データを照合した記録です。以降の変更は下のキャラ別比較に反映されます。</p>
+</details>'''
 
 
 def roster():
@@ -326,29 +338,68 @@ def level_label(profile):
     return f'<span>Lv.{level}</span>' if re.fullmatch(r"[1-9][0-9]*", level) else ""
 
 
-def pending_badge(n):
+def flagged_stigmas(st):
+    """Lv0にもequip=1がある。ポイントを使った技のうち明示的な0だけを確認候補にする。"""
+    rows = st.get('eq', {}).get('skill', {}).get('skillList') or []
+    return {s['name']: s['skillLevel'] for s in rows
+            if s.get('category') == 'Dp' and s.get('acquired') == 1 and s.get('equip') == 0
+            and s.get('name') and isinstance(s.get('skillLevel'), int) and s['skillLevel'] > 0}
+
+
+def slot_notice(k, st):
+    flags = flagged_stigmas(st)
+    if not flags:
+        return ''
+    slots = st['C'].get('lay', {}).get('boss', {}).get('slots', ())
+    lines = []
+    for name, level in flags.items():
+        pos = next((pos for pos, _, names, *_ in slots if name in names), '')
+        place = f'（配置例 <span style="white-space:nowrap">{E(pos)}</span>）' if pos else ''
+        lines.append(f'<b>{E(name)} Lv{level}</b>{place}')
+    return (f'<aside class="slot-notice"><strong>ゲーム内で枠を確認</strong>　{"、".join(lines)}'
+            '<br>ポイントは振られています。情報室の装着値が0のため、スティグマ枠とクイックスロットを確認してください。'
+            '登録済みなら変更は不要です。'
+            f' <a href="#{E(k)}-boss-hotbar">配置例を見る {icon("arrow")}</a></aside>')
+
+
+def pending_badge(k):
+    if flagged_stigmas(STATE[k]):
+        return '<span class="pdn">枠を確認</span>'
+    items = pending_items(k)
+    if any(name == '要確認' for _, name, _ in items):
+        return '<span class="pdn">PvE保留</span>'
+    n = len(items)
     if n:
-        return f'<span class="pdn">未反映 {n}件</span>'
-    return f'<span class="pdn z">{icon("check")}反映済み</span>'
+        return f'<span class="pdn">PvE差 {n}件</span>'
+    return f'<span class="pdn z">{icon("check")}PvE一致</span>'
+
+
+def comparison(k):
+    st = STATE[k]
+    return (slot_notice(k, st)
+            + '<div class="build-check"><h4>戦闘力優先（CP）</h4>'
+            + cpview.allocation_check(k, st, power_plan(k))
+            + '<h4>実戦用（PvE）</h4>'
+            + pending_list(k)
+            + f'<a href="#{k}-boss-changes">PvEの変更手順と結晶を見る {icon("arrow")}</a></div>')
 
 
 def pending_home():
     rows = []
     for k in roster():
         C = STATE[k]['C']
-        n = len(pending_items(k))
         rows.append(f'''<details class="change-row" id="changes-{k}">
 <summary>{portrait(k)}<b>{E(C["name"])}</b><span class="row-class">{E(C["clsj"])}</span>
-{pending_badge(n)}{icon("down")}</summary>
-<div>{pending_list(k)}<a href="#{k}-boss-changes">PvEの変更手順へ {icon("arrow")}</a></div></details>''')
-    return f'''<section class="changes" id="changes"><h2>未反映の変更</h2>
-<p class="note">{PEND_NOTE}</p><div class="change-list">{"".join(rows)}</div></section>'''
+{pending_badge(k)}{icon("down")}</summary>
+<div>{comparison(k)}</div></details>''')
+    return f'''<section class="changes" id="changes"><h2>振り直しの確認</h2>
+<p class="note">{PEND_NOTE}</p>{RESPEC_RECORD}<div class="change-list">{"".join(rows)}</div></section>'''
 
 
 def pending_char(k):
-    n = len(pending_items(k))
-    return panel(f'まだゲームに反映していない変更 {pending_badge(n)}',
-                 pending_list(k) + f'<p class="note">{PEND_NOTE}</p><a href="#{k}-boss-changes">変更手順と結晶の増減を見る {icon("arrow")}</a>',
+    return panel(f'振り直しの確認 {pending_badge(k)}',
+                 f'<p class="note">{PEND_NOTE}</p>' + comparison(k)
+                 + '<p class="note"><a href="#respec-20261225">12月25日の振り直し記録を見る</a></p>',
                  'pending', f'{k}-pending')
 
 
@@ -357,7 +408,7 @@ PURP2 = [('boss', 'PvE兼用（対ボス・雑魚狩り）'), ('pvp', '表層PvP
 
 def character_nav(k, name):
     sections = [('cp', '戦闘力', 'CP'), ('combo', '組み合わせ', '概要'), ('grow', '育成プラン', '育成'),
-                ('pending', '未反映', '差分'), ('board', '盤面', '盤面'),
+                ('pending', '振り直しの確認', '差分'), ('board', '盤面', '盤面'),
                 ('boss', 'PvE兼用', 'PvE'), ('pvp', '表層PvP', 'PvP'), ('edit', '調整', '調整')]
     links = ''.join(f'<a href="#{k}-{key}" aria-label="{label}"><span>{label}</span><span>{short}</span></a>'
                     for key, label, short in sections)
@@ -424,7 +475,7 @@ def card(k):
 <div class="crystals"><span>スキル {C["declared"]["skill"]}</span><span>スティグマ {C["declared"]["stig"]}</span><span>通常 {st["n0"]}</span></div>
 </div>
 <div class="card-foot"><a class="board-jump" href="#{k}-board" aria-label="{E(C['name'])}の盤面を確認">{boardstudy.short_label(st)}</a>
-<a class="card-action" href="#changes-{k}" aria-label="{E(C["name"])}の反映状況を確認">{pending_badge(len(pending_items(k)))}{icon("next")}</a></div>
+<a class="card-action" href="#changes-{k}" aria-label="{E(C["name"])}の戦闘力案・PvE案との差を確認">{pending_badge(k)}{icon("next")}</a></div>
 </article>'''
 
 
@@ -437,7 +488,8 @@ def home():
 <h1>ビルドガイド</h1>
 <p class="realm">ユスティエル <span>Global · AS</span></p>
 <p class="last-read">{icon("clock")}最終更新 <time>2026-11-28 20:31</time> <small>JST</small></p>
-<a class="cp-link" href="#cp-overview">{icon("power")} 戦闘力の伸びしろを見る {icon("down")}</a>
+<div class="check-links"><a class="cp-link" href="#cp-overview">{icon("power")} 戦闘力の伸びしろを見る {icon("down")}</a>
+<a class="cp-link" href="#changes">{icon("check")} 振り直しの確認 {icon("down")}</a></div>
 </div></header>
 <section aria-labelledby="roster-title">
 <div class="roster-bar">

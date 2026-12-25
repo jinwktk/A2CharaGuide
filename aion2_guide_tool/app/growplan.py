@@ -19,6 +19,7 @@ def panel(k: str, name: str) -> str:
         f'<div class="gph"><span>データ取得 <b data-gp="ago">—</b> <span class="mut">（{fetched_at} 日本時間）</span></span>'
         f'<button type="button" class="btn" data-gp="upd" aria-label="{e(name)}の公式データを更新">更新</button></div>'
         '<p class="note gpm" data-gp="umsg" role="status" aria-live="polite"></p>'
+        f'<p class="note">ここは実戦用の育成プランです。<a href="#{e(k)}-pending">戦闘力案とPvE案の差を確認</a></p>'
         '<p class="note">ゲーム内の未割り当てポイントを入力すると、次に上げるスキルや開けるマスが分かります。入力値は次のデータ取得までこの端末に保存します。選んだ特化は「スキル」欄でチェックしてください。</p>'
         '<div class="gpi">'
         '<label>ディーヴァニオン<span class="mut">通常盤の結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="dv"></label>'

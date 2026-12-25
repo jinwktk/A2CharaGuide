@@ -125,6 +125,95 @@ def _fold(label, value, body, anchor=""):
     )
 
 
+def allocation_check(k, st, plan):
+    """公式の現在値とCP全体案の最終状態を、実行対象だけに絞って照合する。"""
+    main = plan["main"]
+    current_raw = {skill["name"]: skill["base0"] for skill in st["skills"]}
+    current_stigmas = {name: level for name, level in st["stig_cur"].items() if level}
+    rows = []
+    actionable = 0
+
+    def add(category, label, detail, anchor, *, pending=False):
+        nonlocal actionable
+        actionable += int(pending)
+        explanation = f"<span>{e(detail)}</span>" if detail else ""
+        rows.append(
+            f'<li><span class="pdk">{e(category)}</span>'
+            f'<b><a href="#{e(k)}-{e(anchor)}">{e(label)}</a></b>{explanation}</li>'
+        )
+
+    skill_names = {name for name in current_raw | main.raw if current_raw.get(name) != main.raw.get(name)}
+    add(
+        "スキル",
+        f"{len(skill_names)}技差" if skill_names else "一致",
+        "素Lvを確認" if skill_names else "",
+        "cp-skill",
+        pending=bool(skill_names),
+    )
+
+    stigma_names = {
+        name
+        for name in current_stigmas | main.stigmas
+        if current_stigmas.get(name, 0) != main.stigmas.get(name, 0)
+    }
+    budget = cpalloc.stigma_budget(st)
+    wait = bool(stigma_names and budget > st["st0"] and _next_without_reset(st, budget, main.stigma_gain))
+    add(
+        "スティグマLv",
+        (
+            f"今は維持可（{len(stigma_names)}技差）"
+            if wait
+            else (f"{len(stigma_names)}技差" if stigma_names else "一致")
+        ),
+        (
+            "あと1点待つ案があります。今すぐの振り直しは任意です。"
+            if wait
+            else "公式表示の技とLvを確認"
+            if stigma_names
+            else ""
+        ),
+        "cp-stigma",
+        pending=bool(stigma_names and not wait),
+    )
+
+    def board_difference(target):
+        removed = sum(len(st["S0"][board] - cells) for board, cells in target.items())
+        opened = sum(len(cells - st["S0"][board]) for board, cells in target.items())
+        return removed, opened
+
+    for name in cpplan.GROUPS:
+        route = plan["boards"][name]
+        if route.get("locked"):
+            add(name, "未解放", "解放後の育成順は漏れ判定に含めません。", "cp-board")
+            continue
+        removed, opened = board_difference(route["now"])
+        if removed or opened:
+            add(
+                name,
+                f"{removed + opened}マス差",
+                f"外す{removed}・開ける{opened}",
+                "cp-board",
+                pending=True,
+            )
+        elif name != "通常4盤" and route.get("spent", 0) == 0:
+            add(name, "現在0点", "交換なし。追加結晶の育成順は別", "cp-board")
+        else:
+            add(name, "一致", "", "cp-board")
+
+    add(
+        "タイトル",
+        "装着中を確認",
+        "所持不明の候補は漏れ判定外",
+        "cp-title",
+    )
+    status = (
+        f"<p><b>CP案との差が{actionable}項目あります。</b>　下の行から手順を確認できます。</p>"
+        if actionable
+        else '<p class="pdok">今すぐ直す必要がある差はありません。</p>'
+    )
+    return status + '<ul class="pdl">' + "".join(rows) + "</ul>"
+
+
 def _table(headers, rows, kind=""):
     heads = "".join(f'<th scope="col">{e(h)}</th>' for h in headers)
     return (
@@ -311,6 +400,19 @@ def _stigma_plan(st, plan):
     gain = cpplan.score_stigmas(target) - cpplan.score_stigmas(a.stigmas)
     if gain <= 0:
         return info
+    if cost == 1:
+        # 次の節目が現在のLvなら、一度下げてすぐ上げ直す手間を省ける。
+        raised = [n for n in target if target[n] != a.stigmas.get(n, 0)]
+        if len(raised) == 1 and target.keys() == a.stigmas.keys():
+            name = raised[0]
+            if st["stig_cur"].get(name) == target[name] > a.stigmas[name]:
+                total = cpplan.score_stigmas(target) - cpplan.score_stigmas(st["stig_cur"])
+                return (
+                    '<p class="cp-callout"><b>あと1点待って振り直す場合</b>　'
+                    f"計{budget + 1}点になったら、{e(name)}はLv{target[name]}のまま、ほかの技を下の表に合わせます。"
+                    f"現在比で推定 <b>{_signed(total)} CP</b>。下の表の増加分とは重ねて加算しません。</p>"
+                    f"<h4>今すぐ振り直す場合　推定 {_signed(a.stigma_gain)} CP</h4>" + info
+                )
     return info + (
         f'<p class="cp-callout">次の自動効果まであと{cost}点。表の配分から {changes}。'
         f"計{budget + cost}点で、表の配分から {_signed(gain)} CPです。</p>"
@@ -1012,7 +1114,7 @@ def character(k, st, plan, svg_board, picks):
     parts.append(
         '<p class="cp-bottom"><a href="#cp-overview">全キャラの比較へ</a>'
         '<a href="#cp-method">計算方法と動画へ</a></p>'
-        '<p class="note">この下の育成プラン・未反映の変更・盤面・プリセットは、従来の実戦向けです。'
-        "CP案とは別にご覧ください。</p>"
+        f'<p class="note"><a href="#{e(k)}-pending">振り直しの確認</a>で、戦闘力案と実戦用PvE案を別々に確認できます。'
+        "この下の育成プラン・盤面・プリセットは実戦向けです。</p>"
     )
     return "".join(parts)
