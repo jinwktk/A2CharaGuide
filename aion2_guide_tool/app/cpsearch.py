@@ -106,7 +106,7 @@ def stigma_options(state, selected, kept):
             len(trial) <= slots
             and trial.keys() <= learned
             and all(lv in STIG_COST for lv in trial.values())
-            and sum(STIG_COST[lv] for lv in trial.values()) <= state["st0"]
+            and sum(STIG_COST[lv] for lv in trial.values()) <= cpalloc.stigma_budget(state)
         ):
             unique.setdefault(tuple(sorted(trial.items())), trial)
     return list(unique.values())

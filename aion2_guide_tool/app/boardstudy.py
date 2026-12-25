@@ -40,9 +40,16 @@ def exchange(profile, boards, current, unlocked, skbase):
     steps = []
     balance = 0
     active = set()
+    moves = profile['moves']
     # 追加結晶で目標をすべて取った場合は、資金にする予定のマスを外す必要がない。
-    complete = all((r, c) in current.get(b, ()) for b, r, c, d, _ in profile['moves'] if d < 0)
-    for b, r, c, delta, expected in profile['moves']:
+    complete = all((r, c) in current.get(b, ()) for b, r, c, d, _ in moves if d < 0)
+    exact = all(((r, c) in current.get(b, ())) == (d < 0) for b, r, c, d, _ in moves)
+    finish = profile.get('finish', ())
+    if exact and any((r, c) not in current.get(b, ()) for b, r, c, d, _ in finish if d < 0):
+        # 本体を完了した人だけに出す短い仕上げ。取得先が未取得のときだけ資金元も外す。
+        moves = finish
+        complete = False
+    for b, r, c, delta, expected in moves:
         pos = (r, c)
         node = boards[b].get(pos) if b in NORMAL else None
         if (not node or not delta or (b, pos) in seen or eff(node) != expected
@@ -89,6 +96,15 @@ def exclusions(profile, boards):
         if delta > 1 and b in NORMAL and (r, c) in boards[b] and eff(boards[b][r, c]) == expected
     }
 
+
+def is_finish(profile, steps):
+    """表示中の手順が、通常案の残りではなく仕上げ交換そのものかを判定する。"""
+    finish = profile.get('finish', ())
+    return bool(finish) and [
+        (b, (r, c), delta) for b, r, c, delta, _expected in finish
+    ] == [
+        (b, tuple(pos), delta) for b, pos, delta, _balance in steps
+    ]
 
 
 def short_label(st):
@@ -198,6 +214,8 @@ def panel(k, st):
     if status == 'ready':
         if len(st['pnow']['steps']) == len(profile['moves']):
             parts.append(f'<p>{escape(profile["note"])}</p>')
+        elif is_finish(profile, st['pnow']['steps']):
+            parts.append(f'<p>{escape(profile["finish_note"])}</p>')
         gains, drops = [], []
         for difference, item in _summary(st):
             grouped = f'<span class="bs-item">{escape(item)}</span>'

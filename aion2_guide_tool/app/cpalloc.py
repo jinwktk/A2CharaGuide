@@ -97,11 +97,17 @@ def _stigma_names(state: dict[str, Any], target: int, protect: bool) -> list[str
     return list(dict.fromkeys(name for name in order if name in acquired))[:target]
 
 
+def stigma_budget(state: dict[str, Any]) -> int:
+    """確認済みの所持総数と公式の使用点の大きい方。振り直し後も余りを二重に足さない。"""
+    used = int(state["st0"])
+    return max(used, int(state["C"].get("declared", {}).get("stig", used)))
+
+
 def stigmas(state: dict[str, Any], extra: int = 0, protect: bool = False) -> dict[str, int]:
     """現予算でスティグマCPが最大になる、装着技とLvを返す。"""
     if extra < 0:
         raise ValueError("追加スティグマポイントは0以上を指定してください")
-    budget = max(0, int(state["st0"]) + int(extra))
+    budget = max(0, stigma_budget(state) + int(extra))
     slots = max(0, min(6, int(state["C"].get("stig_slots", 6))))
     acquired = {
         row["name"]

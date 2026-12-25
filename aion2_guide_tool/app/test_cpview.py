@@ -10,6 +10,56 @@ from planner import SITE, STATE
 
 
 class CombatPowerViewTest(unittest.TestCase):
+    def test_fighter_can_wait_for_the_last_point_instead_of_resetting(self):
+        st = deepcopy(STATE["azeyma"])
+        st["st0"] = 88
+        st["C"]["declared"]["stig"] = 89
+        st["stig_cur"] = dict.fromkeys(("破砕", "激怒", "分身", "全力", "集中ガード"), 10)
+        st["stig_cur"]["空破斬"] = 9
+        st["C"]["stig_plan"] = st["stig_cur"].copy()
+        note = cpview._next_without_reset(st, 89, 100)
+        self.assertIn("あと1点待つ", note)
+        self.assertIn("空破斬 Lv9→10", note)
+        self.assertIn("+1,200", note)
+        plan = {
+            "main": SimpleNamespace(stigmas=cpview.cpalloc.stigmas(st), stigma_gain=100),
+            "stigma_only": SimpleNamespace(boss=2.72, mob=2.32),
+        }
+        page = cpview._stigma_plan(st, plan)
+        self.assertLess(page.index("+1,200"), page.index("今すぐ振り直す場合"))
+        self.assertIn("推定 +100 CP", re.sub(r"<[^>]*>", "", page.split("<table", 1)[0]))
+        self.assertIn("現在の使用 88点 ＋ 未使用 1点", page)
+        st["st0"] = 90
+        st["stig_cur"]["空破斬"] = 10
+        self.assertEqual(cpview._next_without_reset(st, 90, 0), "")
+
+    def test_stigma_totals_distinguish_free_points_from_the_after_balance(self):
+        for key, used, total, levels, left in (
+            ("azeyma", 49, 50, (5, 10, 10, 5, 5, 5), 0),
+            ("nimeia", 234, 237, (15, 15, 11, 15, 20, 15), 3),
+        ):
+            with self.subTest(key=key):
+                st = deepcopy(STATE[key])
+                st["st0"] = used
+                st["C"]["declared"]["stig"] = total
+                levels_by_name = dict(zip(("甲", "乙", "丙", "丁", "戊", "己"), levels))
+                a = SimpleNamespace(stigmas=levels_by_name, stigma_gain=600)
+                page = cpview._stigmas(st, a)
+                self.assertIn(f"現在の使用 {used}点 ＋ 未使用 {total - used}点", page)
+                self.assertIn(f"{total - left} / {total}点", page)
+                self.assertIn(f"配分後の残り {left}点", page)
+                note = cpview._stigma_plan(
+                    st, {"main": a, "next_stigma": cpview.cpplan.next_stigma(a.stigmas, total)}
+                )
+                if left:
+                    self.assertIn("残り3点は温存", note)
+                    self.assertIn("あと1点で丙 Lv11→12", note)
+                    self.assertIn("あと13点", note)
+                    self.assertIn("計250点", note)
+                else:
+                    self.assertNotIn("温存", note)
+                    self.assertIn("計60点", note)
+
     def test_main_special_board_option_has_separate_maps_and_cumulative_totals(self):
         k = "nimeiya"
         st = STATE[k]

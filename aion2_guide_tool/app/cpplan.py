@@ -8,6 +8,7 @@ from itertools import permutations, product
 from math import isclose, isfinite
 
 import bd
+import boardstudy
 import cpalloc
 import cpboard
 import cpgear
@@ -235,6 +236,38 @@ def allocation(state, model, raw, stigmas, boards):
     return Allocation(raw, stigmas, shown, skill_gain, stigma_gain, board_gain, boss, mob)
 
 
+def _normal_plan(state, raw, extra):
+    """1点の取りこぼしを先に戻せる場合、通常のCP案と同じ予算で比較する。"""
+    base = cpboard.plan(state, raw, extra=extra)
+    steps = (state.get("pnow") or {}).get("steps") or []
+    profile = boardstudy.PROFILES.get(state["C"].get("k"), {})
+    if not boardstudy.is_finish(profile, steps) or [s[2] for s in steps] != [1, -1]:
+        return base
+    moves = [(b, pos, -delta) for b, pos, delta, _ in steps]
+    if any(b not in cpboard.NORMAL_BOARDS or state["B"][b][pos]["type"] != "Stat" for b, pos, _ in moves):
+        return base
+    target = {b: state["S1"][b] for b in cpboard.NORMAL_BOARDS}
+    first = cpboard.route(state, raw, target, extra=0)
+    if not first or first["swaps"] != moves or first["gain"] <= 0:
+        return base
+    corrected = {**state, "S0": {**state["S0"], **first["now"]}}
+    rest = cpboard.plan(corrected, raw, extra=extra)
+    gained = first["gain"] + rest["gain"]
+    if gained <= base["gain"] + 1e-7:
+        return base
+    # 直した2マスを再び操作する経路は案内しない。
+    touched = {(b, pos) for b, pos, _ in moves}
+    if any((b, pos) in touched for b, pos, _ in rest["swaps"] + rest["growth"]):
+        return base
+    return {
+        **rest,
+        "swaps": moves + rest["swaps"],
+        "stops": [(2, first["gain"])] + [(i + 2, gain + first["gain"]) for i, gain in rest["stops"]],
+        "gain": gained,
+        "one_point": first["gain"],
+    }
+
+
 def skill_and_board(state):
     """表示Lvの節目に必要な素Lvと盤の組を候補化し、実際に払える経路だけ再採点する。"""
     initial = cpalloc.skills(state)
@@ -250,7 +283,7 @@ def skill_and_board(state):
             return
         seen.add(signature)
         # 仮定したスキルマスをここに渡さない。毎回、公式の現盤から探索し直す。
-        normal = cpboard.plan(state, raw, extra=0)
+        normal = _normal_plan(state, raw, extra=0)
         skill_gain = score_skills(state, levels(state, raw, state["S0"]))
         score = (round(skill_gain + normal["gain"], 6), skill_gain, -len(normal["swaps"]))
         if best_score is None or score > best_score:
@@ -268,7 +301,7 @@ def skill_and_board(state):
 
     # 例：盤でLv16を超えると、他の技の素Lv1段を回すだけでさらに100CP伸びる。
     while True:
-        normal = cpboard.plan(state, best, extra=EXTRA_CRYSTALS)
+        normal = _normal_plan(state, best, extra=EXTRA_CRYSTALS)
         shown = levels(state, best, normal["now"])
         bonus_by_name = {s["name"]: shown[s["name"]] - best[s["name"]] - s["g"] for s in state["skills"]}
         old_best = best
@@ -644,13 +677,13 @@ def build(state, model):
     _stop_power(state, model, main, plans, order)
     if not isclose(sum(plan["gain"] for plan in plans.values()), main.board_gain, abs_tol=1e-5):
         raise ValueError("盤のステータスと表示Lvの合計が合いません")
+    budget = cpalloc.stigma_budget(state)
     for option in (main, kept):
         if (
             sum(SKILL_COST[v] for v in option.raw.values()) > state["sk0"]
-            or sum(STIG_COST[v] for v in option.stigmas.values()) > state["st0"]
+            or sum(STIG_COST[v] for v in option.stigmas.values()) > budget
         ):
-            raise ValueError("公式の使用点を超える配分です")
-    additional = max(0, state["C"]["declared"]["stig"] - state["st0"])
+            raise ValueError("確認済みの所持点を超える配分です")
     return dict(
         guarded=guarded,
         order=order,
@@ -662,9 +695,8 @@ def build(state, model):
         boards=plans,
         titles=titles(state["info"]),
         gear=cpgear.actions(state),
-        additional=additional,
-        next_stigma=next_stigma(selected, state["st0"]),
-        with_extra=arrange_stigmas(state, model, boards, raw, cpalloc.stigmas(state, additional))
-        if additional
-        else {},
+        next_stigma=next_stigma(selected, budget),
+        stigma_only=allocation(
+            state, model, {s["name"]: s["base0"] for s in state["skills"]}, selected, current
+        ),
     )

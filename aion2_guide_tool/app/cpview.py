@@ -1,4 +1,4 @@
-"""公式の現在値、同じ使用点での差、これから集める物を分けて表示する。"""
+"""公式の現在値、手持ちでの差、これから集める物を分けて表示する。"""
 
 from collections import defaultdict
 from decimal import Decimal
@@ -7,6 +7,7 @@ from pathlib import Path
 
 import bd
 import boardview
+import cpalloc
 import cpgear
 import cpmodel
 import cpplan
@@ -106,7 +107,7 @@ def home(states, keys, plan_for):
 <strong><small>推定 </small>{cp + a.gain:,} <i aria-hidden="true">›</i></strong></a>""")
     special_links = f'<div class="cp-special-links">{"".join(special)}</div>' if special else ""
     return f"""<section class="cp-overview" id="cp-overview"><h2>戦闘力の伸びしろ</h2>
-<p class="note">現在の使用点で振り直した場合の推定です。メインのにめいやは対ボス・雑魚の火力指数をどちらも下げない範囲、サブ6人は戦闘力優先で選んでいます。キャラ名を押すと変更手順を確認できます。</p>
+<p class="note">現在の使用点と確認済みのスティグマの余りで振り直した場合の推定です。メインのにめいやは対ボス・雑魚の火力指数をどちらも下げない範囲、サブ6人は戦闘力優先で選んでいます。キャラ名を押すと変更手順を確認できます。</p>
 <div class="cp-list"><div class="cp-row cp-head" aria-hidden="true"><span>キャラクター</span><span>公式CP</span>
 <span>スキル</span><span>スティグマ</span><span>盤面</span><span>増減</span><span>変更後の推定CP</span></div>
 {"".join(rows)}</div>
@@ -223,6 +224,13 @@ def _stigmas(st, a, guarded=False):
             )
         )
     used = sum(STIG_COST[lv] for lv in a.stigmas.values())
+    budget = cpalloc.stigma_budget(st)
+    spare = budget - st["st0"]
+    current_points = (
+        f'<p class="cp-callout">現在の使用 {st["st0"]}点 ＋ 未使用 {spare}点 ＝ <b>所持 {budget}点</b></p>'
+        if spare
+        else ""
+    )
     table = _table(
         ("スティグマ", "Lv", "点数", "推定CP"),
         [row for _, row in sorted(rows, key=lambda pair: pair[0])],
@@ -231,8 +239,10 @@ def _stigmas(st, a, guarded=False):
     unchanged = all(current.get(name, 0) == a.stigmas.get(name, 0) for name in {*current, *a.stigmas})
     if unchanged:
         note = "今の装着とLvを維持します。"
-    elif a.stigma_gain:
+    elif a.stigma_gain and any(cost < 0 for cost, _ in rows):
         note = "先に下げる技からポイントを戻します。"
+    elif a.stigma_gain:
+        note = "未使用ポイントだけで上げられます。"
     elif guarded:
         note = (
             "CPは同点です。メインの同点比較により、対ボス・雑魚の低い方の火力上昇を優先して振り替えます。"
@@ -242,22 +252,57 @@ def _stigmas(st, a, guarded=False):
         note = "CPは同じですが、装着またはLvを振り替える案です。"
     effects = "<h4>変わる自動効果</h4><ul>" + "".join(stages) + "</ul>" if stages else ""
     return (
-        f"<p>{len(a.stigmas)}枠　<b>{used} / {st['st0']}点</b>　残り {st['st0'] - used}点。"
+        f"{current_points}<p>{len(a.stigmas)}枠　<b>{used} / {budget}点</b>　配分後の残り {budget - used}点。"
         f"{note}</p>" + table + effects
     )
 
 
-def _extra_stigma(st, plan):
-    a = plan["main"]
-    if plan["with_extra"]:
-        target = plan["with_extra"]
-        cost = plan["additional"]
-        reason = f"設定の所持点と公式の使用点に{cost}点の差があります。実際に{cost}点余っていれば"
-    elif plan.get("next_stigma"):
-        cost, target = plan["next_stigma"]
-        reason = f"あと{cost}点集めれば"
-    else:
+def _next_without_reset(st, budget, proposed_gain):
+    """あと1点で現配分のまま最適な節目に届く場合、振り直しなしの操作を示す。"""
+    current = {name: lv for name, lv in st["stig_cur"].items() if lv}
+    target = cpalloc.stigmas(st, extra=1)
+    if target.keys() != current.keys():
         return ""
+    changed = [n for n in current if target[n] != current[n]]
+    if len(changed) != 1:
+        return ""
+    name = changed[0]
+    old, new = current[name], target[name]
+    gain = cpplan.score_stigmas(target) - cpplan.score_stigmas(current)
+    if new != old + 1 or new % 5 or gain <= proposed_gain:
+        return ""
+    return (
+        '<p class="cp-callout"><b>振り直さずにあと1点待つ場合</b>　'
+        f"今の配分のまま計{budget + 1}点になったら、{e(name)} Lv{old}→{new}だけ上げます。"
+        f"現在比で推定 <b>{_signed(gain)} CP</b>。下の表の増加分とは重ねて加算しません。</p>"
+    )
+
+
+def _stigma_plan(st, plan):
+    a = plan["main"]
+    budget = cpalloc.stigma_budget(st)
+    remaining = budget - sum(STIG_COST[lv] for lv in a.stigmas.values())
+    info = _stigmas(st, a, guarded=plan.get("guarded", False))
+    if budget > st["st0"] and plan.get("stigma_only"):
+        only = plan["stigma_only"]
+        info += f"<p>スティグマだけを変更した場合の火力指数　対ボス {_rate(only.boss)} ／ 雑魚 {_rate(only.mob)}</p>"
+        direct = _next_without_reset(st, budget, a.stigma_gain)
+        if direct:
+            return direct + f"<h4>今すぐ振り直す場合　推定 {_signed(a.stigma_gain)} CP</h4>" + info
+    if remaining > 0:
+        options = [
+            (STIG_COST[lv + 1] - STIG_COST[lv], name, lv) for name, lv in a.stigmas.items() if 0 < lv < 20
+        ]
+        if options and min(options)[0] > remaining:
+            price, name, lv = min(options)
+            gain = cpmodel.stigma_cp(lv + 1) - cpmodel.stigma_cp(lv)
+            info += (
+                f'<p class="cp-callout"><b>残り{remaining}点は温存</b>　あと{price - remaining}点で'
+                f"{e(name)} Lv{lv}→{lv + 1}（{price}点）。この配分からさらに {_signed(gain)} CPです。</p>"
+            )
+    if not plan.get("next_stigma"):
+        return info
+    cost, target = plan["next_stigma"]
     changes = "、".join(
         f"{e(n)} {_change(a.stigmas.get(n, 0), target.get(n, 0))}"
         for n in dict.fromkeys([*target, *a.stigmas])
@@ -265,10 +310,10 @@ def _extra_stigma(st, plan):
     )
     gain = cpplan.score_stigmas(target) - cpplan.score_stigmas(a.stigmas)
     if gain <= 0:
-        return ""
-    return (
-        f'<p class="cp-callout">{reason}、上の案からさらに {changes}。'
-        f"計{st['st0'] + cost}点の配分で追加 {_signed(gain)} CPです。</p>"
+        return info
+    return info + (
+        f'<p class="cp-callout">次の自動効果まであと{cost}点。表の配分から {changes}。'
+        f"計{budget + cost}点で、表の配分から {_signed(gain)} CPです。</p>"
     )
 
 
@@ -417,6 +462,14 @@ def _boards(k, st, plan, svg_board):
         boards.sort(key=lambda item: (not item[1]["swaps"], order.get(item[0], len(order))))
     for name, p in boards:
         if p["swaps"]:
+            if p.get("one_point"):
+                (board, (r1, c1), _), (_, (r2, c2), _) = p["swaps"][:2]
+                body.append(
+                    f'<p class="cp-callout"><b>{e(bd.BN[board])}の1点だけ直す場合</b>　'
+                    f"{r1}行{c1}列を外し、戻った1点で{r2}行{c2}列を開けます。"
+                    f"2手目で止めても推定 {_signed(p['one_point'])} CPです。"
+                    f'<a href="#{e(k)}-board">盤面タブの2手</a>と同じなので、実行は一度だけです。</p>'
+                )
             if len(p["stops"]) > 1 or p.get("stop_power"):
                 steps = []
                 for i, value in p["stops"]:
@@ -894,7 +947,7 @@ def character(k, st, plan, svg_board, picks):
     if guarded:
         policy = (
             '<p class="cp-policy-note"><b>メインの選定条件</b>　対ボス・雑魚の火力指数が丸める前の値で両方とも現在以上になる案に絞りました。'
-            f"スキル {st['sk0']}点・スティグマ {st['st0']}点と今の結晶で、探索した候補の中で戦闘力が最大です。"
+            f"スキル {st['sk0']}点・スティグマ {cpalloc.stigma_budget(st)}点と今の結晶で、探索した候補の中で戦闘力が最大です。"
             "</p>"
         )
         if 0 <= min(a.boss, a.mob) < 0.05 and a.gain > 0:
@@ -911,7 +964,7 @@ def character(k, st, plan, svg_board, picks):
             )
     else:
         policy = (
-            '<p class="cp-policy-note"><b>サブの選定条件</b>　公式の現在使用点で戦闘力を優先しています。'
+            '<p class="cp-policy-note"><b>サブの選定条件</b>　公式の使用点と確認済みのスティグマの余りを使い、戦闘力を優先しています。'
             "対ボス・雑魚の火力指数が下がる候補も含みます。</p>"
         )
     moves = (move for p in plan["boards"].values() for move in p["swaps"])
@@ -935,7 +988,7 @@ def character(k, st, plan, svg_board, picks):
             "stigma",
             "スティグマの配分",
             a.stigma_gain,
-            _stigmas(st, a, guarded=guarded) + _extra_stigma(st, plan),
+            _stigma_plan(st, plan),
         ),
         ("board", "ディーヴァニオン", a.board_gain, _boards(k, st, plan, svg_board)),
     ]:

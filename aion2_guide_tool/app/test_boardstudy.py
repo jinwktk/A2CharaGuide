@@ -114,6 +114,10 @@ def original_normal_start(key, state):
         (start[b].add if delta > 0 else start[b].discard)((r, c))
     for board, positions in NORMAL_START.get(key, {}).items():
         start[board] = set(positions)
+    if key == 'nimeia':
+        # 23手を作った時点のジケル。日次取得で増減した仕上げ2マスを混ぜない。
+        start[2].discard((11, 12))
+        start[2].add((8, 4))
     return start
 
 
@@ -205,6 +209,54 @@ class BoardStudyTests(TestCase):
         profile['moves'][0][-1] = '別の効果 +1'
         self.assertEqual(('layout', []), check())
 
+    def test_nimeia_finish_only_moves_the_last_zikel_point(self):
+        key = 'nimeia'
+        st = planner.STATE[key]
+        profile = study.PROFILES[key]
+        boards = st['B']
+        current = original_normal_start(key, st)
+
+        for board, row, col, _delta, _effect in profile['moves']:
+            current[board] ^= {(row, col)}
+        self.assertEqual(('done', []), study.exchange(profile, boards, current, study.NORMAL, {}))
+
+        # 19:35の公式配置。23手の目標との差はジケルのこの1点交換だけ。
+        current[2].add((11, 12))
+        current[2].remove((8, 4))
+        status, steps = study.exchange(profile, boards, current, study.NORMAL, {})
+        self.assertEqual('ready', status)
+        self.assertEqual([
+            (2, (11, 12), 1, 1),
+            (2, (8, 4), -1, 0),
+        ], steps)
+
+        current[2].remove((11, 12))
+        self.assertEqual(('changed', []), study.exchange(profile, boards, current, study.NORMAL, {}))
+        current[2].add((8, 4))
+        self.assertEqual(('done', []), study.exchange(profile, boards, current, study.NORMAL, {}))
+
+        # 23手の元目標が未完了なら、同じ2マスの見た目だけで仕上げを出さない。
+        current[2].add((11, 12))
+        current[2].remove((8, 4))
+        board, row, col, _delta, _effect = next(move for move in profile['moves'] if move[3] > 0)
+        current[board].add((row, col))
+        self.assertNotEqual('ready', study.exchange(profile, boards, current, study.NORMAL, {})[0])
+
+    def test_nimeia_finish_note_is_used_instead_of_the_original_plan_note(self):
+        st = planner.STATE['nimeia']
+        profile = study.PROFILES['nimeia']
+        partial = dict(st, C=dict(st['C'], study_status='ready'),
+                       pnow={'steps': [(2, (11, 12), 1, 1), (2, (8, 4), -1, 0)]})
+        html = study.panel('nimeia', partial)
+        self.assertIn(profile['finish_note'], html)
+        self.assertNotIn(profile['note'], html)
+
+        original_tail = [(2, (4, 5), 2, 2), (1, (11, 8), -3, 0)]
+        self.assertFalse(study.is_finish(profile, original_tail))
+        partial['pnow'] = {'steps': original_tail}
+        html = study.panel('nimeia', partial)
+        self.assertNotIn(profile['finish_note'], html)
+
     def test_restarted_plan_does_not_repeat_original_checkpoint(self):
         st = planner.STATE["azeyma"]
         profile = study.PROFILES["azeyma"]
@@ -230,7 +282,9 @@ class BoardStudyTests(TestCase):
         current = original_normal_start(key, st)
 
         self.assertEqual("2026-12-24 現装備・6枠で8手追記", profile["revision"])
-        self.assertGreater(planner.STATE[key]["pnow"]["gain"], 1.8)
+        # 日次取得で全手順が適用済みになると pnow は None。固定した開始位置からの伸びを測る。
+        model = planner.RP._opt(key)[2]
+        baseline = model.dps(current)
         status, full = study.exchange(profile, boards, current, study.NORMAL, {})
         self.assertEqual("ready", status)
         self.assertEqual(18, len(full))
@@ -245,6 +299,7 @@ class BoardStudyTests(TestCase):
             elif index in (11, 13, 15, 17):
                 self.assertEqual(("changed", []), (status, remaining), index)
         self.assertEqual(("done", []), study.exchange(profile, boards, current, study.NORMAL, {}))
+        self.assertGreater((model.dps(current) / baseline - 1) * 100, 1.8)
 
         partial = dict(
             st,

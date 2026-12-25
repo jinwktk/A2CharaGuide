@@ -59,6 +59,31 @@ def unconstrained_allocation(state, model):
 
 
 class CpPlanIntegrationTest(unittest.TestCase):
+    def test_ranger_repair_is_a_payable_stop_before_other_cp_swaps(self):
+        state = deepcopy(gen.STATE["nimeia"])
+        # 再取得後も同じ1点差を再現し、盤面タブとCPの最初の2手を比べる。
+        source, target = (11, 12), (8, 4)
+        state["S0"][2].add(source)
+        state["S0"][2].discard(target)
+        state["S1"] = deepcopy(state["S0"])
+        state["S1"][2].remove(source)
+        state["S1"][2].add(target)
+        state["pnow"] = {"steps": [(2, source, 1, 1), (2, target, -1, 0)]}
+        original = deepcopy(state["S0"])
+        raw = cpplan.cpalloc.skills(state)
+        plan = cpplan._normal_plan(state, raw, 20)
+        self.assertEqual(plan["swaps"][:2], [(2, source, -1), (2, target, 1)])
+        self.assertEqual(plan["stops"][0], (2, plan["one_point"]))
+        self.assertGreater(plan["one_point"], 0)
+        self.assertEqual(original, state["S0"])
+        self.assertNotIn(source, plan["now"][2])
+        self.assertIn(target, plan["now"][2])
+        self.assertIn((7, 4), plan["now"][2])
+        self.assertEqual(plan["stops"][-1], (len(plan["swaps"]), plan["gain"]))
+        state["S0"] = state["S1"]
+        state["pnow"] = None
+        self.assertNotIn("one_point", cpplan._normal_plan(state, raw, 20))
+
     def test_only_main_sorcerer_needs_the_firepower_guard(self):
         guarded = {key for key, _state, result in plans() if result["guarded"]}
         self.assertEqual(guarded, {"nimeiya"})
@@ -164,7 +189,7 @@ class CpPlanIntegrationTest(unittest.TestCase):
                 after = {name: value for name, value in vars(model).items() if not name.startswith("_")}
                 self.assertEqual(after, before)
 
-    def test_all_allocations_stay_within_official_used_points(self):
+    def test_all_allocations_stay_within_confirmed_points(self):
         for key, state, result in plans():
             for label in ("main", "kept"):
                 with self.subTest(character=key, allocation=label):
@@ -172,7 +197,7 @@ class CpPlanIntegrationTest(unittest.TestCase):
                     skill_used = sum(SKILL_COST[level] for level in allocation.raw.values())
                     stigma_used = sum(STIG_COST[level] for level in allocation.stigmas.values())
                     self.assertLessEqual(skill_used, state["sk0"])
-                    self.assertLessEqual(stigma_used, state["st0"])
+                    self.assertLessEqual(stigma_used, max(state["st0"], state["C"]["declared"]["stig"]))
 
     def test_all_allocations_use_only_learned_skills_and_valid_levels(self):
         for key, state, result in plans():

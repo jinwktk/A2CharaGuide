@@ -28,6 +28,47 @@ def sample_state():
 
 
 class CpAllocationTest(unittest.TestCase):
+    def test_fighter_one_more_point_unlocks_all_six_level_tens(self):
+        state = sample_state()
+        state["C"]["declared"] = {"stig": 89}
+        state["stig_cur"]["甲"] = 9
+        state["st0"] = 88
+        result = cpalloc.stigmas(state)
+        self.assertEqual(sum(gdata.STIG_COST[lv] for lv in result.values()), 89)
+        self.assertEqual(sum(map(stigma_cp, result.values())), 16900)
+        self.assertEqual(cpalloc.stigmas(state, protect=True), state["stig_cur"])
+        following = cpalloc.stigmas(state, extra=1)
+        self.assertEqual(set(following.values()), {10})
+        self.assertEqual(sum(map(stigma_cp, following.values())), 18000)
+
+    def test_confirmed_total_spends_fighter_remainder_only_once(self):
+        state = sample_state()
+        state["C"]["declared"] = {"stig": 50}
+        state["stig_cur"] = dict(zip(state["stig_cur"], (7, 10, 10, 5, 5, 0)))
+        state["st0"] = 49
+        result = cpalloc.stigmas(state)
+        self.assertEqual(sorted(result.values()), [5, 5, 5, 5, 10, 10])
+        self.assertEqual(sum(gdata.STIG_COST[n] for n in result.values()), 50)
+        self.assertEqual(
+            sum(map(stigma_cp, result.values())) - sum(map(stigma_cp, state["stig_cur"].values())), 600
+        )
+        state.update(stig_cur=result, st0=50)
+        self.assertEqual(cpalloc.stigma_budget(state), 50)
+        self.assertEqual(cpalloc.stigmas(state), result)
+        state["st0"] = 52
+        self.assertEqual(cpalloc.stigma_budget(state), 52)
+
+    def test_three_points_left_after_optimal_ranger_levels(self):
+        state = sample_state()
+        state["C"]["declared"] = {"stig": 237}
+        state["stig_cur"] = dict(zip(state["stig_cur"], (15, 20, 10, 10, 20, 11)))
+        state["st0"] = 234
+        result = cpalloc.stigmas(state)
+        self.assertEqual(sorted(result.values()), [11, 15, 15, 15, 15, 20])
+        self.assertEqual(sum(gdata.STIG_COST[n] for n in result.values()), 234)
+        self.assertEqual(sum(map(stigma_cp, result.values())), 41900)
+        self.assertEqual(sum(map(stigma_cp, cpalloc.stigmas(state, extra=1).values())), 42300)
+
     def test_skill_plan_is_exact_and_within_budget(self):
         state = sample_state()
         plan = cpalloc.skills(state)

@@ -162,11 +162,11 @@ OK nime 盤7 追加28の接続
 OK nime 盤7 専用結晶と最終接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
-OK azema スティグマ現在 増幅の祈り Lv5
+OK azema スティグマ現在 増幅の祈り Lv10
 OK azema スティグマ現在 大地の懲罰 Lv15
-OK azema スティグマ現在 保護の光 Lv10
-OK azema スティグマ現在 ユスティエルの権能 Lv8
-OK azema スティグマ現在 破滅の声 Lv15
+OK azema スティグマ現在 保護の光 Lv15
+OK azema スティグマ現在 ユスティエルの権能 Lv5
+OK azema スティグマ現在 破滅の声 Lv8
 OK azema スティグマ現在 高潔な気 Lv20
 OK azema スティグマ 推奨176 ≤ 所持176
 OK azema 通常結晶 現在366 = 申告366
@@ -357,13 +357,13 @@ OK nimeiya 盤7 追加1の接続
 OK nimeiya 盤7 専用結晶と最終接続
 OK nimeia スキル結晶 現在使用383 = 申告383
 OK nimeia スキル結晶 推奨後383 ≤ 383
-OK nimeia スティグマ現在 バイゼルの権能 Lv20
-OK nimeia スティグマ現在 祝福のボウ Lv15
+OK nimeia スティグマ現在 バイゼルの権能 Lv15
+OK nimeia スティグマ現在 祝福のボウ Lv20
+OK nimeia スティグマ現在 大自然の息吹 Lv10
 OK nimeia スティグマ現在 グリフォンの矢 Lv10
 OK nimeia スティグマ現在 爆発の矢 Lv20
-OK nimeia スティグマ現在 強襲強打 Lv10
-OK nimeia スティグマ現在 支援射撃 Lv10
-OK nimeia スティグマ 推奨230 ≤ 所持230
+OK nimeia スティグマ現在 支援射撃 Lv11
+OK nimeia スティグマ 推奨234 ≤ 所持237
 OK nimeia 通常結晶 現在416 = 申告416
 OK nimeia 通常結晶 現予算案416 = 現在416
 OK nimeia アスフェル 36 = 36
@@ -431,12 +431,13 @@ OK nimeia 盤7 追加28の接続
 OK nimeia 盤7 専用結晶と最終接続
 OK azeyma スキル結晶 現在使用376 = 申告376
 OK azeyma スキル結晶 推奨後376 ≤ 376
-OK azeyma スティグマ現在 集中ガード Lv7
+OK azeyma スティグマ現在 空破斬 Lv9
+OK azeyma スティグマ現在 集中ガード Lv10
 OK azeyma スティグマ現在 破砕 Lv10
 OK azeyma スティグマ現在 激怒 Lv10
-OK azeyma スティグマ現在 分身 Lv5
-OK azeyma スティグマ現在 全力 Lv5
-OK azeyma スティグマ 推奨49 ≤ 所持49
+OK azeyma スティグマ現在 分身 Lv10
+OK azeyma スティグマ現在 全力 Lv10
+OK azeyma スティグマ 推奨88 ≤ 所持89
 OK azeyma 通常結晶 現在309 = 申告309
 OK azeyma 通常結晶 現予算案309 = 現在309
 OK azeyma アスフェル 0 = 0
@@ -563,25 +564,6 @@ OK nime 追加13 盤4 r14c4 隣接
 OK nime 追加14 盤4 r2c2 隣接
 OK nime 追加15 盤4 r3c2 隣接
 OK nime 追加16 盤4 r4c2 隣接
-OK azema 付け替え1 盤2 r3c7 接続と残り3点
-OK azema 付け替え2 盤2 r3c6 接続と残り4点
-OK azema 付け替え3 盤3 r7c10 接続と残り3点
-OK azema 付け替え4 盤3 r7c11 接続と残り0点
-OK azema 付け替え5 盤4 r5c2 接続と残り3点
-OK azema 付け替え6 盤4 r5c3 接続と残り4点
-OK azema 付け替え7 盤4 r8c10 接続と残り3点
-OK azema 付け替え8 盤4 r9c10 接続と残り0点
-OK azema 付け替え9 盤1 r8c13 接続と残り3点
-OK azema 付け替え10 盤3 r5c5 接続と残り2点
-OK azema 付け替え11 盤3 r10c12 接続と残り1点
-OK azema 付け替え12 盤3 r3c8 接続と残り4点
-OK azema 付け替え13 盤3 r5c4 接続と残り1点
-OK azema 付け替え14 盤4 r12c4 接続と残り0点
-OK azema 付け替え15 盤3 r11c11 接続と残り1点
-OK azema 付け替え16 盤3 r12c11 接続と残り2点
-OK azema 付け替え17 盤3 r12c10 接続と残り3点
-OK azema 付け替え18 盤4 r13c4 接続と残り0点
-OK azema 付け替え後の収支と全盤一致
 OK azema 追加1 盤1 r4c3 隣接
 OK azema 追加2 盤1 r9c3 隣接
 OK azema 追加3 盤1 r10c9 隣接
@@ -631,29 +613,8 @@ OK nimeiya 追加6 盤3 r4c13 隣接
 OK nimeiya 追加7 盤3 r3c13 隣接
 OK nimeiya 追加8 盤3 r12c3 隣接
 OK nimeiya 追加9 盤3 r13c3 隣接
-OK nimeia 付け替え1 盤2 r9c3 接続と残り3点
-OK nimeia 付け替え2 盤1 r4c13 接続と残り2点
-OK nimeia 付け替え3 盤1 r4c11 接続と残り3点
-OK nimeia 付け替え4 盤1 r6c13 接続と残り2点
-OK nimeia 付け替え5 盤1 r5c11 接続と残り5点
-OK nimeia 付け替え6 盤2 r7c5 接続と残り2点
-OK nimeia 付け替え7 盤2 r5c5 接続と残り1点
-OK nimeia 付け替え8 盤2 r6c5 接続と残り0点
-OK nimeia 付け替え9 盤2 r7c3 接続と残り1点
-OK nimeia 付け替え10 盤2 r6c6 接続と残り0点
-OK nimeia 付け替え11 盤2 r9c4 接続と残り1点
-OK nimeia 付け替え12 盤3 r4c9 接続と残り0点
-OK nimeia 付け替え13 盤2 r9c5 接続と残り1点
-OK nimeia 付け替え14 盤3 r4c13 接続と残り0点
-OK nimeia 付け替え15 盤3 r4c11 接続と残り1点
-OK nimeia 付け替え16 盤3 r5c9 接続と残り0点
-OK nimeia 付け替え17 盤3 r5c11 接続と残り3点
-OK nimeia 付け替え18 盤2 r4c5 接続と残り1点
-OK nimeia 付け替え19 盤4 r8c4 接続と残り0点
-OK nimeia 付け替え20 盤4 r8c6 接続と残り1点
-OK nimeia 付け替え21 盤4 r6c4 接続と残り0点
-OK nimeia 付け替え22 盤4 r7c6 接続と残り3点
-OK nimeia 付け替え23 盤1 r11c8 接続と残り0点
+OK nimeia 付け替え1 盤2 r11c12 接続と残り1点
+OK nimeia 付け替え2 盤2 r8c4 接続と残り0点
 OK nimeia 付け替え後の収支と全盤一致
 OK nimeia 追加1 盤2 r3c4 隣接
 OK nimeia 追加2 盤2 r6c11 隣接
@@ -674,25 +635,6 @@ OK nimeia 追加16 盤4 r3c14 隣接
 OK nimeia 追加17 盤1 r4c6 隣接
 OK nimeia 追加18 盤1 r4c7 隣接
 OK nimeia 追加19 盤1 r5c7 隣接
-OK azeyma 付け替え1 盤4 r2c8 接続と残り4点
-OK azeyma 付け替え2 盤2 r8c9 接続と残り3点
-OK azeyma 付け替え3 盤1 r12c6 接続と残り2点
-OK azeyma 付け替え4 盤4 r8c10 接続と残り1点
-OK azeyma 付け替え5 盤2 r3c10 接続と残り0点
-OK azeyma 付け替え6 盤4 r14c2 接続と残り4点
-OK azeyma 付け替え7 盤2 r9c13 接続と残り3点
-OK azeyma 付け替え8 盤3 r9c11 接続と残り2点
-OK azeyma 付け替え9 盤4 r8c12 接続と残り1点
-OK azeyma 付け替え10 盤4 r14c7 接続と残り0点
-OK azeyma 付け替え11 盤1 r4c10 接続と残り1点
-OK azeyma 付け替え12 盤1 r3c12 接続と残り0点
-OK azeyma 付け替え13 盤1 r8c6 接続と残り1点
-OK azeyma 付け替え14 盤1 r4c3 接続と残り0点
-OK azeyma 付け替え15 盤4 r2c9 接続と残り1点
-OK azeyma 付け替え16 盤1 r7c12 接続と残り0点
-OK azeyma 付け替え17 盤1 r4c11 接続と残り1点
-OK azeyma 付け替え18 盤1 r10c9 接続と残り0点
-OK azeyma 付け替え後の収支と全盤一致
 OK azeyma 追加1 盤1 r12c5 隣接
 OK azeyma 追加2 盤1 r13c8 隣接
 OK azeyma 追加3 盤2 r3c4 隣接
@@ -853,9 +795,9 @@ OK nimeia pvp 配置表に 爆発の矢
 OK nimeia pvp 配置表に 支援射撃
 OK nimeia pvp 配置表に 大自然の息吹
 OK nimeia pvp 配置は12枠
+OK azeyma boss 配置表に 全力
 OK azeyma boss 配置表に 激怒
 OK azeyma boss 配置表に 破砕
-OK azeyma boss 配置表に 全力
 OK azeyma boss 配置表に 分身
 OK azeyma boss 配置表に 集中ガード
 OK azeyma boss 配置表に 空破斬
@@ -926,10 +868,10 @@ OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: このページの特化とマクロは、現行の日…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-25 19:14 に更新
+OK 公式データの取得日時を 2026-12-25 19:54 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（408件）
+OK id重複なし（399件）
 OK ページ内リンク 208件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
