@@ -25,6 +25,13 @@ def _signed(number):
     return f'<span class="cp-{color}">{value:+,}</span>'
 
 
+def _rate(value):
+    """判定は未丸め値で行い、表示だけを小数第2位に丸める。"""
+    label = f"{value:+.2f}%" if abs(value) >= 0.005 else "±0.00%"
+    color = "up" if value >= 0 else "down"
+    return f'<span class="cp-{color}">{label}</span>'
+
+
 def _link(url, label):
     return f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(label)} ↗</a>'
 
@@ -48,7 +55,8 @@ def _method():
 <li>パッシブはLv14まで1Lvあたり+100、15〜20が+200、21以降は+300と仮定。Lv15の扱いには異説があります。</li>
 <li>スティグマは使用点×100に、Lv5・10・15・20到達ごとに+500・+1,000・+1,500・+2,000を加算。75点ならLv20を1つで12,500、Lv10を5つで15,000です。</li>
 <li>装備を固定し、素Lvと盤の組み合わせを比較します。現在盤での配分に加え、別の盤で節目に届く場合も試し、実際につながる経路だけを採点します。通常4盤は結晶を共有し、特別盤は各盤の専用結晶で計算。スキルマスの表示Lv上昇は盤の差分だけに含めます。</li>
-<li>盤は複数の盤をまたぐスキルの節目も含め、1回あたり20結晶以内で推定100CP以上増える交換を探します。小差の入れ替えは省き、全組み合わせの最大値は保証できません。係数不明のマスは外さず、経由して取る不明効果は加点しません。PvP専用効果のCPは0と仮定しています。</li>
+<li>サブは1回20結晶以内で100CP以上伸びる交換を優先します。メインは100CP未満の交換や、通常4盤・アリエル・マルクタンの調査で見つけた大きな組み替えも比較。毎回、中央との接続と途中の結晶残高を確認します。全組み合わせの最大値は保証できません。</li>
+<li>メインは推定CPが同じなら、対ボスと雑魚のうち上昇率が低い方を比べ、高い案を選びます。そこも同じなら上昇率の合計で決めます。係数不明のマスは外さず、経由して取る不明効果は加点しません。PvP専用効果のCPは0と仮定しています。</li>
 <li>各キャラの現在CPを基準に係数を固定します。攻撃力やクリティカルなどには動画の実測でもずれがあります。未装着タイトルの所持状況、振り直し費用、未使用ポイントは公式プロフィールから確定できません。</li></ul>
 <h4>公式の過去データとの照合</h4>
 <p>2026年12月24日22時03分から25日14時41分までの差を比較しました。にめいやの装備・スキル・主神の既知分は推定+703、公式は+642。
@@ -62,9 +70,12 @@ def home(states, keys, plan_for):
     for k in keys:
         st = states[k]
         cp = st["info"]["profile"]["combatPower"]
-        a = plan_for(k)["main"]
+        plan = plan_for(k)
+        a = plan["main"]
+        policy = "メイン・火力を下げない" if plan.get("guarded") else "サブ・戦闘力優先"
         rows.append(f"""<a class="cp-row" href="#{e(k)}-cp">
-<strong>{e(st["C"]["name"])}</strong>
+<strong>{e(st["C"]["name"])}<small class="cp-policy">{policy}</small>
+<small class="cp-row-impact"><span>ボス {_rate(a.boss)}</span><span>雑魚 {_rate(a.mob)}</span></small></strong>
 <span><small>現在 </small>{cp:,}</span>
 <span><small>スキル </small>{_signed(a.skill_gain)}</span>
 <span><small>スティグマ </small>{_signed(a.stigma_gain)}</span>
@@ -72,12 +83,12 @@ def home(states, keys, plan_for):
 <b><small>合計 </small>{_signed(a.gain)}</b>
 <strong><small>推定 </small>{cp + a.gain:,} <i aria-hidden="true">›</i></strong></a>""")
     return f"""<section class="cp-overview" id="cp-overview"><h2>戦闘力の伸びしろ</h2>
-<p class="note">現在の使用点で振り直した場合の推定です。キャラ名を押すと、変更するLvと盤面の手順を確認できます。</p>
+<p class="note">現在の使用点で振り直した場合の推定です。メインのにめいやは対ボス・雑魚の火力指数をどちらも下げない範囲、サブ6人は戦闘力優先で選んでいます。キャラ名を押すと変更手順を確認できます。</p>
 <div class="cp-list"><div class="cp-row cp-head" aria-hidden="true"><span>キャラクター</span><span>公式CP</span>
 <span>スキル</span><span>スティグマ</span><span>盤面</span><span>増減</span><span>変更後の推定CP</span></div>
 {"".join(rows)}</div>
-<p class="note">タイトルや装備の交換、追加の結晶は含めていません。実戦火力や回復量、耐久力が下がる場合があります。</p>
-<p class="note">{_link("https://jinwktk.github.io/A2CharaGuide/cp-20261225.html", "2026年12月25日の振り直し早見表")}　14時41分時点の配分と、不敗のマントラをLv20に残す場合の比較を掲載しています。</p>
+<p class="note">タイトルや装備の交換、追加の結晶は含めていません。サブは戦闘力を優先するため、火力・回復量・耐久力が下がる場合があります。</p>
+<p class="note">{_link("https://jinwktk.github.io/A2CharaGuide/cp-20261225.html", "2026年12月25日の振り直し早見表（当時の記録）")}　14時41分時点の旧配分です。現在はこのページの方針を優先してください。</p>
 {_method()}</section>"""
 
 
@@ -166,7 +177,7 @@ def _specializations(st, a, picks):
     )
 
 
-def _stigmas(st, a):
+def _stigmas(st, a, guarded=False):
     current = st["stig_cur"]
     rows, stages = [], []
     for name in dict.fromkeys([*a.stigmas, *current]):
@@ -193,13 +204,18 @@ def _stigmas(st, a):
         [row for _, row in sorted(rows, key=lambda pair: pair[0])],
         "cp-st",
     )
-    note = (
-        "今の装着とLvを維持します。"
-        if all(cost == 0 for cost, _ in rows)
-        else "先に下げる技からポイントを戻します。"
-        if a.stigma_gain
-        else "CPは同じです。空き枠を埋める場合の案です。"
-    )
+    unchanged = all(current.get(name, 0) == a.stigmas.get(name, 0) for name in {*current, *a.stigmas})
+    if unchanged:
+        note = "今の装着とLvを維持します。"
+    elif a.stigma_gain:
+        note = "先に下げる技からポイントを戻します。"
+    elif guarded:
+        note = (
+            "CPは同点です。メインの同点比較により、対ボス・雑魚の低い方の火力上昇を優先して振り替えます。"
+            "下げるスティグマの防御・支援などの自動効果は失うため、下の効果名も確認してください。"
+        )
+    else:
+        note = "CPは同じですが、装着またはLvを振り替える案です。"
     effects = "<h4>変わる自動効果</h4><ul>" + "".join(stages) + "</ul>" if stages else ""
     return (
         f"<p>{len(a.stigmas)}枠　<b>{used} / {st['st0']}点</b>　残り {st['st0'] - used}点。"
@@ -266,7 +282,7 @@ def _lost_stats(totals):
 
 
 def _checkpoints(st, a, p):
-    """同じ素Lv・スティグマから、この区分の盤だけを途中まで動かした差を表示。"""
+    """指定の順番での火力・累計CPと、この区分だけで減る能力を表示。"""
     base = st["info"]["profile"]["combatPower"] + a.skill_gain + a.stigma_gain
     now = {b: set(cells) for b, cells in st["S0"].items()}
     before = cpplan.levels(st, a.raw, now)
@@ -282,34 +298,86 @@ def _checkpoints(st, a, p):
         start = end
         shown = cpplan.levels(st, a.raw, now)
         stats = _stat_changes(st, p["swaps"][:end])
-        estimate = base + round(gain)
-        if all(stats.get((key, ""), 0) >= 0 for key in ("HP", "MP")):
+        estimate = base + round(p.get("prior_gain", 0) + gain)
+        power = p.get("stop_power", {}).get(end)
+        safe_power = power is not None and cpplan.meets_floor(*power)
+        if gain >= 0 and safe_power and all(stats.get((key, ""), 0) >= 0 for key in ("HP", "MP")):
             preserved = (end, estimate)
         losses = [_lost_stats(stats)] + [
             f"{e(n)} {before[n]}→{lv}" for n, lv in shown.items() if lv < before[n]
         ]
         text = "、".join(filter(None, losses)) or "なし"
+        fire = f"ボス {_rate(power[0])}<br>雑魚 {_rate(power[1])}" if power is not None else "—"
         rows.append(
-            f"<tr><td>{end}</td><td>{estimate:,}<small>盤 {_signed(gain)}</small></td><td>{text}</td></tr>"
+            f"<tr><td>{end}</td><td>{estimate:,}<small>盤 {_signed(gain)}</small></td>"
+            f"<td>{fire}</td><td>{text}</td></tr>"
         )
     note = ""
     if preserved and preserved[0] < len(p["swaps"]):
         step, estimate = preserved
         note = (
-            f'<p class="cp-callout">盤でHP・MPを減らさずに進めるなら、<b>{step}手目</b>で一区切り。'
-            f"素Lv・スティグマと合わせて推定 <b>{estimate:,} CP</b>です。</p>"
+            f'<p class="cp-callout"><b>{step}手目</b>で一区切り。ここではこの区分のHP・MPが減らず、'
+            f"火力指数も公式の現在値以上です。推定 <b>{estimate:,} CP</b>です。</p>"
         )
     explanation = (
-        "<p>上の素Lv・スティグマと、この区分の盤だけを変更した場合です。"
-        "減る能力と表示Lvは素Lvの変更後から比較しています。</p>"
+        "<p>推定CPと火力指数は素Lv・スティグマを含む累計です。減る能力と表示Lvはこの区分だけの差です。"
+        "火力の判定には丸める前の値を使います。</p>"
     )
-    table = _table(("手数", "推定CP", "盤で減るもの"), rows, "cp-stages")
+    table = _table(("手数", "推定CP", "火力指数", "この区分で減るもの"), rows, "cp-stages")
     return note + _fold("途中で止めた場合", "CPと損失を比較", explanation + table)
+
+
+def _sequence(plan):
+    if not plan.get("guarded") or not plan.get("stages"):
+        return ""
+    rows = []
+    for i, stage in enumerate(plan["stages"], 1):
+        rows.append(
+            f'<tr><td>{i}</td><th scope="row">{e(stage["name"])}</th>'
+            f"<td>{_signed(stage['gain'])}</td><td>{_rate(stage['boss'])}</td>"
+            f"<td>{_rate(stage['mob'])}</td></tr>"
+        )
+    table = _table(("順", "反映する区分", "累計CP差", "対ボス", "雑魚"), rows, "cp-sequence")
+    return (
+        '<h4>この順で反映</h4><p class="cp-caution">火力を先に補う順です。区分を単独で動かした値や、'
+        "順番を変えた途中状態では火力が下がる場合があります。メインの火力条件は、下の全区分を反映した最終状態で判定しています。</p>"
+        + table
+    )
+
+
+def _earlier_stop(st, plan):
+    """同じ交換経路で、最終案より両方の火力に余裕がある最も高いCPの区切り。"""
+    if not plan.get("guarded"):
+        return ""
+    main = plan["main"]
+    current = st["info"]["profile"]["combatPower"]
+    best = None
+    for name in plan["order"]:
+        route = plan["boards"][name]
+        for step, gain in route["stops"]:
+            boss, mob = route["stop_power"][step]
+            if round(boss, 2) <= round(main.boss, 2) or round(mob, 2) <= round(main.mob, 2):
+                continue
+            total = main.skill_gain + main.stigma_gain + round(route["prior_gain"] + gain)
+            if 0 < total < main.gain and (best is None or total > best[0]):
+                best = (total, name, step, boss, mob)
+    if best is None:
+        return ""
+    gain, name, step, boss, mob = best
+    return (
+        f'<p class="cp-callout"><b>火力に余裕を残す場合</b>　上の順で進め、{e(name)}の{step}手目で止めると'
+        f"推定 <b>{current + gain:,} CP</b>。最終案より{main.gain - gain:,} CP低く、"
+        f"現在比で対ボス {_rate(boss)}・雑魚 {_rate(mob)} です。</p>"
+    )
 
 
 def _boards(k, st, plan, svg_board):
     a = plan["main"]
-    body = ["<p>通常4盤は結晶を共有します。アリエル・アスフェル・マルクタンは別会計です。</p>"]
+    body = [
+        "<p>通常4盤は結晶を共有します。アリエル・アスフェル・マルクタンは別会計です。</p>",
+        _sequence(plan),
+        _earlier_stop(st, plan),
+    ]
     before = cpplan.levels(st, a.raw, st["S0"])
     changes = [f"{e(n)} {before[n]}→{lv}" for n, lv in a.shown.items() if lv != before[n]]
     if changes:
@@ -319,13 +387,30 @@ def _boards(k, st, plan, svg_board):
             + "</p>"
         )
     growth = []
-    for name, p in plan["boards"].items():
+    boards = list(plan["boards"].items())
+    if plan.get("guarded") and plan.get("order"):
+        order = {name: i for i, name in enumerate(plan["order"])}
+        boards.sort(key=lambda item: (not item[1]["swaps"], order.get(item[0], len(order))))
+    for name, p in boards:
         if p["swaps"]:
-            if len(p["stops"]) > 1:
-                steps = "　".join(f"<span>{i}手目 {_signed(value)}</span>" for i, value in p["stops"])
+            if len(p["stops"]) > 1 or p.get("stop_power"):
+                steps = []
+                for i, value in p["stops"]:
+                    power = p.get("stop_power", {}).get(i)
+                    fire = (
+                        f"<small>ボス {_rate(power[0])} ／ 雑魚 {_rate(power[1])}</small>"
+                        if power is not None
+                        else ""
+                    )
+                    steps.append(f"<span>{i}手目 {_signed(value)}{fire}</span>")
+                context = (
+                    "上の順番で、ここより前の区分まで反映した場合の火力です。"
+                    if plan.get("order")
+                    else "素Lv・スティグマとこの区分だけを変更した場合の火力です。"
+                )
                 body.append(
-                    f"<p>{e(name)}で結晶の収支が0に戻る区切りと、そこまでの推定増分です。"
-                    f'途中で止めるときはこの手数を目安にしてください。</p><div class="cp-stops">{steps}</div>'
+                    f"<p>{e(name)}で結晶の収支が0に戻る手数と、この区分の推定CP差です。{context}</p>"
+                    f'<div class="cp-stops">{"".join(steps)}</div>'
                 )
                 body.append(_checkpoints(st, a, p))
             body.append(boardview.cp_exchange(k, st, svg_board, name, p))
@@ -481,12 +566,9 @@ def _losses(st, a):
 
 
 def _impact(a):
-    def change(value):
-        return f"{value:+.2f}%" if abs(value) >= 0.005 else "±0.00%"
-
     return (
-        f'<p class="cp-impact">火力指数の試算<span>対ボス <b>{change(a.boss)}</b></span>'
-        f"<span>雑魚狩り <b>{change(a.mob)}</b></span></p>"
+        f'<p class="cp-impact">火力指数の試算<span>対ボス <b>{_rate(a.boss)}</b></span>'
+        f"<span>雑魚狩り <b>{_rate(a.mob)}</b></span></p>"
     )
 
 
@@ -539,6 +621,30 @@ def _measure(st, plan):
 def character(k, st, plan, svg_board, picks):
     a, kept = plan["main"], plan["kept"]
     cp = st["info"]["profile"]["combatPower"]
+    guarded = bool(plan.get("guarded"))
+    if guarded:
+        policy = (
+            '<p class="cp-policy-note"><b>メインの選定条件</b>　対ボス・雑魚の火力指数が丸める前の値で両方とも現在以上になる案に絞りました。'
+            f"スキル {st['sk0']}点・スティグマ {st['st0']}点と今の結晶で、探索した候補の中で戦闘力が最大です。"
+            "</p>"
+        )
+        if 0 <= min(a.boss, a.mob) < 0.05 and a.gain > 0:
+            policy += (
+                '<p class="note">火力の上積みはわずかです。'
+                f"対ボス {a.boss:+.3f}%・雑魚 {a.mob:+.3f}%の試算なので、"
+                "変更前後に同じ敵・同じ回しで実測してください。</p>"
+            )
+        unconstrained = plan.get("unconstrained")
+        if unconstrained is not None and unconstrained.gain > a.gain:
+            policy += (
+                f'<p class="cp-caution"><b>さらに{unconstrained.gain - a.gain:,} CP上がる案は除外</b>　'
+                f"現在比で対ボス {_rate(unconstrained.boss)}・雑魚 {_rate(unconstrained.mob)} と試算されるためです。</p>"
+            )
+    else:
+        policy = (
+            '<p class="cp-policy-note"><b>サブの選定条件</b>　公式の現在使用点で戦闘力を優先しています。'
+            "対ボス・雑魚の火力指数が下がる候補も含みます。</p>"
+        )
     moves = (move for p in plan["boards"].values() for move in p["swaps"])
     lost = _lost_stats(_stat_changes(st, moves))
     cost = f'<p class="cp-caution"><b>盤の交換で減る能力</b>　{lost}</p>' if lost else ""
@@ -550,18 +656,24 @@ def character(k, st, plan, svg_board, picks):
     blurb = f"""<div class="cp-totals"><div><small>現在の公式CP</small><strong>{cp:,}</strong></div>
 <div><small>振り直しで</small><strong>{_signed(a.gain)}</strong></div>
 <div><small>推定CP</small><strong>{cp + a.gain:,}</strong></div></div>
-<p class="note">公式の使用点で試算。タイトル・装備・追加結晶は別枠です。数値は非公式の推定です。</p>
-{_priority(st, a)}{_losses(st, a)}{cost}{_impact(a)}
-<p class="note">火力指数は従来の回しで比較した参考値です。実測DPS、支援・回復・耐久の変化は含みません。</p>"""
+{_impact(a)}{policy}
+{_priority(st, a)}{_losses(st, a)}{cost}
+<p class="note">現在の装備・タイトルと従来の回しで、全手順を終えたときの推定です。火力指数は小数第2位まで表示し、支援・回復・耐久は含みません。実測DPSを保証しません。</p>"""
     parts = [blurb]
     for slug, label, gain, body in [
         ("skill", "スキルの振り直し", a.skill_gain, _skills(st, a) + _specializations(st, a, picks)),
-        ("stigma", "スティグマの配分", a.stigma_gain, _stigmas(st, a) + _extra_stigma(st, plan)),
+        (
+            "stigma",
+            "スティグマの配分",
+            a.stigma_gain,
+            _stigmas(st, a, guarded=guarded) + _extra_stigma(st, plan),
+        ),
         ("board", "ディーヴァニオン", a.board_gain, _boards(k, st, plan, svg_board)),
     ]:
         parts.append(_fold(label, f"{_signed(gain)} CP", body, f"{k}-cp-{slug}"))
     alt = (
-        "<p>こちらは上の案と併用せず、公式の現在値から選びます。盤は動かさず、パッシブLvと"
+        ("<p><b>メインの火力条件で選んだ案ではありません。</b>　" if guarded else "<p>")
+        + "こちらは上の案と併用せず、公式の現在値から選びます。盤は動かさず、パッシブLvと"
         "アクティブの特化段階、スティグマの自動効果の段階を保ちます。</p>"
         + _impact(kept)
         + "<h4>スキル</h4>"

@@ -96,6 +96,102 @@ class CombatPowerBoardTest(unittest.TestCase):
         self.assertEqual(p["future_gain"], 1000)
         self.assertEqual(p["remaining"], 0)
 
+    def test_minimum_gain_can_be_lowered_without_accepting_a_loss(self):
+        state = gen.STATE["nimeia"]
+        raw = self.raw_skills(state)
+        strict = cpboard.plan(state, raw, extra=0, min_gain=10_000)
+        permissive = cpboard.plan(state, raw, extra=0, min_gain=0)
+        self.assertEqual(strict["swaps"], [])
+        self.assertGreaterEqual(permissive["gain"], 0)
+        if permissive["swaps"]:
+            self.assertGreater(permissive["gain"], 0)
+        with self.assertRaises(ValueError):
+            cpboard.plan(state, raw, min_gain=-1)
+
+    def test_route_removes_a_bridge_last_and_records_safe_stops(self):
+        start, bridge, leaf, first, last = (8, 8), (8, 9), (8, 10), (7, 8), (7, 9)
+        state = {
+            "B": {},
+            "S0": {},
+            "C": {"open_boards": [1, 2, 3, 4]},
+            "info": {"profile": {"combatPower": 200000}},
+            "skills": [],
+        }
+        targets = {}
+        for board in range(1, 5):
+            state["B"][board] = {start: dict(type="Start", grade="None", effectList=[])}
+            state["S0"][board] = {start}
+            targets[board] = {start}
+        state["B"][1].update(
+            {
+                bridge: dict(type="Stat", grade="Common", effectList=[{"desc": "追加攻撃力 +1"}]),
+                leaf: dict(type="Stat", grade="Common", effectList=[{"desc": "HP +100"}]),
+                first: dict(type="Stat", grade="Common", effectList=[{"desc": "クリティカル +5"}]),
+                last: dict(type="Stat", grade="Common", effectList=[{"desc": "追加攻撃力 +1"}]),
+            }
+        )
+        state["S0"][1].update((bridge, leaf))
+        targets[1].update((first, last))
+
+        result = cpboard.route(state, {}, targets, extra=0)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["now"], targets)
+        self.assertEqual(result["swaps"][0][:2], (1, leaf))
+        self.assertEqual(result["swaps"][2][:2], (1, bridge))
+        self.assertEqual([index for index, _ in result["stops"]], [2, 4])
+        self.assert_plan_operations(state, result, (1, 2, 3, 4), 0)
+        self.assertEqual(len({(b, p) for b, p, _ in result["swaps"]}), 4)
+
+        # 不明な既得効果、別会計、古い座標や予算差は安全に拒否する。
+        state["B"][1][leaf]["effectList"][0]["desc"] = "係数不明 +1"
+        self.assertIsNone(cpboard.route(state, {}, targets))
+        self.assertIsNone(cpboard.route(state, {}, {6: {start}}))
+        stale = {board: set(cells) for board, cells in targets.items()}
+        stale[1].add((1, 1))
+        self.assertIsNone(cpboard.route(state, {}, stale))
+
+    def test_reconnects_a_special_board_with_a_temporary_refund_and_restores_the_leaf(self):
+        start, bridge, end, leaf, detour = (8, 8), (8, 9), (9, 9), (8, 7), (9, 8)
+        nodes = {
+            p: dict(type="Stat", grade="Common", effectList=[{"desc": "HP +100"}])
+            for p in (bridge, end, leaf, detour)
+        }
+        nodes[start] = dict(type="Start", grade="None", effectList=[])
+        nodes[detour]["effectList"] = [{"desc": "クリティカル +5"}]
+        state = {
+            "B": {7: nodes},
+            "S0": {7: {start, bridge, end, leaf}},
+            "C": {"open_boards": [7]},
+            "skills": [],
+            "info": {"profile": {"combatPower": 200000}},
+        }
+        target = {7: {start, detour, end, leaf}}
+        result = cpboard.route(state, {}, target, extra=0)
+        self.assert_plan_operations(state, result, (7,), 0)
+        self.assertEqual(result["swaps"], [(7, leaf, -1), (7, detour, 1), (7, bridge, -1), (7, leaf, 1)])
+        self.assertEqual(result["now"], target)
+        self.assertEqual([n for n, _ in result["stops"]], [2, 4])
+        nodes[leaf]["effectList"] = [{"desc": "係数不明 +1"}]
+        nodes[end]["effectList"] = [{"desc": "係数不明 +1"}]
+        self.assertIsNone(cpboard.route(state, {}, target))
+
+    def test_route_returns_plan_shaped_result_for_stationary_forbidden_boards(self):
+        state = gen.STATE["nyr"]
+        raw = self.raw_skills(state)
+        pvp = cpboard.route(state, raw, {6: set(state["S0"][6])})
+        self.assertIsNotNone(pvp)
+        self.assertFalse(pvp["locked"])
+        self.assertEqual(pvp["swaps"], [])
+        self.assertEqual(pvp["growth"], [])
+
+        locked = cpboard.route(state, raw, {7: set(state["S0"][7])})
+        self.assertIsNotNone(locked)
+        self.assertTrue(locked["locked"])
+        self.assertEqual(locked["remaining"], 20)
+        changed = set(state["S0"][7]) | {next(iter(set(state["B"][7]) - state["S0"][7]))}
+        self.assertIsNone(cpboard.route(state, raw, {7: changed}))
+        self.assertIsNone(cpboard.route({}, {}, {6: {(8, 8)}}))
+
     def test_negative_extra_is_rejected_before_any_search(self):
         with self.assertRaises(ValueError):
             cpboard.plan({}, {}, extra=-1)

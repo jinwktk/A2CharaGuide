@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from copy import copy
 from dataclasses import dataclass
-from itertools import permutations
-from math import isclose
+from itertools import permutations, product
+from math import isclose, isfinite
 
 import bd
 import cpalloc
 import cpboard
 import cpgear
+import cpsearch
 import synergy
 from cpmodel import skill_cp, stat_cp, stigma_cp
 from gdata import SKILL_COST, STIG_COST
@@ -205,6 +206,14 @@ class Allocation:
         return self.skill_gain + self.stigma_gain + round(self.board_gain)
 
 
+def _power(state, model, raw, stigmas, boards, baseline):
+    """丸める前の差で比較する。現在と同じ火力なら浮動小数点の除算誤差も0になる。"""
+    trial = copy(model)
+    trial.skbase = {s["name"]: raw[s["name"]] + s["g"] for s in state["skills"]}
+    scores = synergy.scores(trial, boards, stigmas)
+    return tuple(100 * (after - before) / before for after, before in zip(scores, baseline))
+
+
 def allocation(state, model, raw, stigmas, boards):
     before_swap = levels(state, raw, state["S0"])
     shown = levels(state, raw, boards)
@@ -214,10 +223,8 @@ def allocation(state, model, raw, stigmas, boards):
 
     # 火力との両立を比較。装備だけを残して素Lvを入れ替え、共有モデルを汚さない。
     baseline = synergy.scores(model, state["S0"], state["stig_cur"])
-    trial = copy(model)
-    trial.skbase = {s["name"]: raw[s["name"]] + s["g"] for s in state["skills"]}
-    boss, mob = synergy.ratio(synergy.scores(trial, boards, stigmas), baseline)
-    return Allocation(raw, stigmas, shown, skill_gain, stigma_gain, board_gain, boss - 100, mob - 100)
+    boss, mob = _power(state, model, raw, stigmas, boards, baseline)
+    return Allocation(raw, stigmas, shown, skill_gain, stigma_gain, board_gain, boss, mob)
 
 
 def skill_and_board(state):
@@ -262,6 +269,144 @@ def skill_and_board(state):
             return best, normal
 
 
+def meets_floor(boss, mob):
+    return all(isfinite(value) and value >= 0 for value in (boss, mob))
+
+
+def _candidates(state, plans, primary, kept) -> dict:
+    normal, special = cpsearch.layouts(state, GROUPS, plans, primary.raw, kept)
+    # Lvの順列はCPが同じ。盤との直積を全てメモリ上に展開せず、評価する時に開く。
+    stigmas: dict[int, list[dict[str, int]]] = {}
+    current = score_stigmas(state["stig_cur"])
+    for trial in cpsearch.stigma_options(state, primary.stigmas, kept):
+        stigmas.setdefault(score_stigmas(trial) - current, []).append(trial)
+    # 特別盤にはスキルマスがないので、各区分の差を一度だけ算出できる。
+    specials = []
+    for sections in product(*special):
+        cells = {b: positions for section in sections for b, positions in section.items()}
+        specials.append((cells, stat_diff(state, cells)))
+    by_gain: dict[int, list[tuple]] = {}
+    for cells, raw in normal:
+        skills = score_skills(state, levels(state, raw, cells))
+        board = stat_diff(state, cells)
+        for other, diff in specials:
+            boards = {**cells, **other}
+            gain = skills + round(board + diff)
+            for points, trials in stigmas.items():
+                total = gain + points
+                if total >= 0:
+                    by_gain.setdefault(total, []).append((raw, trials, boards))
+    return by_gain
+
+
+def _choose(candidates, power, *, skip=None):
+    """推定CP順に両指数を計算。同じCPの候補を全て比べてから枝刈りする。"""
+    best = rejected = None
+    for gain in sorted(candidates, reverse=True):
+        for raw, trials, boards in candidates[gain]:
+            if skip is not None and skip(raw, boards):
+                continue
+            for stigmas in trials:
+                pair = power(raw, stigmas, boards)
+                if not all(map(isfinite, pair)):
+                    continue
+                score = gain, min(pair), sum(pair)
+                if meets_floor(*pair):
+                    if best is None or score > best[0]:
+                        best = score, (raw, stigmas, boards)
+                elif rejected is None or score > rejected[0]:
+                    rejected = score, (raw, stigmas, boards)
+        if best is not None:
+            break
+    return best[1] if best else None, rejected[1] if rejected else None
+
+
+def _guarded(state, model, plans, primary, kept):
+    baseline = synergy.scores(model, state["S0"], state["stig_cur"])
+
+    def power(raw, stigmas, boards):
+        return _power(state, model, raw, stigmas, boards, baseline)
+
+    candidates = _candidates(state, plans, primary, kept)
+    # 素Lvの再配分で交換順の評価が変わる。交換できない組み合わせだけを外して再選定する。
+    blocked = []
+
+    def skip(raw, boards):
+        return any(
+            raw == r and all(boards[b] == cells for b, cells in target.items()) for r, target in blocked
+        )
+
+    while True:
+        pick, failed = _choose(candidates, power, skip=skip if blocked else None)
+        fallback = pick is None
+        if fallback:
+            current = {n: lv for n, lv in state["stig_cur"].items() if lv}
+            pick = ({s["name"]: s["base0"] for s in state["skills"]}, current, state["S0"])
+        chosen = {}
+        for name, group in GROUPS.items():
+            target = {b: pick[2][b] for b in group}
+            route = cpboard.route(state, pick[0], target, extra=EXTRA_CRYSTALS)
+            if route is None:
+                if fallback:
+                    raise ValueError(f"{name}の現在の盤面を確認できません")
+                blocked.append((pick[0], target))
+                break
+            chosen[name] = route
+        else:
+            break
+    best = allocation(state, model, *pick)
+    rejected = allocation(state, model, *failed) if failed else None
+    if not meets_floor(best.boss, best.mob):
+        raise ValueError("メインの火力指数を確認できません")
+    excluded = rejected if rejected is not None and rejected.gain > best.gain else None
+    return best, chosen, excluded
+
+
+def _stages(state, model, main, plans):
+    """火力を補う盤を先に動かす。各区分の完了時点を、既に変えた盤も含めて比較する。"""
+    names = [name for name, plan in plans.items() if plan["swaps"]]
+    cache = {}
+
+    def stage(prefix):
+        key = frozenset(prefix)
+        if key not in cache:
+            cells = dict(state["S0"])
+            for name in prefix:
+                cells.update(plans[name]["now"])
+            cache[key] = allocation(state, model, main.raw, main.stigmas, cells)
+        option = cache[key]
+        return dict(
+            name=prefix[-1] if prefix else "素Lv・スティグマ",
+            gain=option.gain,
+            boss=option.boss,
+            mob=option.mob,
+        )
+
+    def rank(order):
+        margins = [min(row["boss"], row["mob"]) for row in (stage(order[:i]) for i in range(1, len(order)))]
+        return min(margins, default=0), sum(margins)
+
+    order = max(permutations(names), key=rank)
+    return list(order), [stage(order[:i]) for i in range(len(order) + 1)]
+
+
+def _stop_power(state, model, main, plans, order):
+    """画面で指定した順番まで反映済みとして、各区切りを公式の現在値と比較する。"""
+    baseline = synergy.scores(model, state["S0"], state["stig_cur"])
+    boards = dict(state["S0"])
+    prior = 0.0
+    for name in order or plans:
+        route = plans[name]
+        route["prior_gain"] = prior
+        route["stop_power"] = {
+            end: _power(state, model, main.raw, main.stigmas, {**boards, **cells}, baseline)
+            for end, cells in cpsearch.checkpoints(state, route)
+        }
+        if order:
+            boards.update(route["now"])
+            prior += route["gain"]
+
+
 def build(state, model):
     raw, normal = skill_and_board(state)
     current = state["S0"]
@@ -277,6 +422,15 @@ def build(state, model):
     kept = allocation(
         state, model, cpalloc.skills(state, protect=True), cpalloc.stigmas(state, protect=True), current
     )
+    guarded = state["C"]["k"] == "nimeiya"
+    excluded = None
+    order, stages = [], []
+    if guarded:
+        main, plans, excluded = _guarded(state, model, plans, main, kept)
+        raw, selected = main.raw, main.stigmas
+        boards = {b: cells for plan in plans.values() for b, cells in plan["now"].items()}
+        order, stages = _stages(state, model, main, plans)
+    _stop_power(state, model, main, plans, order)
     if not isclose(sum(plan["gain"] for plan in plans.values()), main.board_gain, abs_tol=1e-5):
         raise ValueError("盤のステータスと表示Lvの合計が合いません")
     for option in (main, kept):
@@ -287,6 +441,10 @@ def build(state, model):
             raise ValueError("公式の使用点を超える配分です")
     additional = max(0, state["C"]["declared"]["stig"] - state["st0"])
     return dict(
+        guarded=guarded,
+        order=order,
+        stages=stages,
+        unconstrained=excluded,
         main=main,
         kept=kept,
         boards=plans,

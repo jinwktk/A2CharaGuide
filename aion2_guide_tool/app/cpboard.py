@@ -241,7 +241,7 @@ def _added(state, sets, path):
     return result
 
 
-def _best_swap(state, raw, sets, boards, protected, original, removed_before):
+def _best_swap(state, raw, sets, boards, protected, original, removed_before, min_gain):
     levels = _levels(state, raw, _global_sets(state, sets))
     paths = list(_paths(state, sets, boards, levels, 20, removed_before))
     if not paths:
@@ -256,7 +256,7 @@ def _best_swap(state, raw, sets, boards, protected, original, removed_before):
         gain = _operation_gain(
             state, raw, sets, removals=[(b, q) for b, q, _ in moves], additions=path, levels=levels
         )
-        if gain < MIN_SWAP_GAIN:
+        if gain <= 0 or gain < min_gain:
             continue
         key = (gain / cost, gain, -len(moves) - len(path))
         if best is None or key > best[0]:
@@ -267,7 +267,7 @@ def _best_swap(state, raw, sets, boards, protected, original, removed_before):
     return best
 
 
-def _grow(state, raw, sets, boards, budget):
+def _grow(state, raw, sets, boards, budget, forbidden=()):
     result = _copy_sets(sets)
     operations = []
     remaining = max(0, budget)
@@ -275,7 +275,7 @@ def _grow(state, raw, sets, boards, budget):
     while remaining:
         best = None
         levels = _levels(state, raw, _global_sets(state, result))
-        for cost, path in _paths(state, result, boards, levels, remaining):
+        for cost, path in _paths(state, result, boards, levels, remaining, forbidden):
             gain = _operation_gain(state, raw, result, additions=path, levels=levels)
             if gain <= 0:
                 continue
@@ -292,7 +292,7 @@ def _grow(state, raw, sets, boards, budget):
     return result, operations, _score(state, raw, _global_sets(state, result)) - baseline, remaining
 
 
-def plan(state, raw, boards=NORMAL_BOARDS, extra=20):
+def plan(state, raw, boards=NORMAL_BOARDS, extra=20, *, min_gain=MIN_SWAP_GAIN):
     """現在予算のCP優先交換と、追加結晶での次の経路を返す。
 
     通常4盤は共有会計、アリエルとマルクタンは各専用結晶で独立に探索する。
@@ -301,6 +301,8 @@ def plan(state, raw, boards=NORMAL_BOARDS, extra=20):
     boards = tuple(dict.fromkeys(boards))
     if type(extra) is not int or extra < 0:
         raise ValueError("追加結晶は0以上の整数です")
+    if isinstance(min_gain, bool) or not isinstance(min_gain, (int, float)) or min_gain < 0:
+        raise ValueError("交換の最小CPは0以上の数値です")
     if not boards or any(board not in state["B"] for board in boards):
         raise ValueError("対象盤は1〜7から1つ以上指定してください")
     if any(board <= 4 for board in boards) and any(board > 4 for board in boards):
@@ -334,7 +336,16 @@ def plan(state, raw, boards=NORMAL_BOARDS, extra=20):
         removed_before = set()
         # 1回で取得済みのマスを少なくとも1つ外し、戻さないので有限。
         while True:
-            best = _best_swap(state, raw, current, active_boards, protected, original, removed_before)
+            best = _best_swap(
+                state,
+                raw,
+                current,
+                active_boards,
+                protected,
+                original,
+                removed_before,
+                min_gain,
+            )
             if best is None:
                 break
             _, current, operations, improvement = best
@@ -361,3 +372,298 @@ def plan(state, raw, boards=NORMAL_BOARDS, extra=20):
         "remaining": remaining,
         "locked": False,
     }
+
+
+def _route_targets(state, targets):
+    """外部計算の目標を検証し、盤順を正規化する。"""
+    if not isinstance(targets, dict) or not targets:
+        return None
+    keys = set(targets)
+    if keys == set(NORMAL_BOARDS):
+        boards = NORMAL_BOARDS
+    elif keys in ({5}, {6}, {7}):
+        boards = tuple(keys)
+    else:
+        return None
+    opened = set(state["C"].get("open_boards", state["B"]))
+    normalized = {}
+    for board in boards:
+        positions = targets[board]
+        if not isinstance(positions, set):
+            return None
+        if (board not in opened or board == 6) and positions != state["S0"][board]:
+            return None
+        if any(
+            not isinstance(position, tuple)
+            or len(position) != 2
+            or any(type(value) is not int for value in position)
+            or position not in state["B"][board]
+            for position in positions
+        ):
+            return None
+        starts = {position for position, node in state["B"][board].items() if node["type"] == "Start"}
+        if not starts or not starts <= positions or not bd.connected(state["B"][board], positions):
+            return None
+        normalized[board] = set(positions)
+    return boards, normalized
+
+
+def _tactical_value(node):
+    """同程度のCPなら、火力・特化に関わるセルを途中状態へ先に残す。"""
+    if node["type"] == "SkillLevel":
+        return 4
+    text = " ".join(effect.get("desc", "") for effect in node.get("effectList") or ())
+    weights = (
+        ("ダメージ増幅", 3),
+        ("攻撃力", 3),
+        ("クリティカル", 2),
+        ("命中", 1),
+    )
+    return max((weight for word, weight in weights if word in text), default=0)
+
+
+def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops):
+    """停止点優先で試し、必要なら橋を外せるまで残高を貯める。"""
+    current = _copy_sets(initial)
+    swaps = []
+    stops = []
+    balance = 0
+    touched = set()
+    while current != target:
+        levels = _levels(state, raw, _global_sets(state, current))
+        removable = []
+        addable = []
+        for board in boards:
+            nodes = state["B"][board]
+            exclusive = current[board] - target[board]
+            removable_now = set()
+            for position in sorted(exclusive):
+                if (board, position) in touched:
+                    return None
+                reduced = current[board] - {position}
+                if not bd.connected(nodes, reduced):
+                    continue
+                removable_now.add(position)
+                cost = _node_cost(nodes[position])
+                loss = -_operation_gain(
+                    state,
+                    raw,
+                    current,
+                    removals=[(board, position)],
+                    levels=levels,
+                )
+                removable.append(
+                    (loss / cost, _tactical_value(nodes[position]), loss, board, position, cost)
+                )
+            for position in sorted(target[board] - current[board]):
+                if (board, position) in touched:
+                    return None
+                if not any(neighbor in current[board] for neighbor in bd.nb(position, nodes)):
+                    continue
+                cost = _node_cost(nodes[position])
+                if cost > balance:
+                    continue
+                gain = _operation_gain(
+                    state,
+                    raw,
+                    current,
+                    additions=[(board, position)],
+                    levels=levels,
+                )
+                exact = cost == balance
+                neighbors = [q for q in bd.nb(position, nodes) if q in current[board]]
+                unlocks = 0
+                # 既得側との接点が1つだけなら葉が増えるだけで、橋の迂回路にはならない。
+                if len(neighbors) >= 2:
+                    trial = set(current[board])
+                    trial.add(position)
+                    unlocks = sum(
+                        bd.connected(nodes, trial - {other})
+                        for other in exclusive - removable_now
+                        if nodes[other]["type"] != "Start"
+                    )
+                addable.append(
+                    (
+                        (exact, unlocks) if prefer_stops else (unlocks, exact),
+                        gain / cost,
+                        _tactical_value(nodes[position]),
+                        gain,
+                        board,
+                        position,
+                        cost,
+                    )
+                )
+
+        if addable and (prefer_stops or not removable):
+            _, _, _, _, board, position, cost = max(addable)
+            current[board].add(position)
+            balance -= cost
+            delta = cost
+        elif removable:
+            _, _, _, board, position, cost = min(removable)
+            current[board].remove(position)
+            balance += cost
+            delta = -cost
+        else:
+            return None
+        touched.add((board, position))
+        swaps.append((board, position, delta))
+        if balance < 0 or not bd.connected(state["B"][board], current[board]):
+            return None
+        if balance == 0:
+            gain = _score(state, raw, _global_sets(state, current)) - baseline
+            stops.append((len(swaps), float(gain)))
+
+    if balance != 0 or any(current[board] != target[board] for board in boards):
+        return None
+    return current, swaps, stops, touched
+
+
+def _bridge(nodes, current, target):
+    """現盤と目標の共通部分が分断されているとき、目標マスを通る最短の迂回を探す。"""
+    shared = current & target
+    todo = set(shared)
+    routes = []
+    grid = {p: nodes[p] for p in target}
+    while todo:
+        pending = [min(todo)]
+        component = set()
+        while pending:
+            pos = pending.pop()
+            if pos in todo:
+                component.add(pos)
+                todo.remove(pos)
+                pending.extend(bd.nb(pos, grid))
+        if component == shared:
+            return []
+        distances, previous = bd.dist_from(grid, component)
+        for end in shared - component:
+            path = bd.path(previous, component, end)[:-1]
+            if path and shared.isdisjoint(path):
+                routes.append((distances[end] - _node_cost(nodes[end]), path))
+    return min(routes)[1] if routes else []
+
+
+def _reroute_special(state, raw, board, initial, target, baseline):
+    """旧経路が切れない時だけ既得の端を一時解除。迂回後は元のマスも取り直す。"""
+    nodes = state["B"][board]
+    current = set(initial)
+    moves = []
+    stops = []
+    balance = 0
+    touched = set()
+
+    def move(pos):
+        nonlocal balance
+        price = _node_cost(nodes[pos])
+        if pos in current:
+            current.remove(pos)
+            price = -price
+        else:
+            current.add(pos)
+        balance -= price
+        if balance < 0 or not bd.connected(nodes, current):
+            raise ValueError("経路変更に必要な結晶か中央への接続が不足しています")
+        moves.append((board, pos, price))
+        touched.add((board, pos))
+        if balance == 0:
+            cells = _global_sets(state, {board: current})
+            stops.append((len(moves), _score(state, raw, cells) - baseline))
+
+    while current - target:
+        removable = [p for p in current - target if bd.connected(nodes, current - {p})]
+        if removable:
+            move(min(removable, key=lambda p: (_tactical_value(nodes[p]), p)))
+            continue
+        path = _bridge(nodes, current, target)
+        if not path:
+            return None
+        if sum(_node_cost(nodes[p]) for p in path) > balance:
+            leaves = [
+                p
+                for p in current & target
+                if (board, p) not in touched
+                and nodes[p]["type"] == "Stat"
+                and not _unknown_node(state, board, p)
+                and sum(q in current for q in bd.nb(p, nodes)) == 1
+                and bd.connected(nodes, target - {p})
+            ]
+            if not leaves:
+                return None
+            move(min(leaves, key=lambda p: (_tactical_value(nodes[p]), _node_cost(nodes[p]), p)))
+            continue
+        for pos in path:
+            move(pos)
+
+    # ここから残りは追加のみ。目標の連結と同一予算は呼び出し側で確認済み。
+    while current != target:
+        edge = [p for p in target - current if any(q in current for q in bd.nb(p, nodes))]
+        if not edge:
+            return None
+        move(max(edge, key=lambda p: (_tactical_value(nodes[p]), p)))
+    if balance:
+        return None
+    return {board: current}, moves, stops, touched
+
+
+def _route_impl(state, raw, targets, extra):
+    checked = _route_targets(state, targets)
+    if checked is None:
+        return None
+    boards, target = checked
+    opened = set(state["C"].get("open_boards", state["B"]))
+    active = tuple(b for b in boards if b in opened)
+    if not active or boards == (6,):
+        return plan(state, raw, boards, extra)
+    initial = {board: set(state["S0"][board]) for board in boards}
+    if any(not bd.connected(state["B"][board], initial[board]) for board in boards):
+        return None
+    spent = _spent(state, initial, boards)
+    if _spent(state, target, boards) != spent:
+        return None
+
+    # 解析できない既得効果は、安全のため目標に残っている場合だけ受け入れる。
+    for board in boards:
+        for position in initial[board] - target[board]:
+            if _unknown_node(state, board, position):
+                return None
+
+    baseline = _score(state, raw, _global_sets(state, initial))
+    scheduled = _route_sequence(state, raw, boards, initial, target, baseline, True)
+    if scheduled is None:
+        scheduled = _route_sequence(state, raw, boards, initial, target, baseline, False)
+    if scheduled is None and len(boards) == 1:
+        b = boards[0]
+        scheduled = _reroute_special(state, raw, b, initial[b], target[b], baseline)
+    if scheduled is None:
+        return None
+    current, swaps, stops, touched = scheduled
+    gain = _score(state, raw, _global_sets(state, current)) - baseline
+    future, growth, future_gain, remaining = _grow(state, raw, current, active, extra, forbidden=touched)
+    if any((board, position) in touched for board, position, _ in growth):
+        return None
+    return {
+        "now": current,
+        "future": future,
+        "swaps": swaps,
+        "stops": stops,
+        "growth": growth,
+        "gain": float(gain),
+        "future_gain": float(future_gain),
+        "spent": spent,
+        "remaining": remaining,
+        "locked": False,
+    }
+
+
+def route(state, raw, targets, extra=20):
+    """検証済みの目標盤面へ、安全に中断できる操作順を作る。
+
+    座標や予算が現在データと合わない場合、盤を変更せず ``None`` を返す。
+    """
+    if type(extra) is not int or extra < 0:
+        return None
+    try:
+        return _route_impl(state, raw, targets, extra)
+    except (AssertionError, KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None

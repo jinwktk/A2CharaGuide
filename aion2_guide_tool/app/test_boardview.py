@@ -41,8 +41,8 @@ class BoardViewTest(unittest.TestCase):
             },
         }
 
-    def svg(self, k, board, base, added, removed, title):
-        self.calls.append((k, board, base, added, removed, title))
+    def svg(self, k, board, base, added, removed, title, *, step_order=None):
+        self.calls.append((k, board, base, added, removed, title, step_order))
         return f'<svg class="board"><g data-row="3" data-col="11"><title>{title}</title></g></svg>'
 
     def test_renders_static_sequence_and_all_four_boards(self):
@@ -66,6 +66,7 @@ class BoardViewTest(unittest.TestCase):
         self.assertIn('data-bv-now-delta>+2結晶</span>', html)
         self.assertIn('data-bv-now-balance>残り 2</span>', html)
         self.assertIn('青番号＝開ける／赤番号＝外す', html)
+        self.assertNotIn('上下2番号', html)
         self.assertNotIn('赤×＝外す', html)
 
     def test_passes_global_open_step_numbers_and_removals_to_svg(self):
@@ -81,6 +82,20 @@ class BoardViewTest(unittest.TestCase):
         self.assertIn('外すマス<b>2個</b>', html)
         self.assertIn('費用目安<b>1,000ギーナ</b>', html)
         self.assertIn('閲覧用です。ゲーム操作や進捗保存はしません', html)
+
+    def test_cp_exchange_marks_a_temporary_removal_and_restore(self):
+        pos = (3, 11)
+        plan = {
+            'swaps': [(1, pos, -2), (1, pos, 2)],
+            'spent': 2,
+            'gain': 100,
+        }
+        html = boardview.cp_exchange('nimeiya', self.state, self.svg, '通常4盤', plan)
+        self.assertIn('全2手', html)
+        self.assertIn('上下2番号＝一時解除→戻す', html)
+        self.assertIn('赤の手順で一時解除して結晶を確保し、青の手順で必ず戻します', html)
+        self.assertEqual(html.count('data-board="1" data-row="3" data-col="11"'), 2)
+        self.assertEqual(self.calls[0][6], plan['swaps'])
 
     def test_empty_plan_is_lightweight(self):
         self.assertEqual(boardview.exchange('x', {'pnow': None}, self.svg), '')
@@ -169,6 +184,8 @@ class BoardViewTest(unittest.TestCase):
         self.assertIn('.bv-now-action.open,.bv-action.open{color:var(--blu,#2563eb)}', boardview.CSS)
         self.assertNotIn('text-overflow:ellipsis', boardview.CSS)
         self.assertIn("g[data-row][data-col]", boardview.JS)
+        self.assertIn('const matches = rows.filter(', boardview.JS)
+        self.assertIn('matches[(current + 1) % matches.length]', boardview.JS)
         self.assertIn('wrap.scrollTop', boardview.JS)
         self.assertIn("classList.remove('inspected')", boardview.JS)
         self.assertIn("output.textContent = ''", boardview.JS)

@@ -127,13 +127,16 @@ JS = r'''<script>
       const node = event.target.closest('[data-bv-map] g[data-row][data-col]');
       if (node && root.contains(node)) {
         const map = node.closest('[data-bv-map]');
-        const row = rows.find(
+        const matches = rows.filter(
           (r) =>
             r.dataset.board === map.dataset.board &&
             r.dataset.row === node.dataset.row &&
             r.dataset.col === node.dataset.col
         );
-        if (row) select(row.dataset.bvStep);
+        if (!matches.length) return;
+        const current = matches.findIndex((r) => Number(r.dataset.bvStep) === index);
+        const row = matches[(current + 1) % matches.length];
+        select(row.dataset.bvStep);
       }
     });
     root.addEventListener('keydown', (event) => {
@@ -217,6 +220,16 @@ def _render(k, st, svg_board, *, root_id, steps, boards, base, heading, intro,
     added = [(i, board, pos) for i, (board, pos, delta, _balance, _effect)
              in enumerate(steps, 1) if delta < 0]
     removed = [(board, pos) for board, pos, delta, _balance, _effect in steps if delta > 0]
+    operations = {}
+    for i, (board, pos, delta, _balance, _effect) in enumerate(steps, 1):
+        operations.setdefault((board, pos), []).append((i, delta))
+    restored = set()
+    for key, values in operations.items():
+        removed_at = next((i for i, delta in values if delta > 0), None)
+        if removed_at is not None and any(i > removed_at and delta < 0 for i, delta in values):
+            restored.add(key)
+    if restored:
+        note += ' 上下2番号のマスは、赤の手順で一時解除して結晶を確保し、青の手順で必ず戻します。同じマスをタップすると、両方の手順を切り替えられます。'
     maps, tab_buttons = [], []
     for board in boards:
         name = BN.get(board, f'盤{board}')
@@ -226,6 +239,8 @@ def _render(k, st, svg_board, *, root_id, steps, boards, base, heading, intro,
         if tabs:
             tab_buttons.append(f'<button type="button" role="tab" aria-controls="{map_id}" aria-selected="false" data-bv-tab="{board}">{escape(name)}</button>')
         legend = '青番号＝追加順' if future else '青番号＝開ける／赤番号＝外す'
+        if restored:
+            legend += '／上下2番号＝一時解除→戻す'
         maps.append(f'<figure class="bv-map" id="{map_id}" role="tabpanel" data-bv-map data-board="{board}"><figcaption>{escape(name)}<small>{legend}</small></figcaption>{svg}</figure>')
 
     rows = []

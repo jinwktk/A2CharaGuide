@@ -291,8 +291,11 @@ def pending_list(k):
         rows.append(f'<li><span class="pdk">{E(category)}</span><b>{label}</b><span>{E(detail)}</span></li>')
     return '<ul class="pdl">' + ''.join(rows) + '</ul>'
 
-PEND_NOTE = ('ここは従来のPvE推奨と公式データの差です。戦闘力優先の配分を使うと差が残ります。スティグマLv・スキルの素Lv・通常盤・特別盤を比較します。'
-             '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。')
+PEND_NOTE = (
+    'ここは従来のPvE推奨と公式データの差です。メインの戦闘力案は火力を下げない条件、サブは戦闘力優先です。'
+    '戦闘力優先の配分を使うと差が残ります。スティグマLv・スキルの素Lv・通常盤・特別盤を比較します。'
+    '将来の盤面案は含みません。特化・クイックスロット・マクロは公式データで確認できないため、各プリセットで確認してください。'
+)
 
 
 def roster():
@@ -569,22 +572,40 @@ def svg_board(k, b, S_base, added=(), removed=(), title='', *, step_order=None):
     plan = STATE[k]['special'][b] if b > 4 else STATE[k].get('pnow')
     moves = (plan or {}).get('steps', ()) if rem else ()
     order = {q: i for i, (board, q, _, _) in enumerate(moves, 1) if board == b}
+    restored = {}
     if step_order is not None:
-        order = {q: i for i, (board, q, _) in enumerate(step_order, 1) if board == b}
+        scoped = [(i, q, cost) for i, (board, q, cost) in enumerate(step_order, 1) if board == b]
+        order = {q: i for i, q, cost in scoped if cost < 0}
+        by_pos = {}
+        for i, q, cost in scoped:
+            by_pos.setdefault(q, []).append((i, cost))
+        for q, marks in by_pos.items():
+            removed_at = next((i for i, cost in marks if cost < 0), None)
+            added_at = next((i for i, cost in marks if cost > 0 and removed_at is not None and i > removed_at), None)
+            if removed_at is not None and added_at is not None:
+                restored[q] = (removed_at, added_at)
     out = [f'<svg viewBox="0 0 {Wd} {Ht}" class="board" role="img" aria-label="{E(title)}">']
     out += [f'<text x="{pad + (c - c0) * cs + cs / 2}" y="11" class="ax">{c}</text>' for c in range(c0, c1 + 1)]
     out += [f'<text x="7" y="{pad + (r - r0) * cs + cs / 2 + 4}" class="ax">{r}</text>' for r in range(r0, r1 + 1)]
     for (r, c), n in sorted(B.items()):
         x = pad + (c - c0) * cs; y = pad + (r - r0) * cs; g = GLT.get(n['grade'], '')
+        hint = ''
         if n['type'] == 'Start': cl, lab, sym = 'st', '', f'nd-{cls}'
+        elif (r, c) in restored:
+            cl, lab, sym = 'redo', '', f'nd-{g}'
+            removed_at, added_at = restored[(r, c)]
+            t = (f'<text class="rm-step" x="{x + cs / 2}" y="{y + 13}">{removed_at}</text>'
+                 f'<text class="ad-step" x="{x + cs / 2}" y="{y + 27}">{added_at}</text>')
+            hint = f'・{removed_at}手目に一時解除し{added_at}手目に戻す'
         elif (r, c) in addn: cl, lab, sym = 'ad', str(addn[(r, c)]), f'nd-{g}d'
         elif (r, c) in rem: cl, lab, sym = 'rm', str(order.get((r, c), '×')), f'nd-{g}'
         elif (r, c) in S_base: cl, lab, sym = 'op', '', f'nd-{g}'
         else: cl, lab, sym = 'cl', '', f'nd-{g}d'
-        t = f'<text x="{x + cs / 2}" y="{y + cs / 2 + 5}">{lab}</text>' if lab else ''
+        if cl != 'redo':
+            t = f'<text x="{x + cs / 2}" y="{y + cs / 2 + 5}">{lab}</text>' if lab else ''
         out.append(f'<g class="{cl}" data-row="{r}" data-col="{c}"><use href="#{sym}" x="{x + 1}" y="{y + 1}" width="{cs - 2}" height="{cs - 2}"/>'
                    f'<rect class="fr" x="{x + 1.5}" y="{y + 1.5}" width="{cs - 3}" height="{cs - 3}" rx="4"/>{t}'
-                   f'<title>{r}行{c}列 {"中央（開始）" if cl == "st" else f"{G.COST[n["grade"]]}結晶 " + E(G.eff(n))}</title></g>')
+                   f'<title>{r}行{c}列 {"中央（開始）" if cl == "st" else f"{G.COST[n["grade"]]}結晶 " + E(G.eff(n))}{hint}</title></g>')
     out.append('</svg>')
     return ''.join(out)
 G.svg_board = svg_board
@@ -622,6 +643,8 @@ svg.board .rm rect.fr,.ed svg.board .rm2 rect.fr{stroke:var(--rm)!important;stro
 svg.board .cl use{opacity:1}svg.board .rm use,.ed svg.board .rm2 use{opacity:.5}
 svg.board g text{font-size:14px;font-weight:900;paint-order:stroke;stroke:#000;stroke-width:3.5px;fill:#fff!important;text-anchor:middle}
 svg.board .ad text{fill:#bfdbfe!important}svg.board .rm text,.ed svg.board .rm2 text{fill:#fca5a5!important}
+svg.board .redo text{font-size:11px}svg.board .redo .rm-step{fill:#fca5a5!important}svg.board .redo .ad-step{fill:#bfdbfe!important}
+svg.board .redo rect.fr{stroke:var(--amb)!important;stroke-width:2.2!important}
 svg.board text.ax{font-size:10px;fill:var(--mut)!important;stroke:none}
 svg.board g:hover use{filter:brightness(1.3)}
 svg.lgi{width:20px;height:20px;vertical-align:-5px;margin:0 4px 0 8px;border-radius:4px}svg.lgi.op{outline:2px solid var(--amb)}svg.lgi.ad{outline:2px solid var(--blu)}svg.lgi.rm{outline:2px dashed var(--rm);opacity:.6}

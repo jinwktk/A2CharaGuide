@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from copy import deepcopy
 from functools import lru_cache
 
 import cpmodel
@@ -19,7 +20,145 @@ def plans():
     return tuple((key, state, cpplan.build(state, rp._opt(key)[2])) for key, state in gen.STATE.items())
 
 
+def applied_boards(state, result, stop_group=None, stop_at=None):
+    """公式盤を始点に、採用された交換を指定の停止点まで再生する。"""
+    boards = {board: set(positions) for board, positions in state["S0"].items()}
+    order = result["order"]
+    prior = order[: order.index(stop_group)] if stop_group in order else []
+    for group, board_plan in result["boards"].items():
+        moves = board_plan["swaps"]
+        if group == stop_group:
+            moves = moves[:stop_at]
+        elif stop_group is not None and group not in prior:
+            moves = ()
+        for board, position, delta in moves:
+            if delta < 0:
+                boards[board].remove(position)
+            else:
+                boards[board].add(position)
+    return boards
+
+
+def unconstrained_allocation(state, model):
+    """火力ガード導入前と同じ、CPだけを目的にした配分を独立に組み立てる。"""
+    raw, normal = cpplan.skill_and_board(state)
+    board_plans = {"通常4盤": normal}
+    for name, group in cpplan.GROUPS.items():
+        if group != cpplan.cpboard.NORMAL_BOARDS:
+            board_plans[name] = cpplan.cpboard.plan(state, raw, group, cpplan.EXTRA_CRYSTALS)
+    boards = {board: set(positions) for board, positions in state["S0"].items()}
+    for board_plan in board_plans.values():
+        boards.update(board_plan["now"])
+    stigmas = cpplan.arrange_stigmas(state, model, boards, raw, cpplan.cpalloc.stigmas(state))
+    return cpplan.allocation(state, model, raw, stigmas, boards)
+
+
 class CpPlanIntegrationTest(unittest.TestCase):
+    def test_only_main_sorcerer_needs_the_firepower_guard(self):
+        guarded = {key for key, _state, result in plans() if result["guarded"]}
+        self.assertEqual(guarded, {"nimeiya"})
+
+    def test_main_sorcerer_plan_never_reduces_either_firepower_index(self):
+        result = dict((key, value) for key, _state, value in plans())["nimeiya"]
+        self.assertGreaterEqual(result["main"].boss, 0)
+        self.assertGreaterEqual(result["main"].mob, 0)
+        final = result["stages"][-1]
+        self.assertEqual(final["gain"], result["main"].gain)
+        self.assertAlmostEqual(final["boss"], result["main"].boss)
+        self.assertAlmostEqual(final["mob"], result["main"].mob)
+
+    def test_main_route_preserves_its_budget_and_connection_at_every_step(self):
+        _, state, result = next(row for row in plans() if row[0] == "nimeiya")
+        for name, plan in result["boards"].items():
+            current = {b: set(state["S0"][b]) for b in plan["now"]}
+            balance = 0
+            for b, pos, delta in plan["swaps"]:
+                self.assertIn(b, cpplan.GROUPS[name])
+                node = state["B"][b][pos]
+                self.assertEqual(abs(delta), cpplan.bd.COST[node["grade"]])
+                balance -= delta
+                self.assertGreaterEqual(balance, 0)
+                if delta < 0:
+                    self.assertFalse(cpplan.cpboard._unknown_node(state, b, pos))
+                    current[b].remove(pos)
+                else:
+                    self.assertNotIn(pos, current[b])
+                    current[b].add(pos)
+                self.assertTrue(cpplan.bd.connected(state["B"][b], current[b]))
+            self.assertEqual(balance, 0)
+            self.assertEqual(current, plan["now"])
+
+    def test_selected_main_display_matches_recalculation(self):
+        for key, state, result in plans():
+            model = rp._opt(key)[2]
+            recalculated = cpplan.allocation(
+                state,
+                model,
+                result["main"].raw,
+                result["main"].stigmas,
+                applied_boards(state, result),
+            )
+            with self.subTest(character=key):
+                self.assertEqual(result["main"].shown, recalculated.shown)
+                self.assertAlmostEqual(result["main"].boss, recalculated.boss)
+                self.assertAlmostEqual(result["main"].mob, recalculated.mob)
+
+    def test_safe_unconstrained_plan_is_not_replaced_by_lower_cp_plan(self):
+        key, state, result = next(row for row in plans() if row[0] == "nimeiya")
+        old = unconstrained_allocation(state, rp._opt(key)[2])
+        self.assertGreaterEqual(result["main"].gain, old.gain if min(old.boss, old.mob) >= 0 else 0)
+        rejected = result["unconstrained"]
+        if rejected:
+            self.assertGreater(rejected.gain, result["main"].gain)
+            self.assertLess(min(rejected.boss, rejected.mob), 0)
+
+    def test_subcharacters_keep_the_unconstrained_cp_allocation(self):
+        for key, state, result in plans():
+            if key == "nimeiya":
+                continue
+            expected = unconstrained_allocation(state, rp._opt(key)[2])
+            actual = result["main"]
+            with self.subTest(character=key):
+                self.assertEqual(actual.raw, expected.raw)
+                self.assertEqual(actual.stigmas, expected.stigmas)
+                self.assertEqual(actual.shown, expected.shown)
+                self.assertEqual(actual.gain, expected.gain)
+
+    def test_stop_power_matches_each_replayed_exchange_prefix(self):
+        for key, state, result in plans():
+            model = rp._opt(key)[2]
+            main = result["main"]
+            for group, board_plan in result["boards"].items():
+                if not board_plan["swaps"]:
+                    continue
+                expected_stops = {count for count, _gain in board_plan["stops"]}
+                with self.subTest(character=key, group=group, contract="keys"):
+                    self.assertEqual(set(board_plan["stop_power"]), expected_stops)
+                for count, reported in board_plan["stop_power"].items():
+                    recalculated = cpplan.allocation(
+                        state,
+                        model,
+                        main.raw,
+                        main.stigmas,
+                        applied_boards(state, result, group, count),
+                    )
+                    with self.subTest(character=key, group=group, stop=count):
+                        self.assertAlmostEqual(reported[0], recalculated.boss)
+                        self.assertAlmostEqual(reported[1], recalculated.mob)
+                        stage_gain = dict(board_plan["stops"])[count] + board_plan["prior_gain"]
+                        self.assertEqual(round(stage_gain), round(recalculated.board_gain))
+
+    def test_build_does_not_mutate_shared_combat_model(self):
+        for key, state in gen.STATE.items():
+            model = rp._opt(key)[2]
+            before = deepcopy(
+                {name: value for name, value in vars(model).items() if not name.startswith("_")}
+            )
+            cpplan.build(state, model)
+            with self.subTest(character=key):
+                after = {name: value for name, value in vars(model).items() if not name.startswith("_")}
+                self.assertEqual(after, before)
+
     def test_all_allocations_stay_within_official_used_points(self):
         for key, state, result in plans():
             for label in ("main", "kept"):
