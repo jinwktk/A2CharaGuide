@@ -45,7 +45,12 @@ def unconstrained_allocation(state, model):
     board_plans = {"通常4盤": normal}
     for name, group in cpplan.GROUPS.items():
         if group != cpplan.cpboard.NORMAL_BOARDS:
-            board_plans[name] = cpplan.cpboard.plan(state, raw, group, cpplan.EXTRA_CRYSTALS)
+            board = group[0]
+            board_plans[name] = (
+                cpplan.cpboard.plan(state, raw, group, cpplan.EXTRA_CRYSTALS)
+                if state["C"]["k"] == "nimeiya"
+                else cpplan.cpboard.sub_plan(state, raw, board, cpplan.EXTRA_CRYSTALS)
+            )
     boards = {board: set(positions) for board, positions in state["S0"].items()}
     for board_plan in board_plans.values():
         boards.update(board_plan["now"])

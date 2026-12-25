@@ -8,6 +8,7 @@ from itertools import combinations
 
 import bd
 import cpmodel
+import cpsolver
 
 
 NORMAL_BOARDS = (1, 2, 3, 4)
@@ -91,6 +92,22 @@ def _unknown_node(state, board, position):
     return not effects or any(
         cpmodel.stat_cp(effect.get("desc", ""), combat_power) is None for effect in effects
     )
+
+
+def evasion_cells(state):
+    """PvE回避 +5 以外に未評価の効果を含まないアリエルのマス。"""
+    cp = state["info"]["profile"]["combatPower"]
+    return {
+        p
+        for p, node in state["B"][5].items()
+        if node["type"] == "Stat"
+        and [
+            e.get("desc", "")
+            for e in node.get("effectList") or ()
+            if cpmodel.stat_cp(e.get("desc", ""), cp) is None
+        ]
+        == ["PvE回避 +5"]
+    }
 
 
 def _protected_levels(state, raw, starting_sets):
@@ -374,7 +391,7 @@ def plan(state, raw, boards=NORMAL_BOARDS, extra=20, *, min_gain=MIN_SWAP_GAIN):
     }
 
 
-def _route_targets(state, targets):
+def _route_targets(state, targets, *, sub_special=False):
     """外部計算の目標を検証し、盤順を正規化する。"""
     if not isinstance(targets, dict) or not targets:
         return None
@@ -391,7 +408,7 @@ def _route_targets(state, targets):
         positions = targets[board]
         if not isinstance(positions, set):
             return None
-        if (board not in opened or board == 6) and positions != state["S0"][board]:
+        if (board not in opened or (board == 6 and not sub_special)) and positions != state["S0"][board]:
             return None
         if any(
             not isinstance(position, tuple)
@@ -422,13 +439,33 @@ def _tactical_value(node):
     return max((weight for word, weight in weights if word in text), default=0)
 
 
-def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops):
+def _temporary_leaf(state, board, current, target, touched):
+    """迂回中に結晶を借りる末端。両方の盤がつながり、最後に取り直せる位置に限る。"""
+    nodes = state["B"][board]
+    return min(
+        (
+            p
+            for p in current & target
+            if (board, p) not in touched
+            and nodes[p]["type"] == "Stat"
+            and not _unknown_node(state, board, p)
+            and sum(q in current for q in bd.nb(p, nodes)) == 1
+            and bd.connected(nodes, target - {p})
+        ),
+        key=lambda p: (_tactical_value(nodes[p]), _node_cost(nodes[p]), p),
+        default=None,
+    )
+
+
+def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops, evasion=frozenset()):
     """停止点優先で試し、必要なら橋を外せるまで残高を貯める。"""
     current = _copy_sets(initial)
     swaps = []
     stops = []
     balance = 0
     touched = set()
+    reserve = None
+    surplus = 0
     while current != target:
         levels = _levels(state, raw, _global_sets(state, current))
         removable = []
@@ -438,6 +475,8 @@ def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops)
             exclusive = current[board] - target[board]
             removable_now = set()
             for position in sorted(exclusive):
+                if position in evasion and not surplus:
+                    continue
                 if (board, position) in touched:
                     return None
                 reduced = current[board] - {position}
@@ -456,7 +495,9 @@ def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops)
                     (loss / cost, _tactical_value(nodes[position]), loss, board, position, cost)
                 )
             for position in sorted(target[board] - current[board]):
-                if (board, position) in touched:
+                if position == reserve and (exclusive or len(target[board] - current[board]) > 1):
+                    continue
+                if (board, position) in touched and position != reserve:
                     return None
                 if not any(neighbor in current[board] for neighbor in bd.nb(position, nodes)):
                     continue
@@ -504,8 +545,20 @@ def _route_sequence(state, raw, boards, initial, target, baseline, prefer_stops)
             current[board].remove(position)
             balance += cost
             delta = -cost
+        elif evasion and reserve is None:
+            # 次の回避マスを先に取るため、必要時だけ共通の末端から一時的に返却。
+            board = boards[0]
+            reserve = _temporary_leaf(state, board, current[board], target[board], touched)
+            if reserve is None:
+                return None
+            position = reserve
+            current[board].remove(position)
+            delta = -_node_cost(state["B"][board][position])
+            balance -= delta
         else:
             return None
+        if position in evasion:
+            surplus += 1 if delta > 0 else -1
         touched.add((board, position))
         swaps.append((board, position, delta))
         if balance < 0 or not bd.connected(state["B"][board], current[board]):
@@ -579,18 +632,10 @@ def _reroute_special(state, raw, board, initial, target, baseline):
         if not path:
             return None
         if sum(_node_cost(nodes[p]) for p in path) > balance:
-            leaves = [
-                p
-                for p in current & target
-                if (board, p) not in touched
-                and nodes[p]["type"] == "Stat"
-                and not _unknown_node(state, board, p)
-                and sum(q in current for q in bd.nb(p, nodes)) == 1
-                and bd.connected(nodes, target - {p})
-            ]
-            if not leaves:
+            leaf = _temporary_leaf(state, board, current, target, touched)
+            if leaf is None:
                 return None
-            move(min(leaves, key=lambda p: (_tactical_value(nodes[p]), _node_cost(nodes[p]), p)))
+            move(leaf)
             continue
         for pos in path:
             move(pos)
@@ -606,14 +651,14 @@ def _reroute_special(state, raw, board, initial, target, baseline):
     return {board: current}, moves, stops, touched
 
 
-def _route_impl(state, raw, targets, extra):
-    checked = _route_targets(state, targets)
+def _route_impl(state, raw, targets, extra, *, sub_special=False):
+    checked = _route_targets(state, targets, sub_special=sub_special)
     if checked is None:
         return None
     boards, target = checked
     opened = set(state["C"].get("open_boards", state["B"]))
     active = tuple(b for b in boards if b in opened)
-    if not active or boards == (6,):
+    if not active or (boards == (6,) and not sub_special):
         return plan(state, raw, boards, extra)
     initial = {board: set(state["S0"][board]) for board in boards}
     if any(not bd.connected(state["B"][board], initial[board]) for board in boards):
@@ -622,23 +667,42 @@ def _route_impl(state, raw, targets, extra):
     if _spent(state, target, boards) != spent:
         return None
 
-    # 解析できない既得効果は、安全のため目標に残っている場合だけ受け入れる。
+    # 同じPvE回避を先に確保できるサブのアリエルだけ、回避マスの位置を交換できる。
+    evasion = set()
+    if sub_special and boards == (5,):
+        evasion = evasion_cells(state)
+        if len(target[5] & evasion) < len(initial[5] & evasion):
+            return None
+        if not (initial[5] - target[5]) & evasion:
+            evasion.clear()
     for board in boards:
         for position in initial[board] - target[board]:
-            if _unknown_node(state, board, position):
+            if position not in evasion and _unknown_node(state, board, position):
                 return None
 
     baseline = _score(state, raw, _global_sets(state, initial))
-    scheduled = _route_sequence(state, raw, boards, initial, target, baseline, True)
+    scheduled = _route_sequence(state, raw, boards, initial, target, baseline, True, evasion)
     if scheduled is None:
-        scheduled = _route_sequence(state, raw, boards, initial, target, baseline, False)
-    if scheduled is None and len(boards) == 1:
+        scheduled = _route_sequence(state, raw, boards, initial, target, baseline, False, evasion)
+    # 同じ目標に一時解除なしで到達できる場合は、外して取り直す手を省く。
+    if len(boards) == 1 and (
+        scheduled is None or (evasion and len(scheduled[1]) > len(initial[5] ^ target[5]))
+    ):
         b = boards[0]
-        scheduled = _reroute_special(state, raw, b, initial[b], target[b], baseline)
+        detour = _reroute_special(state, raw, b, initial[b], target[b], baseline)
+        if detour and (scheduled is None or len(detour[1]) < len(scheduled[1])):
+            if not evasion or _keeps_evasion(detour[1], evasion):
+                scheduled = detour
     if scheduled is None:
         return None
     current, swaps, stops, touched = scheduled
+    if evasion and not _keeps_evasion(swaps, evasion):
+        return None
     gain = _score(state, raw, _global_sets(state, current)) - baseline
+    if sub_special:
+        # 大きな合計同士を引いた誤差によって、途中値と最終値の整数表示が逆転するのを防ぐ。
+        gain = round(gain, 8)
+        stops = [(step, round(value, 8)) for step, value in stops]
     future, growth, future_gain, remaining = _grow(state, raw, current, active, extra, forbidden=touched)
     if any((board, position) in touched for board, position, _ in growth):
         return None
@@ -656,7 +720,17 @@ def _route_impl(state, raw, targets, extra):
     }
 
 
-def route(state, raw, targets, extra=20):
+def _keeps_evasion(swaps, evasion):
+    surplus = 0
+    for _, position, delta in swaps:
+        if position in evasion:
+            surplus += 1 if delta > 0 else -1
+            if surplus < 0:
+                return False
+    return True
+
+
+def route(state, raw, targets, extra=20, *, sub_special=False):
     """検証済みの目標盤面へ、安全に中断できる操作順を作る。
 
     座標や予算が現在データと合わない場合、盤を変更せず ``None`` を返す。
@@ -664,6 +738,50 @@ def route(state, raw, targets, extra=20):
     if type(extra) is not int or extra < 0:
         return None
     try:
-        return _route_impl(state, raw, targets, extra)
+        if sub_special and (state["C"].get("k") == "nimeiya" or set(targets) not in ({5}, {6}, {7})):
+            return None
+        return _route_impl(state, raw, targets, extra, sub_special=sub_special)
     except (AssertionError, KeyError, TypeError, ValueError, ZeroDivisionError):
         return None
+
+
+def sub_plan(state, raw, board, extra=20):
+    """サブの特別盤を、既得の不明効果を保てる同予算の配置から選ぶ。"""
+    if board not in (5, 6, 7) or state["C"].get("k") == "nimeiya":
+        raise ValueError("サブキャラの特別盤を指定してください")
+    group = (board,)
+    result = plan(state, raw, group, extra, min_gain=0)
+    nodes = state["B"][board]
+    current = state["S0"][board]
+    if result["locked"]:
+        # 将来の最初の一手だけ。解放前の予算・CP・実行できる手順には足さない。
+        if len(current) == 1 and nodes[next(iter(current))]["type"] == "Start":
+            result["after_unlock"] = _grow(state, raw, {board: current}, group, 1)[1]
+        return result
+    if any(node["type"] not in ("Start", "Stat") for node in nodes.values()):
+        return result
+
+    cp = state["info"]["profile"]["combatPower"]
+
+    def candidate(seed, pinned=frozenset()):
+        cells = cpsolver.best(nodes, current, cp, board, seed=seed, pinned=pinned)
+        if cells is None or not pinned <= cells:
+            return None
+        return route(state, raw, {board: cells}, extra, sub_special=True)
+
+    # 解放済み0点や同じ目標でも経路を組み直し、外したマスは次の育成案から除外。
+    seed = result["now"][board]
+    trial = candidate(seed) if result["spent"] else None
+    if not trial or trial["gain"] + 1e-7 < result["gain"]:
+        trial = route(state, raw, {board: seed}, extra, sub_special=True)
+    if trial and (trial["gain"] > 1e-7 or not trial["swaps"]):
+        result = trial
+    if board == 6 and result["swaps"]:
+        pvp = frozenset(
+            p for p in current if bd.eff(nodes[p]).startswith(("PvPダメージ増幅 ", "PvPダメージ耐性 "))
+        )
+        if not pvp <= result["now"][board]:
+            alternative = candidate(current, pvp)
+            if alternative and alternative["gain"] > 1e-7:
+                result["pvp_keep"] = alternative
+    return result

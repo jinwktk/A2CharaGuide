@@ -83,11 +83,11 @@ OK nyr 盤7 追加29の接続
 OK nyr 盤7 専用結晶と最終接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
-OK nime スティグマ現在 不敗のマントラ Lv20
-OK nime スティグマ現在 集中防御 Lv10
-OK nime スティグマ現在 暴風の呪文 Lv6
-OK nime スティグマ現在 マルクタンの怒り Lv10
-OK nime スティグマ現在 疾風の権能 Lv15
+OK nime スティグマ現在 不敗のマントラ Lv16
+OK nime スティグマ現在 集中防御 Lv5
+OK nime スティグマ現在 暴風の呪文 Lv10
+OK nime スティグマ現在 マルクタンの怒り Lv7
+OK nime スティグマ現在 疾風の権能 Lv20
 OK nime スティグマ現在 守護の祝福 Lv15
 OK nime スティグマ 推奨182 ≤ 所持182
 OK nime 通常結晶 現在366 = 申告366
@@ -241,13 +241,13 @@ OK azema 盤7 追加28の接続
 OK azema 盤7 専用結晶と最終接続
 OK nimeya スキル結晶 現在使用383 = 申告383
 OK nimeya スキル結晶 推奨後383 ≤ 383
-OK nimeya スティグマ現在 不敗のマントラ Lv20
-OK nimeya スティグマ現在 集中防御 Lv10
-OK nimeya スティグマ現在 暴風の呪文 Lv4
-OK nimeya スティグマ現在 マルクタンの怒り Lv10
-OK nimeya スティグマ現在 疾風の権能 Lv15
+OK nimeya スティグマ現在 不敗のマントラ Lv16
+OK nimeya スティグマ現在 集中防御 Lv5
+OK nimeya スティグマ現在 暴風の呪文 Lv10
+OK nimeya スティグマ現在 マルクタンの怒り Lv5
+OK nimeya スティグマ現在 疾風の権能 Lv20
 OK nimeya スティグマ現在 守護の祝福 Lv15
-OK nimeya スティグマ 推奨178 ≤ 所持179
+OK nimeya スティグマ 推奨178 ≤ 所持178
 OK nimeya 通常結晶 現在366 = 申告366
 OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
@@ -316,12 +316,12 @@ OK nimeya 盤7 追加31の接続
 OK nimeya 盤7 専用結晶と最終接続
 OK nimeiya スキル結晶 現在使用382 = 申告382
 OK nimeiya スキル結晶 推奨後382 ≤ 382
-OK nimeiya スティグマ現在 鋼鉄のバリア Lv20
+OK nimeiya スティグマ現在 鋼鉄のバリア Lv10
 OK nimeiya スティグマ現在 元素強化 Lv20
 OK nimeiya スティグマ現在 冷気暴風 Lv20
 OK nimeiya スティグマ現在 火の障壁 Lv20
 OK nimeiya スティグマ現在 遅延爆発 Lv20
-OK nimeiya スティグマ現在 氷河強打 Lv10
+OK nimeiya スティグマ現在 氷河強打 Lv20
 OK nimeiya スティグマ 推奨390 ≤ 所持390
 OK nimeiya 通常結晶 現在416 = 申告416
 OK nimeiya 通常結晶 現予算案416 = 現在416
@@ -531,22 +531,6 @@ OK azeyma 盤7 追加26の接続
 OK azeyma 盤7 追加27の接続
 OK azeyma 盤7 追加28の接続
 OK azeyma 盤7 専用結晶と最終接続
-OK nyr 付け替え1 盤1 r5c8 接続と残り3点
-OK nyr 付け替え2 盤1 r11c5 接続と残り6点
-OK nyr 付け替え3 盤2 r5c9 接続と残り9点
-OK nyr 付け替え4 盤2 r3c3 接続と残り5点
-OK nyr 付け替え5 盤2 r13c12 接続と残り4点
-OK nyr 付け替え6 盤2 r13c13 接続と残り0点
-OK nyr 付け替え7 盤2 r11c13 接続と残り3点
-OK nyr 付け替え8 盤1 r5c3 接続と残り1点
-OK nyr 付け替え9 盤2 r11c12 接続と残り2点
-OK nyr 付け替え10 盤1 r13c9 接続と残り0点
-OK nyr 付け替え11 盤1 r11c7 接続と残り1点
-OK nyr 付け替え12 盤3 r7c7 接続と残り2点
-OK nyr 付け替え13 盤4 r11c11 接続と残り0点
-OK nyr 付け替え14 盤4 r10c10 接続と残り1点
-OK nyr 付け替え15 盤2 r10c10 接続と残り0点
-OK nyr 付け替え後の収支と全盤一致
 OK nyr 追加1 盤1 r9c6 隣接
 OK nyr 追加2 盤3 r13c6 隣接
 OK nyr 追加3 盤4 r5c14 隣接
@@ -563,31 +547,6 @@ OK nyr 追加13 盤2 r9c12 隣接
 OK nyr 追加14 盤2 r9c13 隣接
 OK nyr 追加15 盤1 r5c4 隣接
 OK nyr 追加16 盤1 r6c13 隣接
-OK nime 付け替え1 盤4 r8c2 接続と残り3点
-OK nime 付け替え2 盤4 r3c6 接続と残り2点
-OK nime 付け替え3 盤4 r3c5 接続と残り1点
-OK nime 付け替え4 盤4 r5c10 接続と残り4点
-OK nime 付け替え5 盤4 r3c4 接続と残り1点
-OK nime 付け替え6 盤2 r4c3 接続と残り0点
-OK nime 付け替え7 盤2 r11c13 接続と残り3点
-OK nime 付け替え8 盤1 r5c3 接続と残り1点
-OK nime 付け替え9 盤2 r13c11 接続と残り0点
-OK nime 付け替え10 盤4 r11c14 接続と残り3点
-OK nime 付け替え11 盤1 r13c9 接続と残り1点
-OK nime 付け替え12 盤1 r11c5 接続と残り4点
-OK nime 付け替え13 盤4 r11c11 接続と残り2点
-OK nime 付け替え14 盤2 r13c12 接続と残り1点
-OK nime 付け替え15 盤4 r5c6 接続と残り0点
-OK nime 付け替え16 盤4 r7c12 接続と残り2点
-OK nime 付け替え17 盤1 r10c5 接続と残り3点
-OK nime 付け替え18 盤2 r11c12 接続と残り4点
-OK nime 付け替え19 盤2 r3c3 接続と残り0点
-OK nime 付け替え20 盤4 r7c13 接続と残り1点
-OK nime 付け替え21 盤4 r6c13 接続と残り2点
-OK nime 付け替え22 盤4 r9c2 接続と残り3点
-OK nime 付け替え23 盤4 r10c10 接続と残り4点
-OK nime 付け替え24 盤2 r13c13 接続と残り0点
-OK nime 付け替え後の収支と全盤一致
 OK nime 追加1 盤2 r3c4 隣接
 OK nime 追加2 盤2 r6c9 隣接
 OK nime 追加3 盤2 r13c10 隣接
@@ -643,61 +602,6 @@ OK azema 追加17 盤4 r7c3 隣接
 OK azema 追加18 盤4 r7c11 隣接
 OK azema 追加19 盤4 r11c10 隣接
 OK azema 追加20 盤4 r11c13 隣接
-OK nimeya 付け替え1 盤1 r11c5 接続と残り3点
-OK nimeya 付け替え2 盤1 r5c3 接続と残り1点
-OK nimeya 付け替え3 盤1 r13c8 接続と残り0点
-OK nimeya 付け替え4 盤2 r11c4 接続と残り2点
-OK nimeya 付け替え5 盤1 r13c9 接続と残り0点
-OK nimeya 付け替え6 盤1 r3c5 接続と残り1点
-OK nimeya 付け替え7 盤1 r12c9 接続と残り0点
-OK nimeya 付け替え8 盤1 r9c13 接続と残り1点
-OK nimeya 付け替え9 盤2 r4c13 接続と残り0点
-OK nimeya 付け替え10 盤2 r4c7 接続と残り1点
-OK nimeya 付け替え11 盤2 r5c13 接続と残り0点
-OK nimeya 付け替え12 盤2 r11c5 接続と残り1点
-OK nimeya 付け替え13 盤2 r6c13 接続と残り0点
-OK nimeya 付け替え14 盤2 r7c10 接続と残り2点
-OK nimeya 付け替え15 盤3 r3c5 接続と残り0点
-OK nimeya 付け替え16 盤2 r7c11 接続と残り1点
-OK nimeya 付け替え17 盤2 r7c7 接続と残り0点
-OK nimeya 付け替え18 盤2 r11c6 接続と残り1点
-OK nimeya 付け替え19 盤2 r9c4 接続と残り0点
-OK nimeya 付け替え20 盤2 r11c7 接続と残り3点
-OK nimeya 付け替え21 盤2 r9c3 接続と残り0点
-OK nimeya 付け替え22 盤2 r11c8 接続と残り1点
-OK nimeya 付け替え23 盤2 r10c3 接続と残り0点
-OK nimeya 付け替え24 盤2 r11c9 接続と残り1点
-OK nimeya 付け替え25 盤3 r6c7 接続と残り0点
-OK nimeya 付け替え26 盤3 r3c12 接続と残り1点
-OK nimeya 付け替え27 盤3 r13c12 接続と残り0点
-OK nimeya 付け替え28 盤3 r5c10 接続と残り1点
-OK nimeya 付け替え29 盤4 r2c4 接続と残り0点
-OK nimeya 付け替え30 盤3 r8c10 接続と残り1点
-OK nimeya 付け替え31 盤4 r2c3 接続と残り0点
-OK nimeya 付け替え32 盤3 r12c3 接続と残り1点
-OK nimeya 付け替え33 盤4 r3c10 接続と残り0点
-OK nimeya 付け替え34 盤3 r11c3 接続と残り2点
-OK nimeya 付け替え35 盤4 r11c11 接続と残り0点
-OK nimeya 付け替え36 盤3 r11c4 接続と残り1点
-OK nimeya 付け替え37 盤4 r3c11 接続と残り0点
-OK nimeya 付け替え38 盤4 r4c4 接続と残り1点
-OK nimeya 付け替え39 盤4 r8c6 接続と残り0点
-OK nimeya 付け替え40 盤4 r4c9 接続と残り1点
-OK nimeya 付け替え41 盤4 r9c13 接続と残り0点
-OK nimeya 付け替え42 盤4 r5c9 接続と残り1点
-OK nimeya 付け替え43 盤4 r9c14 接続と残り0点
-OK nimeya 付け替え44 盤4 r7c12 接続と残り2点
-OK nimeya 付け替え45 盤4 r11c10 接続と残り1点
-OK nimeya 付け替え46 盤4 r12c7 接続と残り0点
-OK nimeya 付け替え47 盤4 r6c10 接続と残り1点
-OK nimeya 付け替え48 盤4 r11c7 接続と残り0点
-OK nimeya 付け替え49 盤4 r5c10 接続と残り3点
-OK nimeya 付け替え50 盤4 r7c6 接続と残り0点
-OK nimeya 付け替え51 盤4 r9c2 接続と残り1点
-OK nimeya 付け替え52 盤4 r6c6 接続と残り0点
-OK nimeya 付け替え53 盤4 r13c11 接続と残り1点
-OK nimeya 付け替え54 盤4 r7c5 接続と残り0点
-OK nimeya 付け替え後の収支と全盤一致
 OK nimeya 追加1 盤1 r7c12 隣接
 OK nimeya 追加2 盤2 r3c4 隣接
 OK nimeya 追加3 盤2 r6c3 隣接
@@ -1022,11 +926,11 @@ OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: このページの特化とマクロは、現行の日…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-25 16:45 に更新
+OK 公式データの取得日時を 2026-12-25 19:14 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（375件）
-OK ページ内リンク 190件（欠け []）
+OK id重複なし（408件）
+OK ページ内リンク 208件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク

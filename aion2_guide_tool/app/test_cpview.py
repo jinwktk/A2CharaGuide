@@ -2,6 +2,7 @@
 
 import re
 import unittest
+from copy import deepcopy
 from types import SimpleNamespace
 
 import cpview
@@ -16,7 +17,7 @@ class CombatPowerViewTest(unittest.TestCase):
         plan = SITE.power_plan(k)
         pages = SITE.char_page(k)
         self.assertIn('href="#nimeiya-cp-special"', SITE.home())
-        self.assertNotIn("nime-cp-special", SITE.char_page("nime"))
+        self.assertIn(f"{cpview._signed(cpview._special_total(plan['special_only']))} CP", SITE.home())
         self.assertEqual(pages.count('id="nimeiya-cp-special"'), 1)
         self.assertIn("スキル・スティグマ・通常4盤は変えません", pages)
         self.assertIn("上の全体案とは併用しません", pages)
@@ -51,6 +52,140 @@ class CombatPowerViewTest(unittest.TestCase):
         self.assertNotIn("href=", html)
         self.assertEqual(cpview._special_only("nime", STATE["nime"], None, None), "")
 
+    def test_sub_special_board_option_distinguishes_cp_fire_losses_and_growth(self):
+        st = deepcopy(STATE["nimeiya"])
+        st["C"] = dict(st["C"], k="nime", name="にめ")
+        routes = deepcopy(SITE.power_plan("nimeiya")["special_only"])
+        sample = next(route for board, route in routes.items() if board != 5 and route["swaps"])
+        empty_board = 5
+        position = next(
+            position
+            for position, node in st["B"][empty_board].items()
+            if node["type"] != "Start"
+            and node["grade"] == "Common"
+            and position not in st["S0"][empty_board]
+        )
+        routes[empty_board] = {
+            "locked": False,
+            "swaps": [],
+            "spent": 0,
+            "gain": 0,
+            "total_gain": sample["total_gain"],
+            "boss": 0,
+            "mob": 0,
+            "total_boss": sample["total_boss"],
+            "total_mob": sample["total_mob"],
+            "growth": [(empty_board, position, 1)],
+            "future_gain": 1.25,
+            "remaining": cpview.cpplan.EXTRA_CRYSTALS - 1,
+        }
+        locked_board = 6
+        locked_position = next(
+            position
+            for position, node in st["B"][locked_board].items()
+            if node["type"] != "Start" and node["grade"] == "Common"
+        )
+        routes[locked_board] = {
+            "locked": True,
+            "swaps": [],
+            "spent": 0,
+            "gain": 0,
+            "total_gain": sample["total_gain"],
+            "boss": 0,
+            "mob": 0,
+            "total_boss": sample["total_boss"],
+            "total_mob": sample["total_mob"],
+            "growth": [],
+            "future_gain": 0,
+            "remaining": cpview.cpplan.EXTRA_CRYSTALS,
+            "after_unlock": [(locked_board, locked_position, 1)],
+        }
+        ordered = {board: routes[board] for board in (5, 7, 6) if board in routes}
+        html = cpview._special_only("nime", st, ordered, SITE.svg_board)
+        self.assertIn("特別盤だけの戦闘力案", html)
+        self.assertIn("上の全体案と同じ特別盤", html)
+        self.assertIn("上の合計へ重ねて加算しません", html)
+        self.assertIn("この盤だけの火力", html)
+        self.assertIn("減る能力", html)
+        self.assertIn("現在0点・追加結晶で育成", html)
+        self.assertIn("最初に開けるマスから確認", html)
+        self.assertIn("未解放・解放後の取得先あり", html)
+        self.assertIn("現在の公式CPから差を計算できない", html)
+        self.assertIn("最初の取得先だけを参考表示", html)
+        self.assertNotIn("PvP回避を残すなら", html)
+
+    def test_method_separates_normal_and_special_sub_board_thresholds(self):
+        html = cpview._method()
+        self.assertIn("サブの通常4盤は1回20結晶以内で100CP以上", html)
+        self.assertIn("サブの特別3盤は100CP未満も採用", html)
+        self.assertIn("係数不明効果の既得量を維持", html)
+        self.assertIn("同じ不明効果を先に取れる場合だけ位置の交換", html)
+
+    def test_asfel_pvp_keep_shows_stop_and_independent_alternative(self):
+        st = STATE["nimeiya"]
+        board = 6
+        removed = next(
+            position
+            for position in st["S0"][board]
+            if "PvPダメージ耐性" in cpview.bd.eff(st["B"][board][position])
+        )
+        price = cpview.bd.COST[st["B"][board][removed]["grade"]]
+        route = {
+            "swaps": [(board, removed, -price)],
+            "pvp_keep": {
+                "swaps": [(board, removed, -price), (board, removed, price)],
+                "gain": 18.4,
+            },
+        }
+        html = cpview._pvp_keep(st, board, route, 313_765, 100.4)
+        self.assertIn("PvPダメージ耐性・増幅を残す場合", html)
+        self.assertIn("313,865 CP", html)
+        self.assertIn("主案とは併用しません", html)
+        self.assertIn("アリエル・マルクタンの変更後", html)
+        self.assertIn("PvPダメージ耐性を残す代替2手", html)
+        self.assertIn("+18", html)
+        self.assertIn("313,884 CP", html)
+        self.assertIn(f"{removed[0]}行{removed[1]}列", html)
+        self.assertIn("残り", html)
+
+        no_alternative = dict(route)
+        no_alternative.pop("pvp_keep")
+        stopped = cpview._pvp_keep(st, board, no_alternative, 313_765, 100.4)
+        self.assertIn("増幅・耐性を残すなら、アスフェルは現在のまま", stopped)
+        self.assertNotIn("主案とは併用しません", stopped)
+
+    def test_actual_sub_pvp_alternatives_are_rendered_without_entering_main_totals(self):
+        found = 0
+        for k in STATE:
+            if k == "nimeiya":
+                continue
+            plan = SITE.power_plan(k)
+            route = plan["special_only"][6]
+            alternative = route.get("pvp_keep")
+            if not alternative:
+                continue
+            found += 1
+            page = SITE.char_page(k)
+            self.assertIn(f"PvPダメージ耐性を残す代替{len(alternative['swaps'])}手", page)
+            self.assertIn("主案とは併用しません", page)
+            self.assertIn("アリエル・マルクタンの変更後", page)
+            self.assertIn(cpview._signed(alternative["gain"]), page)
+            alert = page.index("アスフェル主案で")
+            self.assertLess(alert, page.index(f'id="{k}-cp-special-6"'))
+            self.assertIn("PvPも重視する場合は、下の代替案で減る能力も確認", page[alert:])
+            self.assertEqual(page.count(f'id="{k}-cp-special-6"'), 1)
+        self.assertEqual(found, 4)
+
+    def test_home_links_every_available_special_plan_without_overwriting(self):
+        home = SITE.home()
+        expected = []
+        for k in STATE:
+            if SITE.power_plan(k).get("special_only"):
+                expected.append(k)
+                self.assertEqual(home.count(f'href="#{k}-cp-special"'), 1)
+        special_links = home.split('class="cp-special-links"', 1)[1].split("</div>", 1)[0]
+        self.assertEqual(special_links.count('class="cp-link" href="#'), len(expected))
+
     def test_all_routes_use_the_same_plan_and_current_cp(self):
         home = SITE.home()
         self.assertEqual(home.count('id="cp-overview"'), 1)
@@ -68,6 +203,11 @@ class CombatPowerViewTest(unittest.TestCase):
                 self.assertLess(page.index(f'id="{k}-cp"'), page.index(f'id="{k}-combo"'))
                 for suffix in ("", "-skill", "-stigma", "-board", "-keep", "-title", "-gear"):
                     self.assertEqual(page.count(f'id="{k}-cp{suffix}"'), 1)
+                if plan.get("special_only"):
+                    self.assertEqual(page.count(f'id="{k}-cp-special"'), 1)
+                    for board, route in plan["special_only"].items():
+                        expected_maps = int(bool(route.get("swaps")))
+                        self.assertEqual(page.count(f'id="{k}-cp-special-{board}"'), expected_maps)
                 self.assertEqual(page.count('class="cp-measure"'), 1)
                 self.assertIn(f'data-before value="{cp}"', page)
                 self.assertIn(f'<option value="{plan["main"].gain}">振り直し全体', page)
@@ -255,7 +395,9 @@ class CombatPowerViewTest(unittest.TestCase):
         self.assertNotIn("<仮>", html)
 
     def test_equal_cp_stigma_swap_explains_firepower_tiebreak_and_lost_effects(self):
-        st = STATE["nimeiya"]
+        # 公式で振り替え済みでも、同点の交換前後を同じ条件で再現する。
+        base = STATE["nimeiya"]
+        st = {**base, "stig_cur": {**base["stig_cur"], "鋼鉄のバリア": 20, "氷河強打": 10}}
         target = dict(st["stig_cur"])
         target["鋼鉄のバリア"] = 10
         target["氷河強打"] = 20

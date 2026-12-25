@@ -55,7 +55,7 @@ def _method():
 <li>パッシブはLv14まで1Lvあたり+100、15〜20が+200、21以降は+300と仮定。Lv15の扱いには異説があります。</li>
 <li>スティグマは使用点×100に、Lv5・10・15・20到達ごとに+500・+1,000・+1,500・+2,000を加算。75点ならLv20を1つで12,500、Lv10を5つで15,000です。</li>
 <li>装備を固定し、素Lvと盤の組み合わせを比較します。現在盤での配分に加え、別の盤で節目に届く場合も試し、実際につながる経路だけを採点します。通常4盤は結晶を共有し、特別盤は各盤の専用結晶で計算。スキルマスの表示Lv上昇は盤の差分だけに含めます。</li>
-<li>サブは1回20結晶以内で100CP以上伸びる交換を優先します。メインは100CP未満の交換や、通常4盤・アリエル・マルクタンの調査で見つけた大きな組み替えも比較。毎回、中央との接続と途中の結晶残高を確認します。全組み合わせの最大値は保証できません。</li>
+<li>サブの通常4盤は1回20結晶以内で100CP以上伸びる交換を優先します。サブの特別3盤は100CP未満も採用し、係数不明効果の既得量を維持します。同じ不明効果を先に取れる場合だけ位置の交換を許可します。メインは100CP未満の交換や、通常4盤・アリエル・マルクタンの調査で見つけた大きな組み替えも比較。毎回、中央との接続と途中の結晶残高を確認します。全組み合わせの最大値は保証できません。</li>
 <li>メインは推定CPが同じなら、対ボスと雑魚のうち上昇率が低い方を比べ、高い案を選びます。そこも同じなら上昇率の合計で決めます。係数不明のマスは外さず、経由して取る不明効果は加点しません。PvP専用効果のCPは0と仮定しています。</li>
 <li>各キャラの現在CPを基準に係数を固定します。攻撃力やクリティカルなどには動画の実測でもずれがあります。未装着タイトルの所持状況、振り直し費用、未使用ポイントは公式プロフィールから確定できません。</li></ul>
 <h4>公式の過去データとの照合</h4>
@@ -67,14 +67,33 @@ Nyrneiaはスティグマとアリエル盤の既知分が推定+1,413に対し�
 
 def home(states, keys, plan_for):
     rows = []
-    special = ""
+    special = []
     for k in keys:
         st = states[k]
         cp = st["info"]["profile"]["combatPower"]
         plan = plan_for(k)
         a = plan["main"]
-        if plan.get("special_only"):
-            special = f'<a class="cp-link" href="#{e(k)}-cp-special">{e(st["C"]["name"])}の特別盤だけを振り直す ›</a>'
+        routes = plan.get("special_only")
+        if routes:
+            changed = any(route.get("swaps") for route in routes.values())
+            growth = any(route.get("growth") for route in routes.values())
+            locked = all(route.get("locked") for route in routes.values())
+            total = _special_total(routes)
+            if k == "nimeiya":
+                label = (
+                    f"<span>{e(st['C']['name'])}の特別盤だけを振り直す ›</span><b>{_signed(total)} CP</b>"
+                )
+            else:
+                if changed:
+                    status = f"{_signed(total)} CP"
+                elif growth:
+                    status = "現在は交換なし・育成順あり"
+                elif locked:
+                    status = "未解放"
+                else:
+                    status = "現在のまま"
+                label = f"<span>{e(st['C']['name'])}の特別盤</span><b>{status} ›</b>"
+            special.append(f'<a class="cp-link" href="#{e(k)}-cp-special">{label}</a>')
         policy = "メイン・火力を下げない" if plan.get("guarded") else "サブ・戦闘力優先"
         rows.append(f"""<a class="cp-row" href="#{e(k)}-cp">
 <strong>{e(st["C"]["name"])}<small class="cp-policy">{policy}</small>
@@ -85,12 +104,13 @@ def home(states, keys, plan_for):
 <span><small>盤 </small>{_signed(a.board_gain)}</span>
 <b><small>合計 </small>{_signed(a.gain)}</b>
 <strong><small>推定 </small>{cp + a.gain:,} <i aria-hidden="true">›</i></strong></a>""")
+    special_links = f'<div class="cp-special-links">{"".join(special)}</div>' if special else ""
     return f"""<section class="cp-overview" id="cp-overview"><h2>戦闘力の伸びしろ</h2>
 <p class="note">現在の使用点で振り直した場合の推定です。メインのにめいやは対ボス・雑魚の火力指数をどちらも下げない範囲、サブ6人は戦闘力優先で選んでいます。キャラ名を押すと変更手順を確認できます。</p>
 <div class="cp-list"><div class="cp-row cp-head" aria-hidden="true"><span>キャラクター</span><span>公式CP</span>
 <span>スキル</span><span>スティグマ</span><span>盤面</span><span>増減</span><span>変更後の推定CP</span></div>
 {"".join(rows)}</div>
-{special}
+{special_links}
 <p class="note">タイトルや装備の交換、追加の結晶は含めていません。サブは戦闘力を優先するため、火力・回復量・耐久力が下がる場合があります。</p>
 <p class="note">{_link("https://jinwktk.github.io/A2CharaGuide/cp-20261225.html", "2026年12月25日の振り直し早見表（当時の記録）")}　14時41分時点の旧配分です。現在はこのページの方針を優先してください。</p>
 {_method()}</section>"""
@@ -437,7 +457,15 @@ def _boards(k, st, plan, svg_board):
     return "".join(body)
 
 
-def _special_only(k, st, routes, svg_board):
+def _special_total(routes):
+    """順番どおりの最終累計。維持・未解放の区分も前段の累計を引き継ぐ。"""
+    total = 0
+    for route in routes.values():
+        total = route.get("total_gain", total + route.get("gain", 0))
+    return total
+
+
+def _main_special_only(k, st, routes, svg_board):
     """通常盤とスキルを触らない案。単独の差と、上から順に反映した累計を分ける。"""
     if not routes:
         return ""
@@ -497,6 +525,178 @@ def _special_only(k, st, routes, svg_board):
             "PvP専用効果は0 CPと仮定し、PvE回避・再生貫通など係数不明の効果は加点していません。</p>"
         )
     return _fold("特別盤だけの振り直し", f"{_signed(total)} CP", body + "".join(maps), f"{k}-cp-special")
+
+
+def _pvp_keep(st, board, route, current, prior):
+    """アスフェル主案でPvP増幅・耐性を失う場合の停止値と独立代替案。"""
+    primary = _stat_changes(st, route.get("swaps") or ())
+    protected = {"PvPダメージ耐性", "PvPダメージ増幅"}
+    losses = [name for (name, _unit), amount in primary.items() if name in protected and amount < 0]
+    if not losses:
+        return ""
+    keep = "PvPダメージ" + "・".join(
+        name.removeprefix("PvPダメージ") for name in sorted(losses, reverse=True)
+    )
+    stop = current + round(prior)
+    intro = (
+        f'<div class="cp-pvp-keep"><h5>PvPダメージ耐性・増幅を残す場合</h5>'
+        f"<p>この盤を変えなければ、特別盤だけの累計は推定 <b>{stop:,} CP</b> です。</p>"
+    )
+    alternative = route.get("pvp_keep") or {}
+    moves = alternative.get("swaps") or []
+    if not moves:
+        return intro + '<p class="note">増幅・耐性を残すなら、アスフェルは現在のままにします。</p></div>'
+
+    balance = 0
+    rows = []
+    for index, (actual, (row, col), cost) in enumerate(moves, 1):
+        balance -= cost
+        node = st["B"][actual][row, col]
+        action = "外す" if cost < 0 else "開ける"
+        effect = bd.eff(node).replace(";", "・")
+        rows.append(
+            f'<tr><th scope="row">{index}</th><td>{action}</td>'
+            f"<td>{row}行{col}列</td><td>{e(effect)}</td><td>{balance}</td></tr>"
+        )
+    change = _stat_changes(st, moves)
+    gained = "、".join(
+        f"{e(name)} +{amount:f}{unit}" for (name, unit), amount in sorted(change.items()) if amount > 0
+    )
+    lost = _lost_stats(change)
+    gain = alternative.get("gain", 0)
+    estimate = current + round(prior + gain)
+    body = (
+        "<p><b>主案とは併用しません。</b>　アリエル・マルクタンの変更後、アスフェルは主案の代わりに下の手順を使います。"
+        f"この盤 {_signed(gain)} CP、累計推定 <b>{estimate:,} CP</b>です。</p>"
+        f"<p><b>増える能力</b>　{gained or 'なし'}</p>"
+        f'<p class="cp-caution"><b>減る能力</b>　{lost or "なし"}</p>'
+        + _table(("手", "操作", "場所", "効果", "残り"), rows, "cp-route cp-pvp-route")
+    )
+    return intro + _fold(f"{keep}を残す代替{len(moves)}手", f"{_signed(gain)} CP", body) + "</div>"
+
+
+def _sub_special_only(k, st, routes, svg_board):
+    """サブの現在配分を固定し、特別盤だけを戦闘力優先で比較する。"""
+    current = st["info"]["profile"]["combatPower"]
+    rows, maps, growth, after_unlock, pvp_risks = [], [], [], [], []
+    total = 0
+    prior_gain = 0.0
+    changed_count = 0
+    for board, route in routes.items():
+        name = e(bd.BN[board])
+        moves = route.get("swaps") or []
+        total = route.get("total_gain", total + route.get("gain", 0))
+        future = route.get("growth") or []
+        if moves:
+            rows.append(
+                f'<tr><th scope="row"><a href="#{e(k)}-cp-special-{board}">{name}</a>'
+                f"<small>{route['spent']}点・{len(moves)}手</small></th>"
+                f"<td><b>{current + total:,}</b><small>この盤 {_signed(route['gain'])}</small></td>"
+                f"<td>{_rate(route['total_boss'])}</td><td>{_rate(route['total_mob'])}</td></tr>"
+            )
+            changed_count += 1
+            stats = _stat_changes(st, moves)
+            gained = "、".join(
+                f"{e(label)} +{amount:f}{unit}"
+                for (label, unit), amount in sorted(stats.items())
+                if amount > 0
+            )
+            lost = _lost_stats(stats)
+            protected = {"PvPダメージ耐性", "PvPダメージ増幅"}
+            pvp_loss = "、".join(
+                f"{e(label)} {amount:f}{unit}"
+                for (label, unit), amount in sorted(stats.items())
+                if label in protected and amount < 0
+            )
+            if pvp_loss:
+                guidance = (
+                    "下の代替案で減る能力も確認してください"
+                    if route.get("pvp_keep")
+                    else "この盤を維持してください"
+                )
+                pvp_risks.append(
+                    f'<p class="cp-caution cp-pvp-alert"><b>アスフェル主案で {pvp_loss}</b>。'
+                    f"PvPも重視する場合は、{guidance}。</p>"
+                )
+            maps.append(
+                f'<div class="cp-isolated"><h4>{changed_count}．{name}</h4>'
+                f"<p><b>増える能力</b>　{gained or 'なし'}</p>"
+                f'<p class="cp-caution"><b>減る能力</b>　{lost or "なし"}</p>'
+                f'<p class="note">この盤だけの火力　対ボス {_rate(route["boss"])} ／ '
+                f"雑魚 {_rate(route['mob'])}。戦闘力を優先した結果です。</p>"
+                + boardview.cp_exchange(k, st, svg_board, bd.BN[board], route, special_only=True)
+                + _pvp_keep(st, board, route, current, prior_gain)
+                + f'<p><a href="#{e(k)}-cp-special">特別盤の比較に戻る ↑</a></p></div>'
+            )
+        else:
+            unlock_steps = route.get("after_unlock") or []
+            if route.get("locked"):
+                action = "未解放・解放後の取得先あり" if unlock_steps else "未解放"
+            elif future and not route.get("spent"):
+                action = "現在0点・追加結晶で育成"
+            elif future:
+                action = "現在のまま・追加結晶で育成"
+            else:
+                action = "現在のまま"
+            rows.append(
+                f'<tr><th scope="row">{name}<small>{route.get("spent", 0)}点</small></th>'
+                f'<td colspan="3">{action}</td></tr>'
+            )
+            if route.get("locked") and unlock_steps:
+                unlock_board, (row, col), cost = unlock_steps[0]
+                effect = bd.eff(st["B"][unlock_board][row, col]).replace(";", "・")
+                after_unlock.append(
+                    f"<li><b>{name}</b>　{row}行{col}列「{e(effect)}」を{cost}点で開けます。</li>"
+                )
+        if future:
+            extra = cpplan.EXTRA_CRYSTALS - route.get("remaining", cpplan.EXTRA_CRYSTALS)
+            growth.append(
+                _fold(
+                    f"{name}　追加{extra}点",
+                    f"{_signed(route.get('future_gain', 0))} CP",
+                    _growth(st, route),
+                )
+            )
+        prior_gain += route.get("gain", 0)
+
+    body = (
+        f"<p>基準は現在の <b>{current:,} CP</b> です。スキル・スティグマ・通常4盤は変えず、"
+        "特別盤だけを戦闘力優先で比べます。</p>"
+        '<p class="cp-special-note"><b>上の全体案と同じ特別盤です。</b>　ここに出すCP差は、特別盤だけを現在から変えた値です。'
+        "上の合計へ重ねて加算しません。対ボス・雑魚火力が下がる案も含みます。</p>"
+    )
+    if maps:
+        body += "<p>盤名を押すと手順を開けます。推定CPと火力指数は、上から順に反映した累計です。各手順内に、この盤単独の火力差も表示します。</p>"
+    body += _table(("変更順", "累計推定CP", "累計ボス", "累計雑魚"), rows, "cp-special")
+    body += "".join(pvp_risks)
+    if growth:
+        body += (
+            f"<h4>追加の専用結晶を集めたら</h4><p>各盤で最大{cpplan.EXTRA_CRYSTALS}点を追加する例です。"
+            "現在の推定CPには含めません。現在0点の盤も、最初に開けるマスから確認できます。</p>"
+            + "".join(growth)
+        )
+    if after_unlock:
+        body += (
+            "<h4>未解放盤を開けたら</h4>"
+            '<p class="note">現在の公式CPから差を計算できないため、推定CPには含めません。最初の取得先だけを参考表示します。</p>'
+            f'<ul class="cp-unlock">{"".join(after_unlock)}</ul>'
+        )
+    if maps:
+        body += (
+            '<p class="note">専用結晶は盤ごとに使います。途中で止めると能力や火力が下がることがあります。'
+            "解除費用はゲーム内で確認してください。PvP専用効果は0 CPと仮定し、"
+            "PvE回避・再生貫通など係数不明の効果は加点していません。</p>"
+        )
+    return _fold("特別盤だけの戦闘力案", f"{_signed(total)} CP", body + "".join(maps), f"{k}-cp-special")
+
+
+def _special_only(k, st, routes, svg_board):
+    """メインの火力維持案と、サブの戦闘力優先案を分けて表示する。"""
+    if not routes:
+        return ""
+    if k == "nimeiya":
+        return _main_special_only(k, st, routes, svg_board)
+    return _sub_special_only(k, st, routes, svg_board)
 
 
 def _titles(titles):

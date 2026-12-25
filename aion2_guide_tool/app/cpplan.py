@@ -177,6 +177,7 @@ def stat_diff(state, boards):
     gain = 0.0
     for b, target in boards.items():
         before = state["S0"][b]
+        evasion = None
         for pos in target ^ before:
             node = state["B"][b][pos]
             if node["type"] != "Stat":
@@ -185,10 +186,16 @@ def stat_diff(state, boards):
                 value = stat_cp(effect["desc"], cp)
                 if value is None:
                     if pos in before:
-                        raise ValueError("CPが不明なマスは外せません")
+                        if b != 5 or effect["desc"] != "PvE回避 +5" or state["C"]["k"] == "nimeiya":
+                            raise ValueError("CPが不明なマスは外せません")
+                        if evasion is None:
+                            evasion = cpboard.evasion_cells(state)
+                        if pos not in evasion or len(target & evasion) < len(before & evasion):
+                            raise ValueError("既得のPvE回避を減らせません")
                     continue
                 gain += value if pos in target else -value
-    return gain
+    # 係数の桁より細かい浮動小数点の誤差を除き、途中の表示と同じ丸め結果にする。
+    return round(gain, 8)
 
 
 @dataclass
@@ -582,13 +589,40 @@ def _special_only(state, model, plans):
     return result
 
 
+def _sub_special_only(state, model, plans):
+    """サブの特別盤は全体案と同じ配置を使い、火力は現在の素Lv・装着で測り直す。"""
+    raw = {skill["name"]: skill["base0"] for skill in state["skills"]}
+    stigmas = {name: level for name, level in state["stig_cur"].items() if level}
+    prior = {}
+    result = {}
+    for board in (5, 7, 6):
+        route = plans[bd.BN[board]]
+        single = _special_stage(state, model, raw, stigmas, route["now"])
+        prior.update(route["now"])
+        cumulative = _special_stage(state, model, raw, stigmas, prior)
+        result[board] = {
+            **route,
+            "boss": single.boss,
+            "mob": single.mob,
+            "total_gain": cumulative.gain,
+            "total_boss": cumulative.boss,
+            "total_mob": cumulative.mob,
+        }
+    return result
+
+
 def build(state, model):
     raw, normal = skill_and_board(state)
     current = state["S0"]
+    guarded = state["C"]["k"] == "nimeiya"
     plans = {"通常4盤": normal}
     for name, group in GROUPS.items():
         if group != cpboard.NORMAL_BOARDS:
-            plans[name] = cpboard.plan(state, raw, group, EXTRA_CRYSTALS)
+            plans[name] = (
+                cpboard.plan(state, raw, group, EXTRA_CRYSTALS)
+                if guarded
+                else cpboard.sub_plan(state, raw, group[0], EXTRA_CRYSTALS)
+            )
     boards = dict(current)
     for plan in plans.values():
         boards.update(plan["now"])
@@ -597,7 +631,6 @@ def build(state, model):
     kept = allocation(
         state, model, cpalloc.skills(state, protect=True), cpalloc.stigmas(state, protect=True), current
     )
-    guarded = state["C"]["k"] == "nimeiya"
     excluded = None
     order, stages = [], []
     if guarded:
@@ -607,7 +640,7 @@ def build(state, model):
         boards = {b: cells for plan in plans.values() for b, cells in plan["now"].items()}
         order, stages = _stages(state, model, main, plans)
     else:
-        special_only = None
+        special_only = _sub_special_only(state, model, plans)
     _stop_power(state, model, main, plans, order)
     if not isclose(sum(plan["gain"] for plan in plans.values()), main.board_gain, abs_tol=1e-5):
         raise ValueError("盤のステータスと表示Lvの合計が合いません")
