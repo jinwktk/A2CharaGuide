@@ -58,6 +58,16 @@ class GuideUiTest(unittest.TestCase):
             self.assertIn("表示Lvを確認", html)
             self.assertNotIn('LvNone', html)
 
+    def test_two_button_macro_depends_on_available_skills(self):
+        skills = STATE["nimeiya"]["skills"]
+        for selected in ([], ["鋼鉄のバリア"], ["火の障壁"]):
+            html = SITE.sorcerer.rotation(skills, SITE.picks, SITE.ico, selected)
+            self.assertNotIn("3 → 6 → 9", html)
+        html = SITE.sorcerer.rotation(skills, SITE.picks, SITE.ico, ["火の障壁", "鋼鉄のバリア"])
+        self.assertIn("3 → 6 → 9、各10ms", html)
+        self.assertIn("冬の束縛・極寒の風・炎爆発", html)
+        self.assertIn("同じ木人だけを60秒", html)
+
     def test_fire_pair_calls_out_missing_cooldown_specializations(self):
         skills = STATE["nimeiya"]["skills"]
         prayer = next(s for s in skills if s["name"] == "集中の祈願")
@@ -71,16 +81,43 @@ class GuideUiTest(unittest.TestCase):
             for mode in ("boss", "pvp"):
                 with self.subTest(character=key, mode=mode):
                     cards = SITE.stig_cards(key, mode)
-                    self.assertEqual(5, cards.count('class="sk st sgc"'))
-                    if mode == "boss":
-                        self.assertIn('data-c="s:滅火:lv"', cards)
-                        self.assertIn('data-c="s:集中防御:lv"', cards)
-                        self.assertNotIn('data-c="s:暴風の呪文:lv"', cards)
-                        continue
-                    self.assertIn('ic-ICONCHSKILL026', cards)
-                    self.assertIn('治癒増幅が0%', cards)
-                    self.assertIn('data-c="s:暴風の呪文:lv"', cards)
+                    self.assertEqual(6, cards.count('class="sk st sgc"'))
+                    self.assertNotIn('その間は自分の治癒増幅が0%', cards)
+                    for name in STATE[key]["C"]["equip"][mode]:
+                        self.assertIn(f'data-c="s:{name}:lv"', cards)
+                    if 'data-c="s:暴風の呪文:lv"' in cards:
+                        self.assertIn('ic-ICONCHSKILL026', cards)
+                        self.assertIn('治癒増幅が0%になる効果は2026年12月23日の変更で削除', cards)
                     self.assertNotIn("疾走のマントラ", cards)
+
+    def test_stigma_table_shows_six_slots_and_all_four_specializations(self):
+        self.assertEqual([1, 2, 3, 4], SITE.G.stig_picks([1, 2, 3, 4, 5], 20))
+        self.assertEqual([1, 2, 3], SITE.G.stig_picks([5, 3, 2, 1, 4], 15))
+        self.assertEqual([1], SITE.G.stig_picks(None, 5))
+        for key, state in STATE.items():
+            for mode in ("boss", "mob", "pvp"):
+                with self.subTest(character=key, mode=mode):
+                    slots = state["C"]["stig_slots"]
+                    equipped = len(state["C"]["equip"][mode])
+                    self.assertEqual(6, slots)
+                    self.assertEqual(slots, equipped)
+                    table = SITE.G.stig_table(key, mode)
+                    page = SITE.preset(key, mode, mode)
+                    self.assertIn(f"装着スティグマ（{equipped}/{slots}枠）", table)
+                    self.assertIn(f"スティグマ（{equipped}/{slots}枠）", page)
+                    self.assertIn("最大4つ", table)
+                    self.assertEqual(4 * equipped, len(re.findall(r'<li class="(?:on|off)">', SITE.stig_cards(key, mode))))
+
+    def test_stigma_cards_explain_an_unacquired_skill_and_an_empty_sixth_slot(self):
+        state = STATE["nime"]
+        equipped = state["C"]["equip"]["boss"]
+        row = next(s for s in state["eq"]["skill"]["skillList"] if s["name"] == equipped[0])
+        with patch.dict(row, acquired=0):
+            self.assertIn("未取得", SITE.stig_cards("nime", "boss"))
+        with patch.dict(state["C"]["equip"], boss=equipped[:5]):
+            cards = SITE.stig_cards("nime", "boss")
+            self.assertIn("現在は5/6枠", cards)
+            self.assertIn("残り1枠", cards)
 
     def test_ice_chain_stays_in_pve_while_optional_ice_combo_leaves_the_checklist(self):
         pve = SITE.skill_cards("nimeiya", "boss")

@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import unittest
+from unittest.mock import patch
 
 import planner as guide
 import synergy
@@ -16,6 +17,9 @@ class SeasonGuideTest(unittest.TestCase):
             ("SORCERER", "冬の束縛", {15: [4, 3], 18: [4, 5], 20: [4, 5, 3]}),
             ("CHANTER", "岩撃砕", {14: [4, 3], 18: [4, 5], 20: [4, 5, 3]}),
             ("CLERIC", "断罪", {15: [4, 2], 16: [4, 5]}),
+            ("CLERIC", "霹靂", {15: [4, 3], 16: [5, 4]}),
+            ("RANGER", "狂風の矢", {15: [4, 1], 16: [5, 4], 20: [5, 4, 1]}),
+            ("RANGER", "標的の矢", {15: [3, 4], 16: [3, 4], 20: [3, 4, 5]}),
         ):
             for level, expected in levels.items():
                 for mode in ("boss", "pve"):
@@ -23,6 +27,30 @@ class SeasonGuideTest(unittest.TestCase):
                         prefs = guide.RP.FX[job]["pref"][mode][name]
                         self.assertEqual(expected, guide.SITE.picks(prefs, level))
                         self.assertEqual(expected, guide.RP.FXM.picks(prefs, level))
+
+    def test_sorcerer_manual_defense_chooses_resistance_when_unlocked(self):
+        # 防御技は攻撃モデルに入れず、カードの選択肢を直接確認する。
+        for pref in guide.gdata.P["SORCERER"]["衝撃解除"][:2]:
+            for lv, expected in ((15, [3, 4]), (18, [3, 5]), (20, [3, 5, 4])):
+                self.assertEqual(guide.SITE.picks(pref, lv), expected)
+
+    def test_reuse_only_the_original_board_while_trying_stigmas(self):
+        state = guide.STATE["nyr"]
+        model = guide.RP._opt("nyr")[2]
+        board = {i: set(nodes) for i, nodes in state["S0"].items()}
+        changed = {i: nodes.copy() for i, nodes in board.items()}
+        changed[next(i for i in changed if changed[i])].pop()
+        expected = model.ev(changed)
+        with patch.object(model, "bstats", wraps=model.bstats) as collect:
+            baseline = model.ev(board)
+            model.ev(board, mode="pve", stg=model.stig_cur)
+            collect.assert_not_called()
+            for i, nodes in changed.items():
+                board[i].clear()
+                board[i].update(nodes)
+            self.assertEqual(expected, model.ev(board))
+            collect.assert_called_once_with(board)
+            self.assertEqual(baseline, model.ev(state["S0"]))
 
     def test_slots_match_calculated_attacks(self):
         for key, state in guide.STATE.items():
@@ -59,8 +87,9 @@ class SeasonGuideTest(unittest.TestCase):
             self.assertLessEqual(selection["used"], selection["budget"])
             self.assertEqual(set(selection["stg"]), set(char["equip"]["boss"]))
             if char["cls"] == "CHANTER":
-                self.assertIn("暴風で攻める", panel)
-                self.assertIn("治癒増幅が0%", panel)
+                self.assertIn("滅火でまとめる", panel)
+                self.assertIn("ペナルティなし", panel)
+                self.assertNotIn("自身の治癒増幅が0%", panel)
         self.assertIn('data-c="a:断罪:4" data-target="s2"', guide.SITE.skill_cards("azema", "boss"))
         self.assertIn('data-c="a:冬の束縛:lv" data-target="s2-', guide.SITE.skill_cards("nimeiya", "boss"))
         self.assertNotIn("断罪のクリティカル時リセット", guide.RP.RESEARCH_HTML)

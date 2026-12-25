@@ -146,14 +146,18 @@ class MarchutanBoardTests(unittest.TestCase):
             "url": "https://aion2.plaync.com/characters/100/test-character",
         }
 
+        last_board_requested = threading.Event()
+
         def getter(url):
             if "info?" in url:
-                return {"profile": {"name": "test"}}
+                return {"profile": {"name": "test", "characterLevel": 45},
+                        "daevanion": {"boardList": board_list(char["cls"])}}
             if "equipment?" in url:
-                return {"equipment": {"equipmentList": []}, "skill": [{"name": "test"}]}
+                return {"equipment": {"equipmentList": []}, "skill": {"skillList": [{"name": "test"}]}}
             board_id = int(url.rsplit("boardId=", 1)[1])
             data = board_response(board_id)
             if board_id == 67:
+                last_board_requested.set()
                 data["nodeList"].pop()
             return data
 
@@ -167,6 +171,7 @@ class MarchutanBoardTests(unittest.TestCase):
             (root / "fetched.txt").write_text("old", encoding="utf-8")
             with working_directory(root), mock.patch.object(fetch.builds, "CHARS", [char]):
                 result = fetch.run(["nimeiya"], getter=getter)
+            self.assertTrue(last_board_requested.is_set())
             self.assertEqual(1, result)
             for index in range(1, 8):
                 self.assertEqual(old[index], (root / f"nimeiya_b{index}.json").read_bytes())
@@ -193,7 +198,8 @@ class MarchutanBoardTests(unittest.TestCase):
             def getter(url):
                 threads.add(threading.get_ident())
                 if "info?" in url:
-                    return {"profile": {"name": "test"}, "daevanion": {"boardList": board_list(char["cls"])}}
+                    return {"profile": {"name": "test", "characterLevel": 45},
+                            "daevanion": {"boardList": board_list(char["cls"])}}
                 if "equipment?" in url:
                     return {"equipment": {"equipmentList": items}, "skill": {"skillList": [{"name": "test"}]}}
                 if "equipment/item?" in url:

@@ -114,14 +114,15 @@ def validate_character(data, equipment, char, character_id, server_id, boards=No
                     continue
                 raise ValueError(f'盤{board_id}の取得内容がプロフィールの解放状況と一致しません')
 
+    # 全職でスティグマの解放枠数をキャラクターLvから求める。
+    level = profile.get('characterLevel')
+    if not isinstance(level, int) or isinstance(level, bool) or level < 1:
+        raise ValueError('キャラクターLvが不正です')
     if char['cls'] != 'FIGHTER':
         return data, equipment
     if (profile.get('characterId') != character_id or profile.get('serverId') != server_id
             or profile.get('className') != char.get('clsj')):
         raise ValueError('別のキャラクターまたはクラスのプロフィールが返りました')
-    level = profile.get('characterLevel')
-    if not isinstance(level, int) or isinstance(level, bool) or level < 1:
-        raise ValueError('キャラクターLvが不正です')
     stats = data.get('stat', {}).get('statList') or []
     item_level = next((s.get('value') for s in stats if s.get('type') == 'ItemLevel'), None)
     if not isinstance(profile.get('combatPower'), int) or not isinstance(item_level, int):

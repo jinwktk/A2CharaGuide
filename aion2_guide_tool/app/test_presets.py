@@ -82,9 +82,9 @@ class PresetTests(unittest.TestCase):
         self.assertEqual([2, 4], skill_picks(mob, 14))
         self.assertEqual([2, 3], skill_picks(pvp, 14), "PvPの従来特化は維持する")
         self.assertEqual(optional, set(model.X["optional_pve"]))
-        self.assertEqual(5, len(row["equip"]["boss"]))
+        self.assertEqual(6, len(row["equip"]["boss"]))
         self.assertEqual(
-            ["元素強化", "遅延爆発", "鋼鉄のバリア", "氷雪の甲冑", "冬眠"],
+            ["元素強化", "遅延爆発", "鋼鉄のバリア", "氷雪の甲冑", "冬眠", "魂凍結"],
             row["equip"]["pvp"],
         )
         for mode, purpose in (("boss", "boss"), ("pve", "mob")):
@@ -95,6 +95,7 @@ class PresetTests(unittest.TestCase):
                 self.assertIn(name, rotation)
             self.assertEqual(["衝撃解除"], layout["slots"][11][2])
             self.assertEqual(["氷鎖"], layout["slots"][9][2])
+            self.assertEqual(("手動", ["鋼鉄のバリア"]), layout["slots"][10][1:3])
             self.assertFalse(optional.intersection(n for s in layout["slots"] for n in s[2]))
             self.assertTrue(optional.issubset(n for n, _ in layout["off"]))
         self.assertNotIn("炎の矢", presets.UNUSED["SORCERER"])
@@ -113,12 +114,12 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(a, b)
             self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
             self.assertEqual("左2", a[1][0])
-            self.assertIn("滅火", nimeya["equip"][purpose])
-            self.assertEqual(("手動", ["滅火"]), a[11][1:3])
+            self.assertEqual(("手動", ["守護の祝福"]), a[2][1:3])
+            self.assertEqual(("手動", ["暴風の呪文"]), a[11][1:3])
             for c, slots in ((nime, a), (nimeya, b)):
                 equipped = set(c["equip"][purpose])
                 self.assertNotIn("残りの枠は空き", "".join(c["lay"][purpose]["mac"]))
-                self.assertEqual(5, len(equipped))
+                self.assertEqual(6, len(equipped))
                 self.assertLessEqual(equipped, set(presets.SS.acquired(c["k"])))
                 placed = [n for slot in slots for n in slot[2]]
                 for skill in equipped:
@@ -134,26 +135,28 @@ class PresetTests(unittest.TestCase):
             self.assertNotIn("集中防御", battle)
             self.assertIn("疾風の権能 → 連打マクロ", battle)
 
-    def test_guard_stays_in_the_five_acquired_skills_as_points_change(self):
+    def test_guard_stays_and_the_sixth_slot_is_reserved_before_upgrades(self):
         allowed = presets.SS.acquired("nime")
-        for budget in (5, 116, 155, 156, 167, 343):
+        for budget in (5, 6, 116, 155, 167, 171, 175, 343, 390, 450):
             with self.subTest(budget=budget):
                 plan = presets.RB.plan("CHANTER", budget, allowed, presets.gdata.STIG_COST)
                 self.assertIn("集中防御", plan)
-                self.assertIn("滅火", plan)
-                self.assertNotIn("暴風の呪文", plan)
-                self.assertEqual(5, len(plan))
+                self.assertIn("暴風の呪文", plan)
+                self.assertNotIn("滅火", plan)
+                self.assertEqual(min(6, budget), len(plan))
                 self.assertLessEqual(sum(presets.gdata.STIG_COST[x] for x in plan.values()), budget)
-                if budget == 155:
-                    self.assertEqual({"不敗のマントラ": 20, "疾風の権能": 16, "マルクタンの怒り": 10,
-                                      "滅火": 10, "集中防御": 6}, plan)
+                if budget >= 170:
+                    self.assertGreaterEqual(plan["守護の祝福"], 15)
+                    self.assertGreaterEqual(plan["暴風の呪文"], 10)
+                    self.assertEqual(plan["疾風の権能"], 20)
         allowed.remove("集中防御")
         fallback = presets.RB.plan("CHANTER", 155, allowed, presets.gdata.STIG_COST)
-        self.assertEqual(6, fallback["暴風の呪文"])
-        self.assertEqual(10, fallback["滅火"])
+        self.assertEqual(6, len(fallback))
+        self.assertIn("暴風の呪文", fallback)
+        self.assertIn("滅火", fallback)
         self.assertNotIn("集中防御", fallback)
 
-    def test_storm_spell_is_manual_in_pvp_and_preserves_official_levels(self):
+    def test_storm_spell_is_manual_in_both_presets_and_preserves_official_levels(self):
         self.assertEqual(
             "暴風の呪文",
             presets.SS.stigma_name({"id": 18160000, "name": "疾走のマントラ"}),
@@ -173,22 +176,19 @@ class PresetTests(unittest.TestCase):
                 skills = json.loads((ROOT / f"{key}_equip.json").read_text("utf-8"))["skill"]["skillList"]
                 expected = next(s["skillLevel"] for s in skills if s["id"] == 18160000)
                 self.assertEqual(expected, row["stig_now"].get("暴風の呪文", 0))
-                self.assertEqual(0, row["stig_plan"].get("暴風の呪文", 0))
+                self.assertGreaterEqual(row["stig_plan"]["暴風の呪文"], 10)
                 self.assertNotIn("疾走のマントラ", row["stig_plan"])
                 self.assertIn("暴風の呪文", presets.SS.acquired(key))
                 for purpose in ("boss", "mob", "pvp"):
                     layout = row["lay"][purpose]
                     placed = [slot for slot in layout["slots"] if "暴風の呪文" in slot[2]]
-                    if purpose == "pvp":
-                        self.assertEqual(1, len(placed))
-                        self.assertEqual("手動", placed[0][1])
-                        self.assertNotIn("常時ON", placed[0][4])
-                    else:
-                        self.assertEqual([], placed)
+                    self.assertEqual(1, len(placed))
+                    self.assertEqual("手動", placed[0][1])
+                    self.assertNotIn("常時ON", placed[0][4])
 
     def chanter_without_guard(self, key):
         return {
-            purpose: ["暴風の呪文" if n == "集中防御" else n for n in character(key)["equip"][purpose]]
+            purpose: ["滅火" if n == "集中防御" else n for n in character(key)["equip"][purpose]]
             for purpose in ("boss", "mob")
         }
 
@@ -201,7 +201,8 @@ class PresetTests(unittest.TestCase):
                     a, b = [
                         presets.make_lay(character(k), purpose)["slots"] for k in (guard_key, storm_key)
                     ]
-                    self.assertEqual(["左2"], [x[0] for x, y in zip(a, b) if x != y])
+                    self.assertEqual(["左2", "右4"], [x[0] for x, y in zip(a, b) if x != y])
+                    self.assertEqual(("手動", ["滅火"]), b[11][1:3])
                     self.assertEqual(("手動", ["集中防御"]), a[1][1:3])
                     self.assertEqual(("手動", ["暴風の呪文"]), b[1][1:3])
 
@@ -245,12 +246,12 @@ class PresetTests(unittest.TestCase):
         self.assertIn("12月12日の試算", presets.TOP_HTML)
         self.assertIn("12月14日に日本語効果を基準", presets.TOP_HTML)
         self.assertNotIn("最後は火力計算で選び直しました", presets.RESEARCH_HTML)
-        self.assertIn("現在の5枠を自動で置き換えません", presets.RESEARCH_HTML)
+        self.assertIn("推奨構成を自動で置き換えません", presets.RESEARCH_HTML)
 
-    def test_nimeiya_surface_pvp_uses_five_acquired_stigmas_once(self):
+    def test_nimeiya_surface_pvp_uses_six_acquired_stigmas_once(self):
         pvp = presets.PVP["nimeiya"]
         self.assertEqual(
-            ["元素強化", "遅延爆発", "鋼鉄のバリア", "氷雪の甲冑", "冬眠"],
+            ["元素強化", "遅延爆発", "鋼鉄のバリア", "氷雪の甲冑", "冬眠", "魂凍結"],
             pvp["equip"],
         )
         skill_list = json.loads(
@@ -258,7 +259,7 @@ class PresetTests(unittest.TestCase):
         )["skill"]["skillList"]
         acquired = {row["name"] for row in skill_list if row.get("acquired")}
         self.assertLessEqual(set(pvp["equip"]), acquired)
-        self.assertNotIn("魂凍結", acquired)
+        self.assertIn("魂凍結", acquired)
         self.assertNotIn("呪い：木", acquired)
 
         slots = presets._slots(pvp["L"], pvp["m"], pvp["R"])

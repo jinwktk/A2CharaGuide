@@ -175,36 +175,35 @@ class DailyPlan(unittest.TestCase):
                     self.assertEqual(plan["future"][i:], after["future"])
 
     def test_daily_exchange_does_not_ask_to_refund_a_repurchased_node(self):
-        for k, num in (("nimeiya", 28), ("nimeia", 10)):
-            state = source(k)
-            moves = sp.DATA["plans"][k]["5"]["moves"]
-            initial = set(state["S0"][5])
-            for r, c, delta in moves:
-                (initial.add if delta > 0 else initial.discard)((r, c))
-            plan = refresh(state, 5, initial)
-            self.assertEqual(num, len(plan["steps"]))
-            simulated = set(initial)
-            for i, (_, pos, delta, left) in enumerate(plan["steps"], 1):
-                simulated ^= {pos}
-                after = refresh(state, 5, simulated)
-                if left:
-                    self.assertEqual("hold", after["status"])
-                else:
-                    self.assertEqual(plan["steps"][i:], after["steps"])
-            self.assertEqual("keep", after["status"])
-            self.assertTrue(initial.intersection(plan["future"]))
-            for i, pos in enumerate(plan["future"], 1):
-                simulated.add(pos)
-                after = refresh(state, 5, simulated)
-                self.assertEqual("keep", after["status"])
-                self.assertEqual(plan["future"][i:], after["future"])
-            if k == "nimeiya":
-                changes = {n: d for n, d, _ in sp.changes(state["B"][5], initial, plan["now"])}
-                self.assertEqual(18, changes["PvE攻撃力"])
-                self.assertEqual(9, changes["ボス攻撃力"])
-                self.assertEqual(200, changes["HP"])
-                self.assertNotIn("PvE命中", changes)
-                self.assertEqual(-30, changes["PvE回避"])
+        nodes = {
+            sp.CENTER: dict(type="Start", grade="None"),
+            (8, 9): dict(type="Stat", grade="Common"),
+            (7, 9): dict(type="Stat", grade="Common"),
+            (8, 10): dict(type="Stat", grade="Common"),
+        }
+        moves = [(7, 9, 1), (8, 10, -1)]
+        before = {sp.CENTER, (8, 9), (7, 9)}
+        after, steps = sp.exchange(5, nodes, before, moves)
+        self.assertEqual({sp.CENTER, (8, 9), (8, 10)}, after)
+        self.assertEqual(2, len(steps))
+        # 買い直し先が揃った後は、先頭から交換をやり直して取得済みマスを外さない。
+        self.assertEqual((after, []), sp.exchange(5, nodes, after, moves))
+
+    def test_exchange_profile_past_its_budget_keeps_the_current_board(self):
+        state = source("nimeia")
+        plan = sp.plans("nimeia", state)[5]
+        profile = sp.DATA["plans"]["nimeia"]["5"]
+        self.assertGreater(plan["used"], profile["exchangeBudget"])
+        self.assertEqual("keep", plan["status"])
+        self.assertEqual(plan["current"], plan["now"])
+        self.assertEqual([], plan["steps"])
+        self.assertEqual([], plan["profile"]["moves"])
+        self.assertIn("今の取得は外さず", plan["profile"]["note"])
+        sp.verify("nimeia", 5, state["B"][5], plan, self.assertTrue)
+        state["special"] = {5: plan}
+        html = specialview._body("nimeia", state, 5, lambda *args, **kwargs: "<svg/>")
+        self.assertIn("今の取得は外さず", html)
+        self.assertNotIn("現在の盤面を確認してください", html)
 
     def test_missing_metadata_or_changed_layout_never_produces_a_route(self):
         state = source("nyr")

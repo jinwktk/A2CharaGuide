@@ -49,11 +49,11 @@ class FighterGuideTests(unittest.TestCase):
 
     def test_unlocks_and_point_budgets_constrain_both_presets(self):
         all_names = list(gdata.STIG["FIGHTER"])
-        for level, slots in ((1, 0), (11, 0), (21, 0), (22, 1), (27, 2), (32, 3), (37, 4), (45, 5)):
+        for level, slots in ((1, 0), (11, 0), (21, 0), (22, 1), (27, 2), (32, 3), (37, 4), (39, 4), (40, 5), (44, 5), (45, 6), (46, 6)):
             locked, actual = builds.fighter_progress(level, [])
             self.assertEqual(slots, actual)
             for learned in ([], ["瞬歩", "全力"], all_names):
-                for points in (0, 1, 12, 375):
+                for points in (0, 1, 12, 49, 375, 390, 450):
                     with self.subTest(level=level, learned=len(learned), points=points):
                         stg = refbuild.plan("FIGHTER", points, learned, gdata.STIG_COST, slots)
                         self.assertEqual(min(points, len(learned), slots), len(stg))

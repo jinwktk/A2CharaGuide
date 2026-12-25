@@ -34,7 +34,7 @@ def summary(skills: list[dict], picks) -> str:
             "集中の祈願は地獄の火炎の1発目の後。火気の7秒以内に2発目を狙います。")
 
 
-def rotation(skills: list[dict], picks, ico) -> str:
+def rotation(skills: list[dict], picks, ico, equipped=()) -> str:
     rows = {s["name"]: s for s in skills if s.get("d0") is not None}
     arrow = rows.get("炎の矢", {})
     level = arrow.get("d0")
@@ -94,6 +94,20 @@ def rotation(skills: list[dict], picks, ico) -> str:
         if spec not in picks(gdata.P["SORCERER"][name][0], rows.get(name, {}).get("d0", 0)):
             chain = "地獄の火炎⑤・炎の槍④・集中の祈願⑤がそろうまでは、再使用が間に合う時だけ2発目を狙います。"
             break
+    macro = ""
+    if {"鋼鉄のバリア", "火の障壁"}.issubset(equipped):
+        macro = """
+        <details class="reason"><summary>左右押しの配置を使う場合　3 → 6 → 9、各10ms</summary>
+        <p>左は炎の矢。右のゲーム内マクロは3（炎の槍）→ 6（鋼鉄のバリア）→ 9（火の障壁）。
+        2（遅延爆発・地獄の火炎）と5（元素強化・集中の祈願）は手動。氷鎖はTで待機。下の12枠配置は別案です。</p>
+        <p><b>大技に備える場合</b>　鋼鉄のバリアだけを空きキー（例 1）へ移し、6は冬の束縛・極寒の風・炎爆発の順に下から詰めます。
+        右は3 → 6 → 9のまま。バリアの自動使用が必要なら元の配置を残します。</p>
+        <p><b>地獄の火炎を3枠選べる時に木人で試す順</b>　まず地獄の火炎だけを①③⑤から①④⑤へ。足を止められないボスでは移動できる③を残します。
+        極寒の風も移動を優先する時は①②。冬の束縛は③④で冬の欠片を火気に合わせ、④⑤は冬の幻影を撃てる回数が増える長期戦で比べます。
+        氷鎖を使わない間は③④のままで構いません。</p>
+        <p>比較する時は、石と氷鎖を使わず同じ木人だけを60秒。特化を一つずつ変え、各3回の中央値と火気中に当たった2発目の回数を見ます。
+        各10msは比較の出発点です。</p>
+        </details>"""
     return f"""
     <p class="fire-now">{ico("SORCERER", "炎の矢")}<span>{tip}</span></p>
     <div class="fire-stages">{stages}</div>
@@ -104,7 +118,7 @@ def rotation(skills: list[dict], picks, ico) -> str:
       <li><b>開幕の1発目</b>　{OPENING}。遅延爆発の4秒に合わせ、集中の祈願は残します。</li>
       <li><b>火気の7秒</b>　{PAIR}。{chain}3段まで溜めた2発目を<strong>火気中に当てるとダメージ+150%</strong>。2発目で火気は消えます。</li>
       <li><b>次の2発に向けて</b>　炎の通常攻撃と炎爆発に戻ります。{ICE}氷結・氷結爆発はボスの回しから外します。</li>
-    </ol>
+    </ol>{macro}
     <details class="reason"><summary>試算の範囲と参照資料</summary>
       <p>{escape(LIMITS)}</p>
       <a href="{PATCH}" target="_blank" rel="noopener noreferrer">12月23日の公式調整 ↗</a>　

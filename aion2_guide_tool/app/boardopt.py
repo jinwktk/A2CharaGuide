@@ -5,6 +5,7 @@ sys.path.insert(0, ".")
 from bd import COST, connected, dist_from, eff, nb, opened, path
 import stats as ST
 import boardstudy
+import builds
 F = json.load(open('formula.json', encoding='utf-8'))
 REMOVABLE: dict[str, list[str]] = {
     'TEMPLAR': ['MP +50'],
@@ -53,6 +54,10 @@ class Model:
         self.study_status = ''
         self._bsc = {}; self.base, _, self.board0 = ST.collect(k); self.B = B; self.cls = cls; self.X = X; self.stg = stg; self.equip = equip; self.stig_cur = stig_cur
         S0 = {b: opened(B[b]) for b in B}; b0 = skill_bonus(B, S0)
+        # 6枠の配分を探す間は公式の盤を何度も使う。探索中にマスを開閉しても判別できるよう値を固定する。
+        self._opened_cells = {b: frozenset(nodes) for b, nodes in S0.items()}
+        self._opened_stats = self.bstats(S0)
+        self._opened_skills = b0
         with open(f'{k}_equip.json', encoding='utf-8') as equipment_file:
             eq = json.load(equipment_file)
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
@@ -81,7 +86,11 @@ class Model:
             for a, v in mb.items(): m[a] = m.get(a, 0) + v
         return m
     def ev(self, S, mode='boss', stg=None, shift='c0', detail=False):
-        return FXM.evaluate(self.X, self.base, self.bstats(S), skill_bonus(self.B, S), self.skbase, self.stg if stg is None else stg, self.equip, mode,
+        if S == self._opened_cells:
+            stats, skills = self._opened_stats, self._opened_skills
+        else:
+            stats, skills = self.bstats(S), skill_bonus(self.B, S)
+        return FXM.evaluate(self.X, self.base, stats, skills, self.skbase, self.stg if stg is None else stg, self.equip, mode,
                             F['params'], self.enemy[mode], F['defaults']['seal'],
                             crit_shift=(self.crit0 if shift == 'c0' and self.cls != 'FIGHTER' else None), detail=detail)
     def dps(self, S, mode='hyb', detail=False):
@@ -90,7 +99,7 @@ class Model:
             return (r['dps'], {n: (L, v) for n, L, h, v in r['det']}) if detail else r
         if not hasattr(self, '_b0'):   # 基準＝公式の現在の盤面・今Lvが入っているスティグマ
             keep = self.equip; S0 = {b: opened(self.B[b]) for b in self.B}
-            self.equip = sorted([n for n, v in self.stig_cur.items() if v > 0], key=lambda n: -self.stig_cur[n])[:5]
+            self.equip = sorted([n for n, v in self.stig_cur.items() if v > 0], key=lambda n: -self.stig_cur[n])[:builds.STIGMA_SLOTS]
             self._b0 = {m: self.ev(S0, mode=m, stg=self.stig_cur) for m in ('boss', 'pve')}; self.equip = keep
         return sum(self.ev(S, mode=m) / self._b0[m] for m in ('boss', 'pve')) / 2 * 100
 

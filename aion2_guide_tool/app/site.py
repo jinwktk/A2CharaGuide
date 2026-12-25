@@ -91,6 +91,10 @@ def skill_cards(k, pur):
         changed = CHANGED_SPECS.get(name, ())
         # 保存済みの s2 キーは従来の優先順。表示順の変更だけで再確認を求めない。
         target = f's2-{lv}-' + ''.join(map(str, chosen)) if changed else ''
+        if pur != 'pvp' and ((cls == 'RANGER' and name in ('標的の矢', '狂風の矢')) or
+                             (cls == 'CLERIC' and name == '霹靂') or
+                             (fire and name == '衝撃解除')):
+            target = f'six-{lv}-' + ''.join(map(str, sorted(chosen)))
         if fire and name in ('炎の矢', '炎爆発') and lv >= 16:
             target = f'fire-{lv}-' + ''.join(map(str, now))
         sp = ''.join(f'<li>{ck(f"a:{name}:{p}", chip(specs, name, p), target="s2" if p in changed else "")}</li>' for p in now) or '<li class="mut">表示Lv8未満のため特化なし</li>'
@@ -118,10 +122,10 @@ def passive_cards(k, pur):
     return ''.join(out)
 
 def stig_desc_rows(cls, n):
-    """スティグマの説明文（Lv1〜25）。ゲーム内の説明の先頭2文。回復量など数値が出ない所は「一定量」に"""
+    """スティグマの説明文（Lv1〜20）。ゲーム内の説明の先頭2文。回復量など数値が出ない所は「一定量」に"""
     import fx as FXM
     fixed = {
-        ('CHANTER', '暴風の呪文'): '基本10秒間、攻撃力が10%上がり、その間は自分の治癒増幅が0%になります。スキルLvごとに持続時間が0.5秒延びます。',
+        ('CHANTER', '暴風の呪文'): '基本10秒間、攻撃力が10%上がり、スキルLvごとに持続時間が0.5秒延びます。治癒増幅が0%になる効果は2026年12月23日の変更で削除されました。',
         ('CHANTER', '集中防御'): 'ガード成功時に集中防御の再使用時間が0.1秒減少します。大きな攻撃に合わせて手動で使う防御スキルです。',
         ('TEMPLAR', '破滅のシールド'): '再使用時間は45秒です。使用時に審判の再使用時間を初期化し、5秒間活性化します。',
         ('TEMPLAR', '保護のシールド'): 'ガード成功時に保護のシールドの再使用時間が0.1秒減少します。特化③で審判を初期化して5秒間活性化できます。',
@@ -136,11 +140,11 @@ def stig_desc_rows(cls, n):
                 'パーティーは戦闘速度が10%増加し、再使用時間が10%減少します。'
                 for row in FXM.BYNAME[(cls, n)][1]['rows']]
     if (cls, n) in fixed:
-        return [fixed[(cls, n)]] * 25
+        return [fixed[(cls, n)]] * 20
     if (cls, n) in (('CHANTER', '不敗のマントラ'), ('CLERIC', '保護の光')):
         label = '不敗のマントラ' if cls == 'CHANTER' else '保護の光'
         return [f'{label}Lv{lv}はPvEダメージ増幅・耐性を{FXM.aura_bonus(lv):g}%、PvPダメージ増幅・耐性を{FXM.aura_bonus(lv) / 2:g}%増加させます。'
-                for lv in range(1, 26)]
+                for lv in range(1, 21)]
     if (cls, n) not in FXM.BYNAME: return []
     out = []
     for r in FXM.BYNAME[(cls, n)][1]['rows']:
@@ -151,10 +155,11 @@ def stig_desc_rows(cls, n):
 
 def stig_cards(k, pur):
     st = STATE[k]; C = st['C']; cls = C['cls']; out = []
+    slots = C.get('stig_slots', 6)
     if not C['equip'][pur]:
-        if not C.get('stig_slots', 5):
+        if not slots:
             return '<p class="note">装着枠は未解放です。Lv22を目安に最初の枠が開きます。</p>'
-        return '<p class="note">現在の装着候補はありません。取得後に更新し、余った点は育成プランに入力してください。</p>'
+        return f'<p class="note">現在は0/{slots}枠です。候補のスティグマを取得後に更新し、余った点は育成プランに入力してください。</p>'
     for n in C['equip'][pur]:
         lv = 20 if pur == 'pvp' else C['stig_plan'].get(n, 0)
         cur = st['stig_cur'].get(n, 0)
@@ -166,6 +171,8 @@ def stig_cards(k, pur):
         sp = ''.join(f'<li class="{"on" if lv >= t else "off"}"><i>{t}</i><span>{E(x)}</span></li>' for t, x in zip((5, 10, 15, 20), STIG[cls].get(n, ['（特化の内容は未収録）'] * 4)[:4]))
         out.append(f'<div class="sk st sgc"><div class="sgh">{ico(cls, n, "s")}<div class="sgt"><b>{E(n)}</b>{pill}{"" if acq else "<span class=tg>未取得</span>"}</div></div>'
                    f'<p class="sgd">{E(desc)}</p><ul class="sgsp">{sp}</ul>{ck(f"s:{n}:lv", "装着・Lv適用済み", "main", str(lv) if pur == "boss" else "")}</div>')
+    if len(C['equip'][pur]) < slots:
+        out.append(f'<p class="note">現在は{len(C["equip"][pur])}/{slots}枠です。残り{slots - len(C["equip"][pur])}枠は、候補のスティグマを取得してから設定します。</p>')
     return ''.join(out)
 
 def panel(title, body, cls='', pid=''):
@@ -226,7 +233,7 @@ def preset(k, pur, label):
     rotation = ''
     if k == 'nimeiya' and pur == 'boss':
         sections.insert(0, ('rotation', '特化と回し'))
-        rotation = panel('炎の矢の特化とボスの回し', sorcerer.rotation(STATE[k]['skills'], picks, ico),
+        rotation = panel('炎の矢の特化とボスの回し', sorcerer.rotation(STATE[k]['skills'], picks, ico, C['equip'][pur]),
                          'fire', f'{key}-rotation')
     links = ''.join(f'<a href="#{key}-{section}"><i>{i}</i>{text}</a>'
                     for i, (section, text) in enumerate(sections, 1))
@@ -243,7 +250,7 @@ def preset(k, pur, label):
             + panel('このプリセットで変えること', G.change_table(k, pur), pid=f'{key}-changes')
             + panel('スキル', f'<div class="skills" data-key="aion2guide:v1:{k}:chk:{pur}">{head}<h4 class="sub">アクティブ</h4><div class="skl">{skill_cards(k, pur)}</div>'
                     f'<h4 class="sub">パッシブ（自動発動）</h4><div class="skl two">{passive_cards(k, pur)}</div>'
-                    f'<h4 class="sub">スティグマ</h4><div class="skl sg2">{stig_cards(k, pur)}</div>'
+                    f'<h4 class="sub">スティグマ（{len(C["equip"][pur])}/{C.get("stig_slots", 6)}枠）</h4><div class="skl sg2">{stig_cards(k, pur)}</div>'
                     '<p class="note">スティグマはクイックスロットに登録して初めて有効になります。</p></div>', pid=f'{key}-skills')
             + panel('クイックスロットとマクロ', layout_new(C, pur), pid=f'{key}-hotbar'))
     return f'<section class="preset" id="{k}-{pur}" data-tab="{pur}">{body}</section>'

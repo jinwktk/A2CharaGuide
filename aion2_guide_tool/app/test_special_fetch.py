@@ -37,6 +37,20 @@ def saved(key, cls):
     return info, equipment, boards
 
 
+def with_changed_special_open_state(boards, board_id, summary_count):
+    """取得済みマスが変わった異常応答を、現在の保存状態に依存せず作る。"""
+    changed = deepcopy(boards)
+    nodes = changed[board_id]['nodeList']
+    opened = sum(n.get('open') == 1 and n['type'] != 'Start' for n in nodes)
+    node = next(
+        n for n in nodes
+        if n['type'] not in ('Start', 'None') and opened + (1 if not n['open'] else -1) != summary_count
+    )
+    node['open'] = 1 - node['open']
+    changed[board_id]['openStatEffectList'] = []
+    return changed
+
+
 class SpecialFetchTests(unittest.TestCase):
     def test_saved_metadata_and_all_seven_boards_are_consistent_for_every_character(self):
         for char in builds.CHARS:
@@ -49,6 +63,19 @@ class SpecialFetchTests(unittest.TestCase):
                         info, equipment, char, profile['characterId'], profile['serverId'], boards,
                     ),
                 )
+
+    def test_level_required_for_stigma_slots_on_every_class(self):
+        for char in builds.CHARS:
+            info, equipment, _ = saved(char['k'], char['cls'])
+            profile = info['profile']
+            del profile['characterLevel']
+            for fields in ({}, {'characterLevel': None}, {'characterLevel': True},
+                           {'characterLevel': 0}, {'characterLevel': '45'}):
+                with self.subTest(key=char['k'], fields=fields), self.assertRaisesRegex(ValueError, 'キャラクターLv'):
+                    fetch.validate_character(
+                        dict(info, profile={**profile, **fields}), equipment, char,
+                        profile['characterId'], profile['serverId'],
+                    )
 
     def test_bad_special_metadata_or_board_count_is_rejected(self):
         char = next(char for char in builds.CHARS if char['cls'] == 'SORCERER')
@@ -77,8 +104,8 @@ class SpecialFetchTests(unittest.TestCase):
         bad_count = deepcopy(info)
         bad_count['daevanion']['boardList'][6]['openNodeCount'] = 153
         cases['openNodeCount不正'] = (bad_count, boards)
-        mismatch = deepcopy(boards)
-        mismatch[67]['nodeList'][0]['open'] = 1
+        summary_count = next(b for b in info['daevanion']['boardList'] if b['id'] == 67)['openNodeCount']
+        mismatch = with_changed_special_open_state(boards, 67, summary_count)
         cases['取得盤と不一致'] = (info, mismatch)
 
         for label, (candidate, fetched) in cases.items():
@@ -111,8 +138,8 @@ class SpecialFetchTests(unittest.TestCase):
     def test_board_metadata_mismatch_preserves_existing_fetch_results(self):
         char = next(char for char in builds.CHARS if char['cls'] == 'SORCERER')
         info, equipment, boards = saved(char['k'], char['cls'])
-        broken = deepcopy(boards)
-        broken[67]['nodeList'][0]['open'] = 1
+        summary_count = next(b for b in info['daevanion']['boardList'] if b['id'] == 67)['openNodeCount']
+        broken = with_changed_special_open_state(boards, 67, summary_count)
 
         def getter(url):
             if 'info?' in url:

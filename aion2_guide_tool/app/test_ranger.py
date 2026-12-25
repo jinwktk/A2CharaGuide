@@ -1,5 +1,6 @@
 """レンジャー（にめいあ）の前提を固定する回帰テスト。"""
 
+import json
 import unittest
 from pathlib import Path
 
@@ -16,9 +17,12 @@ class RangerTest(unittest.TestCase):
     def setUp(self):
         self.char = next(row for row in builds.CHARS if row["k"] == "nimeia")
 
-    def test_character_is_a_ranger_with_five_stigmas(self):
+    def test_character_is_a_ranger_with_six_stigmas(self):
         self.assertEqual(self.char["cls"], "RANGER")
-        self.assertEqual(len(self.char["stig_now"]), 5)
+        raw = json.loads((ROOT / "nimeia_equip.json").read_text(encoding="utf-8"))
+        equipped = {s["name"] for s in raw["skill"]["skillList"] if s["category"] == "Dp" and s["skillLevel"]}
+        self.assertEqual(len(equipped), 6)
+        self.assertIn("大自然の息吹", equipped)
 
     def test_boards_are_the_seven_ranger_boards(self):
         self.assertEqual(list(fetch.BOARDS["RANGER"]), list(range(31, 38)))
@@ -36,7 +40,7 @@ class RangerTest(unittest.TestCase):
                 self.assertEqual(sorted(order), [1, 2, 3, 4, 5], name)
 
     def test_reference_steps_only_use_known_stigmas(self):
-        known = set(fx.STIG_DEF["RANGER"])
+        known = set(gdata.STIG["RANGER"])  # 大自然の息吹のような防御技も装着候補。
         for name, level in refbuild.REF["RANGER"]["steps"]:
             self.assertIn(name, known)
             self.assertTrue(1 <= level <= 20)

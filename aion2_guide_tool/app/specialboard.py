@@ -138,6 +138,12 @@ def make_plan(key, board, nodes, start, metadata, job):
                        note="中央から北に進んでPvE増幅を取り、次に左上のボス増幅を目指します。",
                        goals=goals, marks=goals, moves=[])
         plan["profile"] = profile
+    elif board == 5 and profile["moves"] and plan["used"] > profile.get("exchangeBudget", plan["used"]):
+        # 調査時より点数が増えた盤に古い交換順を再適用すると、追加取得した枝を途中で
+        # 切り離すことがある。現在の取得を維持し、未到達の目標だけを次候補にする。
+        profile = dict(profile, moves=[],
+                       note="調査時より使用点が増えているため、今の取得は外さず未到達の目標へ進みます。")
+        plan["profile"] = profile
     proposal = exchange(board, nodes, start, profile["moves"]) if opened and plan["used"] else (start, [])
     if proposal is None:
         return plan

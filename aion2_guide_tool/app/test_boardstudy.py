@@ -14,7 +14,7 @@ EXPECTED = {
     'nimeya': (54, 36, 26, '快癒の呪文', 2),
     'azema': (18, 17, 9, '苦痛の連鎖', 2),
     'nimeia': (23, 18, 10, '標的の矢', 2),
-    'azeyma': (10, 8, 2, '追加攻撃力', 8),
+    'azeyma': (18, 12, 6, '追加攻撃力', 8),
     'nimeiya': (32, 32, 15, '氷鎖', 4),
 }
 
@@ -178,6 +178,56 @@ class BoardStudyTests(TestCase):
             if delta < 0:
                 extra[b].add(pos)
         self.assertEqual(("done", []), study.exchange(profile, st["B"], extra, study.NORMAL, {}))
+
+    def test_azeyma_revision_only_resumes_from_zero_balance_checkpoints(self):
+        key = "azeyma"
+        st = planner.STATE[key]
+        profile = study.PROFILES[key]
+        boards = st["B"]
+        current = original_normal_start(key, st)
+
+        self.assertEqual("2026-12-24 現装備・6枠で8手追記", profile["revision"])
+        self.assertGreater(planner.STATE[key]["pnow"]["gain"], 1.8)
+        status, full = study.exchange(profile, boards, current, study.NORMAL, {})
+        self.assertEqual("ready", status)
+        self.assertEqual(18, len(full))
+
+        for index, (board, row, col, _delta, _effect) in enumerate(profile["moves"], 1):
+            current[board] ^= {(row, col)}
+            status, remaining = study.exchange(profile, boards, current, study.NORMAL, {})
+            if index in (5, 10, 12, 14, 16):
+                self.assertEqual("ready", status, index)
+                self.assertEqual(18 - index, len(remaining), index)
+                self.assertEqual(0, remaining[-1][-1], index)
+            elif index in (11, 13, 15, 17):
+                self.assertEqual(("changed", []), (status, remaining), index)
+        self.assertEqual(("done", []), study.exchange(profile, boards, current, study.NORMAL, {}))
+
+        partial = dict(
+            st,
+            C=dict(st["C"], study_status="ready"),
+            pnow={"steps": full[12:]},
+        )
+        html = study.panel(key, partial)
+        self.assertIn("2026-12-24 現装備・6枠で8手追記", html)
+        self.assertIn("残り0点で中断・更新", html)
+
+    def test_changed_status_does_not_present_a_change_plan(self):
+        st = planner.STATE["azeyma"]
+        changed = dict(
+            st,
+            C=dict(st["C"], study_status="changed"),
+            pnow=None,
+            S1=st["S0"],
+        )
+
+        html = study.panel("azeyma", changed)
+
+        self.assertIn("現在の盤面を確認", html)
+        self.assertIn("未配分の通常結晶は公式情報から取得できません", html)
+        self.assertNotIn(study.PROFILES["azeyma"]["title"], html)
+        self.assertNotIn("bs-diff up", html)
+        self.assertNotIn("bs-change", html)
 
     def test_specialization_threshold_and_invalid_removals(self):
         grid = {

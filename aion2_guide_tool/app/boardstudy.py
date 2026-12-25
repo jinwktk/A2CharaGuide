@@ -16,7 +16,9 @@ FEE_URL = 'https://aion2pedia.com/ja/guides/daevanion-board-templar/'
 REASONS = {
     'locked': '通常4盤の解放後に、現在の取得状況と照合します。',
     'layout': 'マスの効果か必要点が調査時と異なるため、付け替えを保留しています。',
-    'changed': '取得状況が変わり、残りの手順では接続か結晶の収支を保てません。今の盤を維持します。',
+    'changed': ('取得状況が変わり、残りの手順では接続か結晶の収支を保てないため、自動案を保留します。'
+                '直前にマスを外しただけの場合、対になる「開ける」操作まで完了し、残り0点で更新してください。'
+                '未配分の通常結晶は公式情報から取得できません。'),
     'levels': '今の装備と素Lvでは解放済みの特化を失うため、付け替えを保留しています。',
     'done': '調査で提案した付け替えは反映済みです。',
 }
@@ -154,7 +156,8 @@ def _comparison(profile, sample, st):
 def _checkpoint(st, profile):
     steps = st['pnow']['steps']
     if len(steps) != len(profile['moves']):
-        return '反映済みのマスを除いて、残りの手順に番号を振り直しました。'
+        suffix = profile.get('resume', '')
+        return '反映済みのマスを除いて、残りの手順に番号を振り直しました。' + suffix
     n = profile['pause']
     if steps[n - 1][-1]:
         return ''
@@ -185,10 +188,11 @@ def panel(k, st):
     sample = RANKS[st['C']['cls']]
     status = st['C']['study_status']
     title = profile['title'] if status in ('ready', 'done') else '現在の盤面を確認'
+    revision = f'　{escape(profile["revision"])}' if profile.get('revision') else ''
     parts = [
         '<div class="bs-panel">',
         f'<div class="bs-meta">{escape(STUDY["date"])} 調査　AS職別 {sample["asia"]}人'
-        f'　通常結晶の中央値 {sample["median"]:g}点</div>',
+        f'　通常結晶の中央値 {sample["median"]:g}点{revision}</div>',
         f'<h4>{escape(title)}</h4>',
     ]
     if status == 'ready':

@@ -30,82 +30,29 @@ class Character(TypedDict, total=False):
     lay: dict[str, dict]
 
 
+# 装着・点数・盤面は取得済みの公式データから research_patch が構成する。
 CHARS: list[Character] = [
  dict(k='nyr', name='Nyrneia', cls='TEMPLAR', clsj='テンプラー', role='PTの盾（タンク）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDv7fhQFxeLo4uKiADBjv2n1o%3D?region=as',
-      declared=dict(skill=383, stig=86, normal=366, asfel=36),
-      base_change={},
-      stig_now={'神の懲罰': 10, '挑発': 10, '破滅のシールド': 15, '高潔の甲冑': 12, '戦場の旗': 10},
-      stig_plan={'神の懲罰': 3, '挑発': 10, '破滅のシールド': 15, '高潔の甲冑': 15, '戦場の旗': 10},
-      equip=dict(boss=['高潔の甲冑', '挑発', '破滅のシールド', '戦場の旗', '神の懲罰'],
-                 mob=['破滅のシールド', '高潔の甲冑', '戦場の旗', '神の懲罰', '挑発'],
-                 pvp=['破滅のシールド', '高潔の甲冑', '挑発', 'ネザカンのシールド', '拿捕']),
-      board_now='nyr_now',
-      board_future=[('pos', 3, 13, 3), ('pos', 3, 3, 13), ('pos', 4, 2, 2), ('pos', 4, 14, 8)],
-      future_note='防御ユニーク（クリティカルダメージ耐性×2、多段ヒット抵抗×2）を優先。'),
+      base_change={}),
  dict(k='nime', name='にめ', cls='CHANTER', clsj='チャンター', role='火力（ボスDPS寄り）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDv6zf9lQKYJWd9cDPqzTtvUc%3D?region=as',
-      declared=dict(skill=383, stig=95, normal=356, asfel=36),
-      base_change={},
-      stig_now={'滅火': 10, '不敗のマントラ': 15, '暴風の呪文': 10, 'マルクタンの怒り': 10, '疾風の権能': 10},
-      stig_plan={'滅火': 10, '不敗のマントラ': 15, '暴風の呪文': 5, 'マルクタンの怒り': 5, '疾風の権能': 15},
-      equip=dict(boss=['不敗のマントラ', '疾風の権能', '滅火', 'マルクタンの怒り', '暴風の呪文'],
-                 mob=['不敗のマントラ', '疾風の権能', '滅火', 'マルクタンの怒り', '暴風の呪文'],
-                 pvp=['不敗のマントラ', '暴風の呪文', 'マルクタンの怒り', '結縛の烙印', '遮断の権能']),
-      board_now='nime_now',
-      board_future=[('pos', 4, 5, 10), ('pos', 3, 5, 4), ('pos', 3, 11, 9), ('pos', 4, 8, 2), ('pos', 4, 13, 4)],
-      future_note='震動砕・突進撃破・打撃砕・波動撃の+1マス（攻撃スキルの表示Lv）を優先。'),
+      base_change={}),
  dict(k='azema', name='あーぜま', cls='CLERIC', clsj='クレリック', role='回復＋火力',
       url='https://aion2.plaync.com/ja-jp/characters/1505/kWv10uor_C1WuzGNz1YhKYrcdlErhB0qRErVKto7nGk%3D?region=as',
-      declared=dict(skill=383, stig=49, normal=366, asfel=36),
-      base_change={},
-      stig_now={'権能爆発': 10, '増幅の祈り': 10, '大地の懲罰': 10, '破滅の声': 10, '高潔な気': 11},
-      stig_plan={'権能爆発': 0, '増幅の祈り': 10, '大地の懲罰': 15, '破滅の声': 5, '高潔な気': 10, '保護の光': 7},
-      equip=dict(boss=['大地の懲罰', '保護の光', '増幅の祈り', '高潔な気', '破滅の声'],
-                 mob=['大地の懲罰', '破滅の声', '増幅の祈り', '高潔な気', '保護の光'],
-                 pvp=['保護の光', 'ユスティエルの権能', '召喚復活', '救援', '破滅の声']),
-      board_now=None,
-      board_future=[('pos', 3, 5, 4), ('pos', 4, 13, 4), ('pos', 3, 7, 11), ('pos', 4, 9, 10), ('pos', 3, 13, 8)],
-      future_note='弱化の烙印・苦痛の連鎖の+1マス（断罪の条件スキル）と衝撃解除。'),
+      base_change={}),
  dict(k='nimeya', name='にめーや', cls='CHANTER', clsj='チャンター', role='火力（ソロ狩り寄り）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDv5nM8tPqgKPjCr6UK8LLJQw%3D?region=as',
-      declared=dict(skill=383, stig=75, normal=324, asfel=36),
-      base_change={'疾風乱舞': (5, 1), '百裂撃': (8, 9)},
-      stig_now={'滅火': 5, '不敗のマントラ': 15, '暴風の呪文': 5, 'マルクタンの怒り': 10, '疾風の権能': 10},
-      stig_plan={'滅火': 10, '不敗のマントラ': 15, '暴風の呪文': 5, 'マルクタンの怒り': 5, '疾風の権能': 10},
-      equip=dict(boss=['不敗のマントラ', '疾風の権能', '滅火', 'マルクタンの怒り', '暴風の呪文'],
-                 mob=['不敗のマントラ', '疾風の権能', '滅火', 'マルクタンの怒り', '暴風の呪文'],
-                 pvp=['不敗のマントラ', '暴風の呪文', 'マルクタンの怒り', '結縛の烙印', '遮断の権能']),
-      board_now=None,
-      board_future=[('pos', 2, 9, 3), ('pos', 2, 9, 11), ('pos', 3, 5, 7), ('pos', 4, 8, 2), ('pos', 1, 3, 9),
-                    ('eff', None, 'クリティカル +5', 11)],
-      future_note='356点にそろえた場合の案（+32）。快癒の呪文+1、波動撃+4（表示8→12で④解放）、残りはクリティカルの通常マス。'),
+      base_change={'疾風乱舞': (5, 1), '百裂撃': (8, 9)}),
  dict(k='nimeiya', name='にめいや', cls='SORCERER', clsj='ソーサラー', role='メイン・火力（遠距離）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/kWv10uor_C1WuzGNz1YhKXbRntylc-oibqjSmFe_aaA%3D?region=as',
-      declared=dict(skill=383, stig=343, normal=366, asfel=36),
-      base_change={},
-      stig_now={'元素強化': 20, '冷気暴風': 20, '火の障壁': 20, '遅延爆発': 20, '氷河強打': 16},
-      stig_plan={'元素強化': 20, '冷気暴風': 20, '火の障壁': 20, '遅延爆発': 20, '氷河強打': 16},
-      equip=dict(boss=['元素強化', '遅延爆発', '火の障壁', '冷気暴風', '氷河強打'],
-                 mob=['元素強化', '遅延爆発', '火の障壁', '冷気暴風', '氷河強打'],
-                 pvp=['元素強化', '遅延爆発', '火の障壁', '冷気暴風', '鋼鉄のバリア']),
-      board_now=None, board_future=[], future_note=''),
+      base_change={}),
  dict(k='nimeia', name='にめいあ', cls='RANGER', clsj='レンジャー', role='サブ・火力（遠距離）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDv0CbaRcZno5pa4V8yeqvYWg%3D?region=as',
-      declared=dict(skill=383, stig=137, normal=366, asfel=36),
-      base_change={},
-      stig_now={'バイゼルの権能': 15, '祝福のボウ': 10, 'グリフォンの矢': 10, '爆発の矢': 20, '支援射撃': 9},
-      stig_plan={'バイゼルの権能': 15, '祝福のボウ': 10, 'グリフォンの矢': 10, '爆発の矢': 20, '支援射撃': 9},
-      equip=dict(boss=['バイゼルの権能', '祝福のボウ', 'グリフォンの矢', '爆発の矢', '支援射撃'],
-                 mob=['バイゼルの権能', '祝福のボウ', 'グリフォンの矢', '爆発の矢', '支援射撃'],
-                 pvp=['バイゼルの権能', '祝福のボウ', 'グリフォンの矢', '爆発の矢', '支援射撃']),
-      board_now=None, board_future=[], future_note=''),
+      base_change={}),
  dict(k='azeyma', name='Azeyma', cls='FIGHTER', clsj='ファイター', role='サブ・火力（近距離）',
       url='https://aion2.plaync.com/ja-jp/characters/1505/Tm_y1mYmkY9R4VUZfgwDvyDS2GWTAZAsey4uqoCgbP0%3D?region=as',
-      declared=dict(skill=0, stig=0, normal=0, asfel=0),
-      base_change={}, stig_now={}, stig_plan={},
-      equip=dict(boss=[], mob=[], pvp=[]),
-      board_now=None, board_future=[], future_note=''),
+      base_change={}),
 ]
 
 # 情報室では未解放の技も一律で習得Lv1と返るため、Global版の習得表と突き合わせる。
@@ -118,14 +65,23 @@ FIGHTER_LEVELS = {
 }
 
 
+# 12月23日以降の解放目安。公式の装着実績を下限にし、未解放の枠を予約しない。
+# https://aion2maps.com/guides/skills-and-stigma/
+STIGMA_UNLOCK_LEVELS = (22, 27, 32, 37, 40, 45)
+STIGMA_SLOTS = len(STIGMA_UNLOCK_LEVELS)
+
+
+def stigma_slots(level: int, skills: list[dict]) -> int:
+    slots = sum(level >= threshold for threshold in STIGMA_UNLOCK_LEVELS)
+    used = sum(s['category'] == 'Dp' and s['skillLevel'] > 0 for s in skills)
+    return min(STIGMA_SLOTS, max(used, slots))
+
+
 def fighter_progress(level: int, skills: list[dict]) -> tuple[dict[str, int], int]:
     """未解放技と装着枠の目安。実際に振られているLvを優先する。"""
     trained = {s['name'] for s in skills if s['skillLevel'] > 1}
     locked = {n: lv for n, lv in FIGHTER_LEVELS.items() if lv > level and n not in trained}
-    # https://aion2maps.com/guides/skills-and-stigma/
-    slots = sum(level >= threshold for threshold in (22, 27, 32, 37, 45))
-    used = sum(s['category'] == 'Dp' and s['skillLevel'] > 0 for s in skills)
-    return locked, min(5, max(used, slots))
+    return locked, stigma_slots(level, skills)
 
 
 FIGHTER_CONDITIONAL = {

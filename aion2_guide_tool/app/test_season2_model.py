@@ -84,6 +84,12 @@ class SeasonDamageDataTest(unittest.TestCase):
         self.assertEqual([3, 4, 5], fx.picks(model["pref"]["pvp"]["炎の矢"], 20))
         self.assertEqual([3, 4, 5], fx.picks(model["pref"]["pvp"]["炎爆発"], 20))
 
+    def test_gale_extension_never_exceeds_full_coverage(self):
+        for level, expected in ((15, 1.0525), (16, 1.0665), (20, 1.07)):
+            with self.subTest(level=level):
+                result = evaluate("RANGER", ["狂風の矢"], {"狂風の矢": level})
+                self.assertAlmostEqual(result["rate"], expected)
+
     def test_fire_arrow_activation_wording_keeps_the_amplification_model(self):
         effect = fx.spec_effect("炎の矢", gdata.SPEC["SORCERER"]["炎の矢"][3])
         self.assertEqual({"amp": 5}, effect["st"])
@@ -103,7 +109,36 @@ class SeasonDamageDataTest(unittest.TestCase):
         self.assertEqual(model["SORCERER"]["proc"]["強化の恩恵"]["pve"], 1.50)
         self.assertEqual(model["CHANTER"]["proc"]["風の約束"]["pve"], 1.20)
         self.assertEqual(model["CLERIC"]["proc"]["神の恩恵"]["pve"], 1.50)
-        self.assertEqual(model["CLERIC"]["stig"]["高潔な気"]["pve"], 1.10)
+        self.assertAlmostEqual(model["CLERIC"]["stig"]["高潔な気"]["pve"], 1.65)
+        self.assertEqual(model["FIGHTER"]["stig"]["全力"]["pve"], 0.85)
+        self.assertEqual(model["FIGHTER"]["act"]["地面強打"]["pve"], 1.20)
+        self.assertEqual(model["FIGHTER"]["act"]["飛脚"]["pve"], 1.10)
+        self.assertNotIn("pve", model["FIGHTER"]["act"]["連撃"])
+
+    def test_stigma_bonus_applies_to_the_matching_passive_hit(self):
+        for job, buff, skill, threshold in (
+            ("CHANTER", "守護の祝福", "風の約束", 15),
+            ("SORCERER", "元素強化", "強化の恩恵", 15),
+            ("CLERIC", "増幅の祈り", "神の恩恵", 10),
+        ):
+            with self.subTest(job=job):
+                x = copy.deepcopy(built()[job])
+                # 同じパッシブが与えるクリティカル等は除き、追加攻撃そのものの倍率だけを比較。
+                x["pas"].pop(skill, None)
+                source = x["stig"][buff]
+                stats = {"wMin": 1000, "wMax": 1000, "baseAtk": 0, "crit": 250, "speed": 0, "cdr": 0}
+                enemy = {"def": 0, "res": 0, "critRes": 0}
+
+                def hit():
+                    result = fx.evaluate(x, stats, {}, {}, {skill: 10}, {buff: threshold}, [buff],
+                                         "boss", FORMULA["params"], enemy, 0, detail=True)
+                    return detail(result, skill + "（追加）")[2]
+
+                boosted = hit()
+                source["spec"][threshold // 5 - 1] = {}
+                uptime = 1 if source["tog"] else min(1, source["dur"][threshold - 1] / source["cd"])
+                self.assertGreater(uptime, 0)
+                self.assertAlmostEqual(boosted / hit(), 1 + 0.5 * uptime)
 
 
 class ActivationWindowTest(unittest.TestCase):

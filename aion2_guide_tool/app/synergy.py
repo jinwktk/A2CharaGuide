@@ -64,14 +64,14 @@ GUIDES = {
     for job, slug in {"RANGER": "ranger", "SORCERER": "sorcerer", "TEMPLAR": "templar", "CHANTER": "chanter", "CLERIC": "cleric"}.items()
 }
 GUIDES["FIGHTER"] = "https://metabot.gg/ja_JP/aion-2/guides/brawler-guide"
-PATCH_URL = "https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2245005afb139813518255"
+PATCH_URL = "https://aion2.plaync.com/ja-jp/board/update/view?articleId=6b2b7f80792f576aeb65659f"
 REASONS = {
-    "TEMPLAR": "審判のPvE威力が約30%上昇。懲罰は即時発動に変わった。破滅のシールド15を保ち、挑発15で再使用を5秒短縮。次は戦場の旗15で攻撃力への換算を強化する。",
-    "CHANTER": "岩撃砕・貫通砕・回転撃のPvE威力が約20%上昇。2人でスティグマ5枠とクイックスロット12枠、マクロを共通化。左2の集中防御はLv5で連続発動が1回増える。右4の滅火は敵をまとめた時に手動で使う。",
-    "CLERIC": "神聖な気はPvEで約60%、大地の裁きと断罪は約50%強化。大地の懲罰20で持続ダメージの間隔を半減し、持続を10秒延長。ユスティエルの権能5でHP10%のバリアを取る。",
-    "RANGER": "シーズン2でレンジャーに威力の変更はありません。上位16人と同じ5枠（バイゼルの権能・祝福のボウ・グリフォンの矢・爆発の矢・支援射撃）を使い、バイゼルの権能20を最優先。次にグリフォンの矢15で紅炎を強化する。",
-    "FIGHTER": "PvEの候補は激怒・全力・破砕・分身・集中ガード。火力指数は暴走や闘気による上乗せを除いた通常時の目安です。",
-    "SORCERER": "炎の矢を烈火までつなぎます。炎爆発がLv16以上なら⑤で集中の祈願を早く戻します。氷鎖はキャンセルで挟める時だけ。氷結・氷結爆発はボスの回しから外し、雑魚の足止めが必要な時に使います。",
+    "TEMPLAR": "破滅のシールド15を維持し、神の懲罰15で10秒間のPvE増幅を取る。挑発が10を割ると、敵の攻撃力をさらに下げる効果を失う。被ダメージが厳しい時は下の比較で挑発優先も確認。",
+    "CHANTER": "2人の6枠は共通。左3の守護の祝福を先に使い、右4で攻撃を開始。集中防御は左2に残す。疾風の権能20で攻撃力を上げる分、不敗のマントラ20の完璧と集中防御10の移動使用は後回し。",
+    "CLERIC": "高潔な気20で攻撃間隔を1秒短縮。召喚が攻撃を続ける前提のため、敵の移動が多いと試算ほど伸びない。味方への攻防強化を長く保ちたい時は、大地の懲罰20も比較。",
+    "RANGER": "大自然の息吹は持続ダメージの解除に温存。祝福のボウ20の強打+7%を優先する。バイゼルの権能15ではクリティカル時の再使用短縮がなくなるため、実戦で強化が切れる時間も確認。",
+    "FIGHTER": "激怒・全力・破砕・分身・集中ガードを残し、空破斬は接敵や距離を離された時に使う。密着中は主力を優先。火力指数は暴走や闘気の上乗せを除いた通常時の目安。",
+    "SORCERER": "氷河強打と鋼鉄のバリアを両立。炎の矢を烈火までつなぎ、炎爆発がLv16以上なら⑤で集中の祈願を早く戻す。氷鎖はキャンセルで挟める時だけ使う。",
 }
 
 
@@ -233,12 +233,54 @@ def scores(model, board, levels: dict, extra: dict | None = None) -> tuple[float
 
 
 def defensive(levels: dict, learned: set[str]) -> dict | None:
+    """1枠交換で防御技を足せる場合だけ構成を返す。"""
     for old, new in (("神の懲罰", "保護のシールド"), ("氷河強打", "鋼鉄のバリア")):
         if levels.get(old) and new in learned and not levels.get(new):
             swapped = levels.copy()
             swapped[new] = swapped.pop(old)
             return swapped
     return None
+
+
+def chanter_reason(levels: dict, learned: set[str]) -> str:
+    """未取得の技を代替案として表示しないチャンター向け説明。"""
+    reason = ""
+    if (levels.get("守護の祝福") and levels.get("集中防御") == 5
+            and levels.get("疾風の権能") == 20 and levels.get("不敗のマントラ") == 15
+            and levels.get("マルクタンの怒り") and len(levels) == 6):
+        reason = REASONS["CHANTER"]
+    if levels.get("集中防御"):
+        if levels.get("暴風の呪文"):
+            return "左2の集中防御を大技に合わせ、暴風の呪文を味方の攻めに合わせる。12月23日以降は治癒増幅0%のペナルティなし。" + reason
+        if levels.get("滅火"):
+            return "左2の集中防御を大技に合わせ、右4の滅火を敵が集まった時に使う。" + reason
+        return "敵の大技に合わせて集中防御を使う。"
+    if levels.get("暴風の呪文"):
+        return "集中防御の代わりに暴風の呪文を装着。12月23日以降は治癒増幅0%のペナルティなし。" + reason
+    if "暴風の呪文" in learned:
+        return "集中防御を取得するまでは、取得済みの暴風の呪文を代替にできる。12月23日以降は治癒増幅0%のペナルティなし。" + reason
+    return "集中防御を取得したら6枠構成へ加える。現在は取得済みのスティグマだけで組む。" + reason
+
+
+def build_reason(job: str, levels: dict, learned: set[str]) -> str:
+    """取得前の技や未達の特化を現在使えるように案内しない。"""
+    if job == "CHANTER":
+        return chanter_reason(levels, learned)
+    if job == "FIGHTER" and {"激怒", "全力", "破砕", "分身", "集中ガード", "空破斬"} <= levels.keys():
+        text = REASONS[job]
+        if levels["空破斬"] < 5:
+            more = gdata.STIG_COST[5] - gdata.STIG_COST[levels["空破斬"]]
+            text += f" 空破斬をLv5にするには、現在の配分にあと{more}点必要。"
+        return text
+    if job == "SORCERER" and levels.get("氷河強打") and levels.get("鋼鉄のバリア"):
+        return REASONS[job]
+    if job == "TEMPLAR" and levels.get("破滅のシールド", 0) >= 15 and levels.get("神の懲罰") == 15 and 0 < levels.get("挑発", 0) < 10:
+        return REASONS[job]
+    if job == "RANGER" and levels.get("大自然の息吹", 0) >= 5 and levels.get("祝福のボウ") == 20 and levels.get("バイゼルの権能") == 15:
+        return REASONS[job]
+    if job == "CLERIC" and levels.get("高潔な気") == 20 and levels.get("大地の懲罰") == 15:
+        return REASONS[job]
+    return "取得済みの技を所持点の範囲で配分。Lv5・10・15・20で自動適用される特化を優先。"
 
 
 def party_swap(levels: dict, learned: set[str]) -> str:
@@ -283,10 +325,27 @@ def compare(st: dict, model, selection: dict) -> str:
     index = ratio(proposed, baseline)
     learned = {s["name"] for s in st["eq"]["skill"]["skillList"] if s.get("acquired")}
     guard = defensive(chosen, learned)
-    build_rows = [
-        row("現在", (100, 100), summary(current)),
-        row("推奨", index, summary(chosen)),
-    ]
+    build_rows = [row("現在", (100, 100), summary(current))]
+    if st["S0"] != st["S1"] and current != chosen:
+        build_rows += [
+            row("通常盤だけ変更", ratio(scores(model, st["S1"], current), baseline), "スティグマは現在のまま"),
+            row("スティグマだけ変更", ratio(scores(model, st["S0"], chosen), baseline), "通常盤は現在のまま"),
+        ]
+    build_rows.append(row("推奨", index, summary(chosen)))
+    # 同じ点数で二つの技のLvを入れ替える。差額を補う未使用点は仮定しない。
+    for first, second, minimum, why in (
+        ("不敗のマントラ", "疾風の権能", 20, "常時の増幅・耐性と完璧を優先"),
+        ("集中防御", "暴風の呪文", 10, "移動しながらガードしたい時"),
+        ("大地の懲罰", "高潔な気", 20, "味方を強化する時間を優先"),
+        ("挑発", "神の懲罰", 15, "敵の攻撃力低下と再使用短縮を重視"),
+        ("バイゼルの権能", "祝福のボウ", 20, "クリティカルで再使用短縮を狙う。発生の偏りは試算外"),
+    ):
+        if not (0 < chosen.get(first, 0) < minimum <= chosen.get(second, 0)):
+            continue
+        other = chosen.copy()
+        other[first], other[second] = chosen[second], chosen[first]
+        note = f"{second}をLv{other[second]}に。{why}。"
+        build_rows.append(row(f"{first}Lv{other[first]}", ratio(scores(model, st["S1"], other), baseline), note))
     if guard:
         note = summary(guard)
         if guard.get("保護のシールド", 0) >= 15:
@@ -297,8 +356,15 @@ def compare(st: dict, model, selection: dict) -> str:
         burst["暴風の呪文"] = burst.pop("滅火")
         duration = 10 + burst["暴風の呪文"] * 0.5
         note = (f'右4の滅火を暴風の呪文Lv{burst["暴風の呪文"]}に替え、攻撃前に手動で使用。'
-                f'効果中の{duration:g}秒間は自身の治癒増幅が0%。再使用45秒の仮定で毎回使った場合。')
+                f'効果時間は{duration:g}秒。12月23日以降は治癒増幅0%のペナルティなし。'
+                '再使用45秒ごとに使うと仮定。')
         build_rows.append(row("暴風で攻める", ratio(scores(model, st["S1"], burst), baseline), note))
+    if chosen.get("暴風の呪文") and "滅火" in learned and not chosen.get("滅火"):
+        area = chosen.copy()
+        area["滅火"] = area.pop("暴風の呪文")
+        note = (f'暴風の呪文を滅火Lv{area["滅火"]}に替え、敵が集まった時に右4で手動使用。'
+                '範囲3ヒットと転倒を優先する場合。')
+        build_rows.append(row("滅火でまとめる", ratio(scores(model, st["S1"], area), baseline), note))
     alt = selection["opt"]["stg"]
     if alt != chosen:
         build_rows.append(row("個人火力を優先", ratio(scores(model, st["S1"], alt), baseline), summary(alt)))
@@ -320,7 +386,7 @@ def compare(st: dict, model, selection: dict) -> str:
     <div class="mix-table"><table>{header}<tbody>{pet_rows}</tbody></table></div>
     <p>単体への期待値。初期クリ率25%付近・対象耐性はボス65%、雑魚10%の仮定。推奨特化で比較し、
     命中不足・ペットの現在値・支援・被ダメージ・実戦の操作ロスは含まない。
-    一時強化は効果時間で平均し、パッシブ強化はステータス分のみ反映。実測条件を切り替えても比較の前提は固定。</p>
+    一時強化は効果時間で平均し、パッシブの強化倍率はステータスと追加攻撃に反映。実測条件を切り替えても比較の前提は固定。</p>
     </details>"""
 
 
@@ -330,7 +396,7 @@ def tactics(st: dict, picks) -> tuple[str, str]:
 
     def skill(name: str) -> str:
         lv = levels.get(name, 0)
-        chosen = picks(gdata.P[job][name][0], lv)
+        chosen = sorted(picks(gdata.P[job][name][0], lv))
         symbols = "".join("①②③④⑤"[i - 1] for i in chosen)
         return f"{name} Lv{lv} {symbols}"
 
@@ -343,7 +409,9 @@ def tactics(st: dict, picks) -> tuple[str, str]:
             rotation.append("怒りがたまったら" + " → ".join(setup + ["暴走"]) + "。")
         burst = [n for n in ("爆裂拳", "昇天打") if n in levels]
         if burst and "地面強打" in levels:
-            rotation.append("地面強打で闘気を得て、効果中に" + "・".join(burst) + "を当てる。")
+            rotation.append(f'{skill("地面強打")}で闘気を得て、3秒以内に' + " → ".join(burst) + "を当てる。")
+        if "飛脚" in levels:
+            rotation.append(f'少数の敵には{skill("飛脚")}。')
         if "台風連打" in levels:
             rotation.append("グロッキー時は台風連打。")
         return "".join(rotation), "交換予定の装備は調律を控え、主力技のLvが上がる装備は残しておく。"
@@ -358,15 +426,25 @@ def tactics(st: dict, picks) -> tuple[str, str]:
         return (
             f'{skill("必中の矢")} ／ {skill("標的の矢")}。標的の矢で精密（クリティカル+300）を付け、切らさずに必中の矢を3段まで溜めて放つ。'
             '破裂の矢は精密中だけ使え、その後5秒（感応）に爆発の矢を重ねると威力が50%上がる。'
-            '狂風の矢は再使用ごとに使い、空きは狙撃 → 連射 → 螺旋の矢で埋める。',
+            f'{skill("狂風の矢")}を再使用ごとに使い、空きは狙撃 → 連射 → 螺旋の矢で埋める。'
+            + ("標的の矢は③で精密を延長し、④で続けてもう1回。狂風の矢は移動が多い時に①を③へ。"
+               if 12 <= levels["狂風の矢"] < 16 and 12 <= levels["標的の矢"] < 20 else ""),
             f'集中の眼 Lv{levels["集中の眼"]} とハンターの決意 Lv{levels["ハンターの決意"]} はバイゼルの権能10・15で効果中1.5倍。'
             '調律で出たらこの2つを優先して残す。祝福のボウ②（クリティカルに比例した攻撃力）と'
             '狂風の矢④（対象が少ないほど強化）は増える量が公開されていないため、火力指数には未算入。',
         )
     if job == "TEMPLAR":
+        equipped = set(st["C"].get("equip", {}).get("boss", ()))
+        learned = {s["name"] for s in st.get("eq", {}).get("skill", {}).get("skillList", ()) if s.get("acquired")}
+        if "保護のシールド" in equipped:
+            guard = "保護のシールドを大技に合わせ、ガード成功から審判を起動する。"
+        elif "保護のシールド" in learned:
+            guard = "防御を優先する戦闘では神の懲罰を保護のシールドに替え、ガード成功から審判を起動する。"
+        else:
+            guard = "保護のシールドを取得するまでは、シールド強打か破滅のシールドから審判を起動する。"
         return (
             f'{skill("審判")}。シールド強打か破滅のシールドから5秒以内に開始。3秒以内の3連打で権能を得て、10秒間は正面から攻める。'
-            'ガードできる相手なら神の懲罰を保護のシールド15に替えると、ガード成功からも審判を起動できる。',
+            + guard,
             f'高潔の甲冑で激昂 Lv{levels["激昂"]} と侮辱の咆哮 Lv{levels["侮辱の咆哮"]} を強化。指輪で連続乱打・懲罰のLv16を狙う。',
         )
     if job == "CHANTER":
@@ -379,16 +457,18 @@ def tactics(st: dict, picks) -> tuple[str, str]:
         if "集中防御" in left2:
             guard = "大技に合わせて左2の集中防御でガード。"
         elif "暴風の呪文" in left2:
-            guard = "左2の暴風の呪文は回復に余裕がある時だけ使う。"
+            guard = "左2の暴風の呪文は味方の攻めに合わせて使う。"
         return (
-            f'{skill("岩撃砕")}。打撃砕・回転撃の後は2秒、マルクタンの怒りの後は3秒以内に岩撃砕。'
+            f'{skill("岩撃砕")}。{skill("打撃砕").strip() if "打撃砕" in levels else "打撃砕"}・回転撃の後は2秒、マルクタンの怒りの後は3秒以内に岩撃砕。'
             '疾風の権能は味方の攻めに合わせる。味方の戦闘速度上昇は10%。' + guard + step,
             ring_goal + '攻撃準備・風の約束を残す。不敗のマントラは保護の光と重複しない。'
             'あーぜまと組むときは高いLvが有効で、同Lvでは不敗を優先。',
         )
     return (
-        f'{skill("断罪")}。弱化の烙印から2秒以内、または苦痛の連鎖から3秒以内に使う。'
-        '再使用を待って起動技を使い分ける。緊急時は治癒の光か快癒の光輝で攻撃を中断できる。',
+        f'{skill("断罪")}は{skill("弱化の烙印")}から2秒以内か、{skill("苦痛の連鎖")}から3秒以内。'
+        f'少数の敵には{skill("霹靂")}。'
+        + ("回復に早く戻る必要がある戦闘では、霹靂の④を③に替えて詠唱を短くする。"
+           if 16 <= levels.get("霹靂", 0) < 20 else "緊急時は治癒の光か快癒の光輝を優先。"),
         '断罪は連打できるならLv16で④⑤へ。単発なら④②で単体ダメージを優先。腕の戦闘速度を維持。'
         '不敗のマントラと保護の光は重複しないため、チャンター同伴時の増幅を二重に見積もらない。',
     )
@@ -428,25 +508,27 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     char = st["C"]
     key, job = char["k"], char["cls"]
     levels = selection["stg"]
-    reason = REASONS[job]
-    if job == "FIGHTER" and not levels:
-        if not char.get("stig_slots", 5):
+    learned = {s["name"] for s in st.get("eq", {}).get("skill", {}).get("skillList", ()) if s.get("acquired")}
+    reason = build_reason(job, levels, learned)
+    if not levels:
+        if not char.get("stig_slots", 6):
             reason = "スティグマの装着枠は未解放です。Lv22を目安に、まずは通常技で進めます。" + reason
         elif any(s["category"] == "Dp" and s.get("acquired") for s in st["eq"]["skill"]["skillList"]):
             reason = "取得済みのスティグマは未配分です。育成プランで余りポイントを入力してください。" + reason
         else:
             reason = "スティグマは未取得です。取得後にデータを更新してください。" + reason
-    if job == "CHANTER" and "集中防御" not in levels:
-        reason = "集中防御を取得するまでは左2に暴風の呪文。効果中は自身の治癒増幅が0%になるため、回復の必要がない時に使う。"
     spare = selection["budget"] - selection["used"]
     if spare:
-        reason += f" 残り{spare}点は次のLvに届くまで温存。"
+        if spare == 1 and len(levels) == 6 and min(levels.values()) >= 5 and min(levels.values()) < 10:
+            reason += " 振り直した後に1点残る。6枠ともLv5以上なので、次の1Lvには最低2点必要。"
+        else:
+            reason += f" 推奨配分後の残りは{spare}点。"
     chips = "".join(
         f'<div>{skill_icon(job, n, "s") if skill_icon else ""}<span>{escape(n)} <b>{levels[n]}</b></span></div>'
         for n in order(levels)
     )
     use, link = tactics(st, picks)
-    party = party_swap(levels, {s["name"] for s in st["eq"]["skill"]["skillList"] if s.get("acquired")})
+    party = party_swap(levels, learned)
     main = key == "nimeiya"
     tactics_link = (f'<a href="#{key}-boss-rotation">炎の矢のLv別特化と回し ›</a>' if main
                     else f'<a href="#{key}-boss">スキルと回し ›</a>')
@@ -468,7 +550,8 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
                     '<small>同じサーバーの他キャラとも共有。にめいや用の強打が良品なら残し、別プリセットで比較。</small>')
     pvp = "・".join(map(escape, char["equip"]["pvp"])) or "現在は通常技だけの配置案です。"
     equipped = f'    <div class="mix-stig" aria-label="装着スティグマ">{chips}</div>' if chips else ""
-    points = f'{selection["used"]} / {selection["budget"]} 点' if char.get("stig_slots", 5) else "通常技"
+    slots = char.get("stig_slots", 6)
+    points = f'{len(levels)} / {slots} 枠・{selection["used"]} / {selection["budget"]} 点' if slots else "通常技"
     return f"""
     <section class="pn mix" id="{key}-combo">
     <div class="pnb">

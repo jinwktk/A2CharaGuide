@@ -48,7 +48,9 @@ PVE_DAMAGE = {
     '戒めの一撃': 0.90, '審判': 1.30,
     '百裂撃': 1.10, '岩撃砕': 1.20, '回転撃': 1.20, '風の約束': 1.20,
     '大地の裁き': 1.50, '審判の雷': 1.20, '神聖な気': 1.60, '断罪': 1.50,
-    '霹靂': 1.30, '神の恩恵': 1.50, '高潔な気': 1.10,
+    '霹靂': 1.30, '神の恩恵': 1.50, '高潔な気': 1.10 * 1.50,  # 12/16と12/23の調整を順に適用
+    # 12/23公式の飛脚・昇降拳・衝拳のうち、保存データで通常時に使うのは飛脚。
+    '飛脚': 1.10, '地面強打': 1.20, '全力': 0.85,
     '炎の槍': 1.20, '炎爆発': 1.20, '冬の束縛': 3.50, '強化の恩恵': 1.50,
     '地獄の火炎': 0.80, '極寒の風': 0.80, '氷結': 1.20, '遅延爆発': 1.10,
     # 炸裂・烈火は炎の矢の連続技なので、親へ一度だけ適用する。
@@ -141,7 +143,10 @@ def spec_effect(skill, text):
         if t == '精密中 完璧+10%': e['st'] = {'perfect': 10 * ASSUME['debuff_up']}
         if t == '連続発動+1回': e['mul'] = 2.0
     if skill == '狂風の矢':
-        if t == '狂風+5s': e['st'] = {'speed': 1.75, 'pveAmp': 1.75, 'pvpAmp': 0.875}     # 15秒／20秒
+        if t == '狂風+5s':
+            e['st'] = {'speed': 1.75, 'pveAmp': 1.75, 'pvpAmp': 0.875}  # 15秒／20秒
+            # ⑤の有効率は95%。①を同時取得したときは残りの5%だけ加算。
+            e['gale_extend'] = True
         if t == 'CD-10s': e['st'] = {'speed': 3.15, 'pveAmp': 3.15, 'pvpAmp': 1.575}      # 10秒／10秒を掛け直しの遅れ込みで95%
     if skill == '破裂の矢' and t == '感応+2s': e['st'] = {'amp': 20 * 2 / 15}
     if t == '[鋭穿の矢]+1回': e['mul'] = 2.0
@@ -340,7 +345,7 @@ def build(gd):
             stig[name] = season_values(name, g)
         if cls == 'CHANTER':
             # 情報室の暴風の呪文は告知の「嵐の呪文」。旧トグルのCD5秒は使わない。
-            # 45秒は韓国版スキルDBの参考値。手動で再使用ごとに使った場合の平均。
+            # 再使用45秒。持続は公式の基本10秒＋Lvごとに0.5秒で試算。
             stig['暴風の呪文'] = dict(
                 cd=45, tog=0, dmg=0, pet=0, stc={}, up=0,
                 dur=[10 + level * 0.5 for level in range(1, 26)],
@@ -382,7 +387,7 @@ def picks(pref, lv):
     return [x for x in pref if x in avail][:slots]
 
 def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=None, detail=False):
-    """X=FX[職]、I=盤面以外のステータス、bs=盤面のステータス、sb=盤面のスキルLv、stg=スティグマLv、equip=装着5枠、En=相手
+    """X=FX[職]、I=盤面以外のステータス、bs=盤面のステータス、sb=盤面のスキルLv、stg=スティグマLv、equip=解放済みの装着リスト（最大6枠）、En=相手
     crit_shift: None なら (クリ−抵抗)/1000、数値 c0 なら 25% + (クリ−c0)/1000（盤面の推奨の前提）"""
     G = dict(bs); add = lambda k, v: G.__setitem__(k, G.get(k, 0) + v)
     lv = lambda n: max(0, min(26, skbase.get(n, 0) + sb.get(n, 0)))
@@ -393,7 +398,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
     for n in equip:
         L = int(stg.get(n, 0)); s = X['stig'].get(n)
         if not s or L <= 0: continue
-        L = min(L, 25); sp = [e for i, e in enumerate(s['spec']) if L >= TH[i]]
+        L = min(L, TH[-1])
+        sp = [e for threshold, e in zip(TH, s['spec']) if L >= threshold]
         cd = max(1, s['cd'] + sum(e.get('cda', 0) for e in sp))
         up = 1 if s['tog'] else min(1, s['dur'][L - 1] / cd) if s.get('dur') else 0
         for k, ser in s['st'].items(): add(k, ser[L - 1] * up)
@@ -444,6 +450,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
             scale = 1
             if 'buff_cd' in e:
                 scale = e['buff_cd'] / max(1, e['buff_cd'] + sum(x.get('cda', 0) for x in es))
+            if e.get('gale_extend') and any(x.get('cda') == -10 for x in es):
+                scale = 0.05 / 0.25
             for k, v in e.get('st', {}).items(): add(k, v * scale)
     g = lambda k: I.get(k, 0) + G.get(k, 0)
     wavg = (I.get('wMin', 0) + I.get('wMax', 0)) / 2; wmax = I.get('wMax', 0); eq = I.get('baseAtk', 0)
@@ -531,7 +539,8 @@ def evaluate(X, I, bs, sb, skbase, stg, equip, mode, P, En, seal, crit_shift=Non
         L = lv(n)
         if L:
             r = cr * 0.5 * ASSUME['proc_up'] if pr['rate'] == 'crit' else pr['rate']
-            h = hit(pr['F'][L - 1], pr['c'][L - 1]) * factor(pr)
+            # 風の約束・神の恩恵・強化の恩恵はステータス以外に追加攻撃を持つ。
+            h = hit(pr['F'][L - 1], pr['c'][L - 1]) * factor(pr) * pmul.get(n, 1)
             v = r * h
             tot += v
             det.append((n + '（追加）', L, h, v))

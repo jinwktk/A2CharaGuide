@@ -9,7 +9,11 @@ sys.path.insert(0, '.')
 from bd import *
 from gdata import *
 from builds import *
+from builds import CHARS
+from gdata import STIG
 import plans as PL
+# 単独で読み込んだ場合も、古い固定座標でなく公式データに基づく再計算を使う。
+import research_patch as _research_patch  # noqa: F401
 import stigsel as SS
 
 E = html.escape
@@ -60,8 +64,8 @@ def picks(pref, lv):
     return [x for x in pref if x in avail][:slots]
 
 def stig_picks(pref, lv):
-    avail = {i for i, t in zip(range(1, 6), (5, 10, 15, 20, 25)) if lv >= t}
-    return [x for x in pref if x in avail]
+    # Lv5・10・15・20の4段階は自動適用。旧版の優先順は表示に使わない。
+    return [i for i, t in enumerate((5, 10, 15, 20), 1) if lv >= t]
 
 def fmt_p(cls_specs, name, ps):
     if not ps: return '<span class="mut">なし（Lv8未満）</span>'
@@ -237,8 +241,9 @@ def change_table(k, pur):
         a = C['stig_now'].get(n, 0); b = C['stig_plan'].get(n, a)
         if a != b:
             d = STIG_COST[a] - STIG_COST[b]
-            newsp = [NUM[i-1] for i, t in zip(range(1, 6), (5, 10, 15, 20, 25)) if b >= t > a]
-            rows.append(f'<tr><td>スティグマ</td><td>{E(n)}</td><td>Lv{a}→{b}</td><td>{"戻る "+str(d) if d>0 else ""}</td><td>{"使う "+str(-d) if d<0 else ""}</td><td>{("特化"+"".join(newsp)+"が開く") if newsp else (("特化"+"".join(NUM[i] for i,t in enumerate((5,10,15,20,25)) if a>=t>b)+"が使えなくなる") if b<a and any(a>=t>b for t in (5,10,15,20,25)) else "")}</td></tr>')
+            newsp = [NUM[i-1] for i, t in enumerate((5, 10, 15, 20), 1) if b >= t > a]
+            lost = ''.join(NUM[i-1] for i, t in enumerate((5, 10, 15, 20), 1) if a >= t > b)
+            rows.append(f'<tr><td>スティグマ</td><td>{E(n)}</td><td>Lv{a}→{b}</td><td>{"戻る "+str(d) if d>0 else ""}</td><td>{"使う "+str(-d) if d<0 else ""}</td><td>{("特化"+"".join(newsp)+"が開く") if newsp else (("特化"+lost+"が使えなくなる") if lost else "")}</td></tr>')
     if st['pnow']:
         p = st['pnow']
         rows.append(f'<tr><td>通常盤</td><td>付け替え</td><td>{len(p["added"])}マス開ける／{len(p["removed"])}マス外す</td><td>戻る {p["rmcost"]}</td><td>使う {p["addcost"]}</td><td><a href="#{k}-board">ディーヴァニオンの手順を見る</a></td></tr>')
@@ -277,25 +282,30 @@ def passives_table(k):
 
 def stig_table(k, pur):
     st = STATE[k]; C = st['C']; cls = C['cls']; rows = []; tot = 0
-    for n in C['equip'][pur]:
+    equipped = C['equip'][pur]
+    slots = C.get('stig_slots', 6)
+    for n in equipped:
         lv = 20 if pur == 'pvp' else C['stig_plan'].get(n, 0)
         pref = (SP_PVP.get(n) or SP.get(n)) if pur == 'pvp' else SP.get(n)
         ps = stig_picks(pref, lv)
-        own = st['stig_cur'].get(n, 0) > 0 or C['stig_plan'].get(n, 0) > 0
         acq = next((s['acquired'] for s in st['eq']['skill']['skillList'] if s['name'] == n), 0)
         mark = '' if acq else '※未取得'
         if pur != 'pvp': tot += STIG_COST[lv]
-        sp = ' '.join(f'<b>{NUM[x-1]}</b>{E(STIG[cls][n][x-1])}' for x in ps[:3]) or '<span class=mut>Lv5未満</span>'
+        sp = ' '.join(f'<b>{NUM[x-1]}</b>{E(STIG[cls][n][x-1])}' for x in ps) or '<span class=mut>Lv5未満</span>'
         rows.append(f'<tr><td>{E(n)} <span class="mut">{mark}</span></td><td>{"Lv20（表層）" if pur=="pvp" else lv}</td><td class="sm">{sp}</td></tr>')
     allpts = st['st1']
-    foot = (f'装着5枠の点数 {tot}点（未装着のLv分を含む総使用 {allpts}点）' if pur != 'pvp' else '表層では装着した5枠がLv20に正規化')
+    count = len(equipped)
+    foot = (f'装着{count}/{slots}枠の点数 {tot}点（未装着のLv分を含む総使用 {allpts}点）' if pur != 'pvp'
+            else f'表層では装着した{count}/{slots}枠がLv20に正規化')
+    if count < slots:
+        foot += f'。残り{slots - count}枠は、候補のスティグマを取得してから設定します'
     if cls == 'CHANTER' and pur != 'pvp':
-        fifth = ('左2の集中防御は、大きな攻撃を受ける直前に手動で使います。'
-                 if '集中防御' in C['equip'][pur] else '集中防御の取得までは滅火を使います。Lv1では装着だけにし、Lv2から使います。')
-        extra = f'<p class="note">{fifth} 各スティグマのLvは所持点に合わせます。</p>'
+        manual = ('左2の集中防御は、大きな攻撃を受ける直前に手動で使います。'
+                  if '集中防御' in equipped else '集中防御の取得までは、表示されている代替スティグマを手動で使います。')
+        extra = f'<p class="note">{manual} 各スティグマのLvは所持点に合わせます。</p>'
     else:
         extra = ''
-    return extra + ('<div class="tw"><table><thead><tr><th>装着スティグマ（5枠）</th><th>Lv</th><th>特化（解放済みの優先順・上から最大3つ）</th></tr></thead><tbody>'
+    return extra + (f'<div class="tw"><table><thead><tr><th>装着スティグマ（{count}/{slots}枠）</th><th>Lv</th><th>特化（Lv順に自動適用・最大4つ）</th></tr></thead><tbody>'
             + ''.join(rows) + f'</tbody><tfoot><tr><td colspan="3">{foot}</td></tr></tfoot></table></div>')
 
 def layout_table(k, pur):
@@ -421,15 +431,16 @@ def ranking_section():
 <h4>上位者に実際に共通している育成</h4>
 <ul><li><b>テンプラー（5人）:</b> 表示Lvは審判が全員20〜21、懲罰・連続乱打が約19。閃光乱舞は1〜3。スティグマは破滅のシールド・高潔の甲冑が4/5、ネザカンのシールド・保護のシールドが3/5（ほぼLv20）。パッシブは激昂が最も高い。</li>
 <li><b>チャンター（6人）:</b> 岩撃砕20.7・百裂撃19.0・回転撃と撃破砕18.3。疾風乱舞は低Lvか未装着。スティグマは不敗のマントラ6/6（Lv20）・守護の祝福6/6、マルクタン・疾走・疾風の権能が5/6。にめ・にめーやのPvEではガードを優先し、集中防御を左2に置く。クイックスロットとマクロは共通で、Lvは所持点に合わせる。</li>
-<li><b>クレリック（6人）:</b> 断罪20.3が最高。スティグマは大地の懲罰6/6・増幅の祈り5/6・保護の光5/6・高潔な気4/6・破滅の声3/6。あーぜまの推奨5枠はこれと同じ組み合わせ。</li>
+<li><b>クレリック（6人）:</b> 断罪20.3が最高。スティグマは大地の懲罰6/6・増幅の祈り5/6・保護の光5/6・高潔な気4/6・破滅の声3/6。6枠目を含む現在の推奨は、各プリセットのスティグマ表に表示する。</li>
 <li>3職とも衝撃解除はアクティブ枠に装着していなかった。盤の開放率は通常4盤が約65〜71%、アリエル約71〜74%、アスフェル約39〜47%（アスフェルは後回し）。</li>
 <li>特化番号・マクロは公開されていない。このページの特化とマクロは、現行の日本版スキル効果と用途からの提案。</li></ul></details></section>'''
 
 def rules_section():
-    return '''<section id="rules"><h2>前提と読み方</h2>
+    budgets = '・'.join(f'{E(c["name"])} {c["declared"]["stig"]}点' for c in CHARS)
+    return f'''<section id="rules"><h2>前提と読み方</h2>
 <ul><li><b>特化:</b> 表示スキルLv8で①②③、12で④、16で⑤が選べるようになる。同時に付けられる数は表示Lv8で1つ、12で2つ、20で3つ。表示Lv＝素Lv＋盤面＋装備・アルカナのスキルLvオプション（判定に加算分が入るのは攻略情報からの推定）。</li>
 <li><b>スキル結晶（素Lv）:</b> 素Lv2〜4は1点、5〜7は2点、8〜10は4点（素Lv10まで累計21点）。各自の使用点は公式の表示Lvから盤面・装備分を引いて計算しています。</li>
-<li><b>スティグマ:</b> Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点。特化は①Lv5 ②Lv10 ③Lv15 ④Lv20 ⑤Lv25（⑤は推定）。にめ95点・にめーや75点は表示Lvからの計算と一致。Nyrneia（申告86点）とあーぜま（申告49点）は表示Lvから計算すると103点・79点になり、申告より多い。にめの申告と同じく申告値が古い可能性が高いため、<b>この案は現在使っている103点・79点の中で組み替え</b>ている。申告値どおりしかない場合は、表の「戻る」側だけを先に行い、増やす側は足りる分だけにする。</li>
+<li><b>スティグマ:</b> 最大6枠。Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点。特化は①Lv5、②Lv10、③Lv15、④Lv20で開く。配分の上限は確認済みの所持点と公式の使用点の大きい方です（{budgets}）。</li>
 <li><b>盤面の結晶:</b> ノーマル1・レア2・レジェンド3・ユニーク4。取得済みマスの合計は申告（366／356／366／324、アスフェル36）と一致。</li>
 <li><b>共通と用途別:</b> 素Lv・スティグマLv・盤面は全プリセット共通、用途で替えるのは特化・装着スティグマ・キー配置。</li>
 <li>個別のマスを外せる・素Lvを振り直せる前提。ゲーム内で振り直しに費用や制限がある場合は、その分を差し引いて判断してください。</li></ul></section>'''
@@ -443,7 +454,7 @@ def sources_section():
 <li>攻略の傾向: Inven（韓国、チャンター・クレリックのPvEガイド）、vortexgaming、allthings.how（テンプラー）</li></ul>
 <p><b>公開情報で分からなかった点</b></p>
 <ul><li>各キャラが今付けている特化（公式プロフィールに出ない）。マクロも非公開。</li>
-<li>特化の判定が表示Lv（加算込み）で行われることの公式な明記。スティグマ⑤の解放Lv（25と推定）と、スティグマの特化を同時に付けられる数。</li>
+<li>特化の判定が表示Lv（加算込み）で行われることの公式な明記。</li>
 <li>Nyrneia・あーぜまのスティグマ点数の申告値と表示Lvの差の理由。</li>
 <li>疾風乱舞・快癒の呪文のCD（データ上空欄）。HP吸収系特化の数値（データベース側の表示異常）。</li>
 <li>混沌のエレシュランタ表層の人数・形式（Lv45・アイテムLv1,000で入場、週3時間、装備・スキル・スティグマLvが正規化されることは確認）。表層専用のビルド記事は見つからなかった。</li>
