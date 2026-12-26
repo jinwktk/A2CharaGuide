@@ -1,7 +1,6 @@
-// にめいやの同じ相手で観測した条件を、組み合わせ・調律・理解度で共有する。
+// 各キャラの同じ相手で観測した条件を、組み合わせと調律で共有する。
 (() => {
   'use strict';
-  const key = 'aion2guide:v1:nimeiya:conditions';
   const fields = {
     precision: ['命中とクリティカル', [
       ['unknown', 'まだ測っていない'], ['miss', 'ミス・パリィが出る'],
@@ -12,38 +11,56 @@
       ['effective', '発動を確認した']
     ]]
   };
-  const state = {};
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(key)); } catch { /* 保存不可なら初期値 */ }
-  for (const [name, [, choices]] of Object.entries(fields)) {
-    state[name] = choices.some(([value]) => value === saved?.[name]) ? saved[name] : 'unknown';
+  const roots = [...document.querySelectorAll('[data-conditions]')];
+  const keys = new Set(['nimeiya', ...roots.map(root => root.dataset.conditions || 'nimeiya')]);
+  const states = {};
+  const controls = {};
+  for (const character of keys) {
+    const state = {};
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem(`aion2guide:v1:${character}:conditions`));
+    } catch { /* 保存不可・壊れた値なら初期値 */ }
+    for (const [name, [, choices]] of Object.entries(fields)) {
+      state[name] = choices.some(([value]) => value === saved?.[name]) ? saved[name] : 'unknown';
+    }
+    states[character] = state;
+    controls[character] = {inputs: [], messages: []};
   }
-  window.A2Conditions = state;
-  const inputs = [];
-  const messages = [];
-  function paint(stored) {
+  window.A2ConditionsByCharacter = states;
+  window.A2Conditions = states.nimeiya;
+
+  function paint(character, stored) {
+    const state = states[character];
+    const {inputs, messages} = controls[character];
     for (const input of inputs) input.value = state[input.dataset.condition];
+    const main = character === 'nimeiya';
     const precision = {
       unknown: 'まず通常攻撃のミスとパリィを確認。装備の命中は残す。',
-      miss: '命中を維持し、ペットの③⑥⑨でPvE命中を補う。',
+      miss: main ? '命中を維持し、ペットの③⑥⑨でPvE命中を補う。' :
+        '命中を維持し、命中を補ってからほかの効果を狙う。',
       ok: '余った命中を少しずつクリティカルへ。交換後に再測定。',
       cap: '命中と上限を維持し、クリティカルの追加より増幅を優先。'
     };
     const hard = {
       unknown: '強打は発動を確かめてから厳選。',
-      resisted: '特殊種④はダメージ増幅を優先。',
-      effective: '特殊種④は強打を候補に。'
+      resisted: main ? '特殊種④はダメージ増幅を優先。' : '強打を調律候補から外す。',
+      effective: main ? '特殊種④は強打を候補に。' : '強打を調律候補にできる。'
     };
     for (const msg of messages) {
       msg.textContent = precision[state.precision] + hard[state.hard] +
         (stored ? '' : '（この画面内のみ。保存できません）');
     }
   }
-  for (const root of document.querySelectorAll('[data-conditions]')) {
+  for (const root of roots) {
+    const character = root.dataset.conditions || 'nimeiya';
+    const characterName = root.dataset.conditionName || (character === 'nimeiya' ? 'にめいや' : character);
+    const state = states[character];
+    const {inputs, messages} = controls[character];
     const group = document.createElement('fieldset');
     group.className = 'mix-conditions';
     const legend = document.createElement('legend');
-    legend.textContent = 'にめいやの対ボス実測（PvE）';
+    legend.textContent = `${characterName}の対ボス実測（PvE）`;
     group.append(legend);
     for (const [name, [title, choices]] of Object.entries(fields)) {
       const label = document.createElement('label');
@@ -55,9 +72,11 @@
         if (!choices.some(([value]) => value === input.value)) return;
         state[name] = input.value;
         let stored = true;
-        try { localStorage.setItem(key, JSON.stringify(state)); } catch { stored = false; }
-        paint(stored);
-        window.dispatchEvent(new Event('a2conditions'));
+        try {
+          localStorage.setItem(`aion2guide:v1:${character}:conditions`, JSON.stringify(state));
+        } catch { stored = false; }
+        paint(character, stored);
+        window.dispatchEvent(new CustomEvent('a2conditions', {detail: character}));
       });
       label.append(input);
       inputs.push(input);
@@ -68,11 +87,13 @@
     messages.push(msg);
     group.append(msg);
     const note = document.createElement('small');
-    note.textContent = '装備調律とペット理解度に共通。確定クリティカルを除いて判定し、相手や装備を変えたら見直す。';
+    note.textContent = character === 'nimeiya'
+      ? '装備調律とペット理解度に共通。確定クリティカルを除いて判定し、相手や装備を変えたら見直す。'
+      : '装備調律とペット④の対ボス比較に使用。確定クリティカルを除いて判定し、相手や装備を変えたら見直す。';
     group.append(note);
     root.append(group);
   }
-  paint(true);
+  for (const character of keys) paint(character, true);
 
   const lab = document.getElementById('pet-fourth');
   if (!lab || !window.A2GP) return;
@@ -107,7 +128,8 @@
         continue;
       }
       const who = row.dataset.fourthK;
-      const resisted = who === 'nimeiya' && mode.value === 'boss' && state.hard === 'resisted';
+      const resisted = row !== average && mode.value === 'boss' &&
+        states[who]?.hard === 'resisted';
       const scores = row === average
         ? [ampSum / rows.length, hardSum / rows.length]
         : window.A2GP[who]().fourth(data.mode, data.normal, data.amp, resisted ? 0 : data.hard);
@@ -128,7 +150,7 @@
       }
     }
     note.textContent = valid
-      ? `各キャラの推奨ビルドで④を含めない場合が100です。1セットを同じ頻度で共有するなら${rows.length}人平均、メイン重視ならにめいやの行を見ます。強打は抵抗なしの上限で、にめいやの対ボス実測が「抵抗」のときはその追加分を0として平均します。`
+      ? `各キャラの推奨ビルドで④を含めない場合が100です。1セットを同じ頻度で共有するなら${rows.length}人平均、メイン重視ならにめいやの行を見ます。強打は各キャラの対ボス実測を使い、「抵抗」のキャラはその追加分を0として平均します。`
       : '入力を確認してください。通常4種の合計は0〜16、特殊の各候補は0〜3まで、小数第2位まで入力できます。';
     if (valid && saveValues) {
       try { localStorage.setItem(labKey, JSON.stringify(data)); }

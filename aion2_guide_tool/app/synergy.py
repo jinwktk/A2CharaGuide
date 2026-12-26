@@ -10,6 +10,7 @@ from pathlib import Path
 import boardopt
 import gdata
 import sorcerer
+import tuning
 from guide_art import icon
 
 APP = Path(__file__).resolve().parent
@@ -162,10 +163,11 @@ def equipment(st: dict, model, picks) -> str:
         level = profile.get("characterLevel")
         equipped = st.get("eq", {}).get("equipment", {}).get("equipmentList", [])
         level_text = f"Lv{level}・" if isinstance(level, int) and level > 0 else ""
-        heading = "育成装備のため調律は保留" if level and level < 45 else "ファイターの調律候補は未集計"
+        heading = "育成装備のため調律は保留" if level and level < 45 else "腕は戦闘速度、頭は攻撃力増加を優先"
         return (
             f'<strong>{heading}</strong>'
-            f'<p>{level_text}装備{len(equipped)}部位。同職の上位装備との比較や、指輪のスキルLvの試算はまだありません。</p>'
+            f'<p>{level_text}装備{len(equipped)}部位。同職の上位装備との比較は未集計です。'
+            '固定の装備は買い替えてから調律します。</p>'
         )
     index, count = SAMPLES[job]
     ids = {i["slotPosName"]: i["id"] for i in st["eq"]["equipment"]["equipmentList"]}
@@ -532,13 +534,17 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
     main = key == "nimeiya"
     tactics_link = (f'<a href="#{key}-boss-rotation">炎の矢のLv別特化と回し ›</a>' if main
                     else f'<a href="#{key}-boss">スキルと回し ›</a>')
+    gear = f'<a href="#{tuning.anchor(key)}"><strong data-tu-next="{key}">調律の交換候補を見る</strong> ›</a>'
     if main:
-        gear = '<a href="#tuning"><strong data-tu-next>調律の交換候補を見る</strong> ›</a>'
         pets = ('<a href="#pets-pve"><strong data-pet-next="pve">PvE目標を見る</strong> ›</a>'
                 '<p>通常4種の④はPvEダメージ増幅。特殊④は強打が通れば強打を狙い、未確認の間は良い増幅を残す。</p>'
                 '<a href="#pets-both">兼用</a> ／ <a href="#pets-pvp">通常PvP　<span data-pet-next="pvp">目標を見る</span> ›</a>')
     else:
-        gear = equipment(st, model, picks)
+        comparison = equipment(st, model, picks)
+        if job == "FIGHTER":
+            gear += f'<div>{comparison}</div>'
+        else:
+            gear += f'<details><summary>参考構成との比較・指輪の試算</summary>{comparison}</details>'
         if job == "FIGHTER" and char.get("locked"):
             pets = ('<strong>育成中は取得済み効果を維持</strong>'
                     '<p>種族理解度は同じサーバーのキャラで共有されます。装備と回しが固まってから、'
@@ -564,7 +570,7 @@ def panel(st: dict, model, selection: dict, picks, skill_icon=None) -> str:
 {'<div data-conditions></div>' if main else ''}
     <div class="mix-grid">
     <div><h4>{tactics_link}</h4><p>{use}</p></div>
-    <div><h4>装備調律</h4>{gear}<p>{link}</p></div>
+    <div><h4><a href="#{tuning.anchor(key)}">装備調律 ›</a></h4>{gear}<p>{link}</p></div>
     <div><h4>ペット理解度</h4>{pets}</div>
     </div>
     <p class="mix-pvp"><a href="#{key}-pvp">表層PvP ›</a>　{pvp}<br>
@@ -590,7 +596,7 @@ def home(states: dict) -> str:
     <h2 id="tool-title">育成ツール</h2>
     <div class="tools">
     <a class="tool" href="#tuning"><span class="tool-symbol">{icon("gem")}</span>
-    <span>装備調律<small data-tu-next>にめいやの交換候補を見る</small></span>{icon("next")}</a>
+    <span>装備調律<small>{count}人の交換候補と部位別の進み具合</small></span>{icon("next")}</a>
     <a class="tool" href="#pets-pve"><span class="tool-symbol">{icon("paw")}</span>
     <span>ペット理解度<small data-pet-next="pve">にめいやのPvE目標を見る</small></span>{icon("next")}</a>
     <details id="pet-fourth" class="mix-compare">

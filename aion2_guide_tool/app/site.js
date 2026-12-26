@@ -95,7 +95,13 @@
     const target = byId(hash);
     const view = target?.closest('.view') || byId('top');
     for (const item of views) item.classList.toggle('on', item === view);
-    for (const link of document.querySelectorAll('.gnav a')) current(link, link.dataset.v === view.id);
+    const tuning = view.dataset.tuCharacter;
+    const tuningLink = document.querySelector('.gnav a[data-v="tuning"]');
+    const entry = view.querySelector('.tu-entry');
+    tuningLink.setAttribute('href', tuning ? '#' + view.id : entry?.hash || '#tuning');
+    for (const link of document.querySelectorAll('.gnav a'))
+      current(link, link.dataset.v === (tuning ? 'tuning' : view.id));
+    if (tuning) view.dispatchEvent(new Event('a2show'));
     menu.open = false;
     const who = menu.querySelector('a[aria-current] b')?.textContent || '';
     const label = menu.querySelector('.switch-now');
