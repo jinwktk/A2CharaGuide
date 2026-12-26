@@ -436,7 +436,8 @@ def char_page(k):
 <div><div class="job">{emb(C["cls"], 20)}{E(C["clsj"])}{level_label(p)}</div>
 <div class="name-line"><h1>{E(C["name"])}</h1>{copy_name_button(C["name"], p)}</div>
 <p>{E(C["role"])}　<a href="{E(C["url"])}" target="_blank" rel="noopener">公式プロフィール {icon("external")}</a></p></div>
-<div class="character-power"><small>戦闘力</small><strong>{p["combatPower"]:,}</strong></div></header>
+<div class="character-power"><small>戦闘力</small><strong>{p["combatPower"]:,}</strong>
+<a class="tu-entry" href="#{tuning.anchor(k)}" aria-label="{E(C['name'])}の装備調律">{icon("gem")}装備調律 ›</a></div></header>
 {character_nav(k, C["name"])}
 {panel("戦闘力優先", cpview.character(k, st, power_plan(k), svg_board, picks), "cp-guide", f"{k}-cp")}
 {combo}
@@ -546,16 +547,20 @@ def page():
     common = ('<section class="view common" id="common"><nav class="crumb"><a href="#top">ホーム</a><i>›</i><b>共通資料</b></nav>'
               '<h1>共通資料</h1>' + common_links() + ''.join(bx(f) for f in commons) + '</section>')
     data = json.dumps(ED.build_data(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    main = STATE['nimeiya']
-    winter = next((s['d0'] for s in main['skills'] if s['name'] == '冬の束縛'), None)
     rp = sys.modules.get("research_patch")
-    gear = tuning.view(winter, model=rp._opt('nimeiya')[2] if rp else None, board=main['S0'])
-    body = home() + ''.join(char_page(k) for k in STATE) + gear + pet_guide.view(STATE) + common
+    characters = [STATE[k]['C'] for k in roster()]
+    gear = ''.join(tuning.view(STATE[k], rp._opt(k)[2] if rp else None, characters) for k in roster())
+    pages = {k: char_page(k) for k in STATE}
+    body = home() + ''.join(pages.values()) + gear + pet_guide.view(STATE) + common
     chk('回転撃・疾風の権能・滅火を早く再使用できる' not in body
         and '2人とも現装備に疾風乱舞のオプションは0' not in body
         and E(SPEC['CHANTER']['疾風乱舞'][4]) in body,
         '疾風乱舞の特化⑤は現行の効果を使い、装備補正を固定しない')
     for k in STATE:
+        chk(gear.count(f'data-tu-character="{k}"') == 1
+            and f'class="tu-entry" href="#{tuning.anchor(k)}"' in pages[k]
+            and f'data-tu-next="{k}"' in pages[k],
+            f'{k} 本人の装備調律とビルドからのリンク')
         chk(body.count(f'id="{k}-cp"') == 1 and f'href="#{k}-cp"' in body,
             f'{k} 戦闘力優先の配分とホームからのリンク')
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

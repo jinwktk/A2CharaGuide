@@ -298,19 +298,11 @@ class TuningTests(unittest.TestCase):
         )
 
     def test_script_data_escapes_html(self):
-        plan = {
-            "gear": [
-                {"slot": "Test", "item": "旧装備", "targets": [{"name": "攻撃力"}]}
-            ],
-            "asOf": "2026-12-13",
-            "tips": [],
-            "sources": [],
-            "examples": [],
-        }
-        with patch.object(
-            tuning, "_load", side_effect=[plan, {"name": "</script><img>"}, {}]
-        ):
-            html = tuning.view()
+        char = {"k": "nimeiya", "name": "にめいや", "cls": "SORCERER", "clsj": "ソーサラー"}
+        equipment = [{"slotPosName": "MainHand", "id": 123, "name": "</script><img>"}]
+        eq = {"equipment": {"equipmentList": equipment}, "skill": {"skillList": []}}
+        with patch.object(tuning, "_load", return_value={}):
+            html = tuning.view({"C": char, "eq": eq, "S0": {}}, None, [char])
         self.assertNotIn("</script><img>", html)
         self.assertIn(r"\u003c/script>", html)
         self.assertIn("data-conditions", html)
