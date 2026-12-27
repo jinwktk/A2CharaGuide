@@ -183,6 +183,22 @@ def stigma_name(s):
     if s.get('id') == 18160000 and s['name'] in ('疾走のマントラ', '嵐の呪文'):
         return '暴風の呪文'
     return s['name']
+
+
+def equipped_skills(skills):
+    """装着枠を超える時だけ情報室の装着値を優先する。クイックスロットとは分ける。"""
+    rows = [s for s in skills if s.get('category') == 'Dp' and s.get('skillLevel', 0) > 0]
+    if len(rows) <= STIGMA_SLOTS:
+        return [stigma_name(s) for s in rows]
+    # 旧データに装着値が無い場合も、高Lv・元の並びの順で上限内に収める。
+    ranked = sorted(
+        enumerate(rows),
+        key=lambda item: (item[1].get('equip') == 1, item[1]['skillLevel'], -item[0]),
+        reverse=True,
+    )
+    return [stigma_name(s) for _, s in ranked[:STIGMA_SLOTS]]
+
+
 def acquired(k):
     with open(f'{k}_equip.json', encoding='utf-8') as f:
         eqj = json.load(f)
@@ -194,7 +210,7 @@ def choose(C, M, only=None, fixed=None):   # only: 装着の候補をこの中�
     prev = list(C['equip']['boss'])
     fillers = sorted([n for n in acq if n not in M.X['stig']], key=lambda n: (n not in prev, -cur.get(n, 0)))
     slots = C.get('stig_slots', STIGMA_SLOTS)
-    now_eq = [n for n in C['stig_now'] if cur.get(n, 0) > 0]   # 基準＝今Lvが入っている装着スティグマ
+    now_eq = list(C.get('stig_equip_now', C['stig_now']))
     prev_equip = {'boss': list(C['equip']['boss']), 'pve': list(C['equip']['mob'])}
     cur_equip = {'boss': now_eq, 'pve': now_eq}
     keep = M.equip

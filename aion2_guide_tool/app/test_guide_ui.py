@@ -182,11 +182,14 @@ class GuideUiTest(unittest.TestCase):
     def test_personal_preferences_do_not_silence_real_changes(self):
         guard = STATE["nime"]["C"]
         # 取得結果から推奨を作る際、外れる技の推奨値は明示的に0になる。
-        with patch.dict(guard["stig_now"], {"集中防御": 0, "滅火": 3}), \
+        with patch.dict(guard, stig_equip_now=["滅火"]), \
+             patch.dict(guard["stig_now"], {"集中防御": 0, "滅火": 3}), \
              patch.dict(guard["stig_plan"], {"集中防御": 3, "滅火": 0}):
             items = SITE.pending_items("nime")
             self.assertIn(("スティグマ", "集中防御", "Lv0→3（新しく装着）"), items)
             self.assertIn(("スティグマ", "滅火", "Lv3→0（外す）"), items)
+            with patch.dict(guard, stig_equip_now=[]):
+                self.assertIn(("スティグマ", "滅火", "Lv3→0（ポイントを戻す）"), SITE.pending_items("nime"))
         swap = {"added": [(1, 1, (1, 1))], "removed": [(2, (3, 3))]}
         with patch.dict(STATE["nimeiya"], {"pnow": swap}):
             self.assertIn(("通常盤", "付け替え", "1マス開ける／1マス外す"), SITE.pending_items("nimeiya"))
@@ -210,6 +213,9 @@ class GuideUiTest(unittest.TestCase):
 
     def test_home_lists_each_character_and_each_class_once(self):
         home = SITE.home()
+        self.assertEqual(home.count('href="#diff"'), 1)
+        self.assertEqual(home.count('id="diff"'), 1)
+        self.assertLess(home.index('id="diff"'), home.index('id="cp-overview"'))
         self.assertEqual(home.count('class="open-build"'), len(STATE))
         self.assertEqual(home.count('class="main-label"'), 1)
         self.assertIn('href="#nimeiya"', home.split('class="card-action"', 1)[0])
@@ -220,6 +226,30 @@ class GuideUiTest(unittest.TestCase):
                 self.assertEqual(home.count(f'id="changes-{key}"'), 1)
                 job = state["C"]["cls"]
                 self.assertEqual(home.count(f'<option value="{job}">'), 1)
+
+    def test_short_changes_only_show_payable_remaining_candidates(self):
+        from types import SimpleNamespace
+
+        impact = SimpleNamespace(gain=800, boss=0.12, mob=0.08)
+        steps = [("素Lv", "火炎乱射", "10→8", 8), ("素Lv", "<極寒の風>", "8→10", -8)]
+
+        def current_plan(key, *_):
+            return (impact, steps) if key == "nimeiya" else None
+
+        with patch.object(SITE.shortplan, "evaluate", side_effect=current_plan):
+            html = SITE.short_changes()
+        self.assertEqual(html.count('class="diff-row"'), 1)
+        self.assertIn('id="diff-nimeiya"', html)
+        self.assertIn("CP +800", html)
+        self.assertIn("ボス +0.12%", html)
+        self.assertIn("雑魚 +0.08%", html)
+        self.assertLess(html.index("8点戻る"), html.index("8点使う"))
+        self.assertIn("&lt;極寒の風&gt;", html)
+        self.assertNotIn("<極寒の風>", html)
+        with patch.object(SITE.shortplan, "evaluate", return_value=None):
+            empty = SITE.short_changes()
+        self.assertNotIn('class="diff-row"', empty)
+        self.assertIn("実行できる変更はありません", empty)
 
     def test_copy_buttons_use_the_exact_character_and_short_server_names(self):
         expected = {

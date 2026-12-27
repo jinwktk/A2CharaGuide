@@ -5,7 +5,7 @@ sys.path.insert(0, ".")
 from bd import COST, connected, dist_from, eff, nb, opened, path
 import stats as ST
 import boardstudy
-import builds
+import stigsel
 F = json.load(open('formula.json', encoding='utf-8'))
 REMOVABLE: dict[str, list[str]] = {
     'TEMPLAR': ['MP +50'],
@@ -60,9 +60,10 @@ class Model:
         self._opened_skills = b0
         with open(f'{k}_equip.json', encoding='utf-8') as equipment_file:
             eq = json.load(equipment_file)
+        self.stig_equip = stigsel.equipped_skills(eq['skill']['skillList'])
         self.skbase = {s['name']: s['skillLevel'] - b0.get(s['name'], 0) for s in eq['skill']['skillList'] if s['category'] != 'Dp'}  # 素Lv＋装備
         # 付け替え前の基準値は、推奨に含まれない現在装着中の効果も反映する。
-        self.equip = [name for name, level in stig_cur.items() if level > 0]
+        self.equip = self.stig_equip
         self.enemy = F['enemy']
         self.crit0 = self.ev(S0, stg=stig_cur, shift=None, detail=True)['critval']
         self.crit_res = max(0, round(self.crit0 - CRIT_BASE * F['params']['critDiv']))
@@ -97,9 +98,9 @@ class Model:
         if mode != 'hyb' or detail:
             r = self.ev(S, 'boss' if mode == 'hyb' else mode, detail=detail)
             return (r['dps'], {n: (L, v) for n, L, h, v in r['det']}) if detail else r
-        if not hasattr(self, '_b0'):   # 基準＝公式の現在の盤面・今Lvが入っているスティグマ
+        if not hasattr(self, '_b0'):   # 基準＝公式の現在盤と装着中スティグマ
             keep = self.equip; S0 = {b: opened(self.B[b]) for b in self.B}
-            self.equip = sorted([n for n, v in self.stig_cur.items() if v > 0], key=lambda n: -self.stig_cur[n])[:builds.STIGMA_SLOTS]
+            self.equip = self.stig_equip
             self._b0 = {m: self.ev(S0, mode=m, stg=self.stig_cur) for m in ('boss', 'pve')}; self.equip = keep
         return sum(self.ev(S, mode=m) / self._b0[m] for m in ('boss', 'pve')) / 2 * 100
 

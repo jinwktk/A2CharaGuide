@@ -13,6 +13,7 @@ import cpview
 import growplan
 import boardstudy
 import boardview
+import shortplan
 import specialboard
 import updater
 from guide_art import FAVICON, LOGO, SYMBOLS, art_css, icon
@@ -265,7 +266,12 @@ def pending_items(k):
     for n in sorted(set(C['stig_now']) | set(C['stig_plan'])):
         a = C['stig_now'].get(n, 0); b = C['stig_plan'].get(n, a)
         if a == b: continue
-        out.append(('スティグマ', n, f'Lv{a}→{b}（外す）' if b == 0 else f'Lv0→{b}（新しく装着）' if a == 0 else f'Lv{a}→{b}'))
+        detail = f'Lv{a}→{b}'
+        if b == 0:
+            detail += '（外す）' if n in C['stig_equip_now'] else '（ポイントを戻す）'
+        elif a == 0:
+            detail += '（新しく装着）'
+        out.append(('スティグマ', n, detail))
     for s in st['skills']:
         if s['base0'] != s['base1']: out.append(('素Lv', s['name'], f'{s["base0"]}→{s["base1"]}'))
     p = st['pnow']
@@ -384,6 +390,52 @@ def comparison(k):
             + f'<a href="#{k}-boss-changes">PvEの変更手順と結晶を見る {icon("arrow")}</a></div>')
 
 
+def short_changes():
+    """現在から実行できる変更だけを、CP全体案・PvEプリセットとは分けて表示する。"""
+    targets = {
+        'nimeiya': ('極寒の風と氷結を上げる', '氷結は通常の回しに加える必要はありません。火の印の追加ダメージは下がります。'),
+        'azema': ('保護の光から高潔な気へ', '召喚が攻撃し続けた場合の試算です。保護の光の支援効果を優先するなら現状維持。'),
+        'nime': ('アリエルでPvEダメージ増幅を取る', 'ボス防御力30とPvE防御力30を手放します。'),
+        'nimeya': ('アリエルでクリティカルを上げる', 'クリティカル抵抗が10下がります。対人戦で耐久を優先するなら現状維持。'),
+        'nimeia': ('マルクタンでクリティカルを上げる', 'HP100、ガード5、クリティカル抵抗5を手放します。'),
+        'azeyma': ('分身から全力へ', '分身の威勢強化を失います。分身の追加攻撃や暴走中の差は試算に含みません。'),
+    }
+    rows = []
+    for key, (title, note) in targets.items():
+        st = STATE[key]
+        result = shortplan.evaluate(key, st, G._research_patch._opt(key)[2])
+        if not result:
+            continue
+        plan, steps = result
+        if key == 'nime':
+            level = next((s['d0'] for s in st['skills'] if s['name'] == '岩撃砕'), 0)
+            if 16 <= level < 20:
+                note += f' 岩撃砕は表示Lv{level}。連打するなら④⑤を選べます。'
+        items = []
+        for kind, name, change, delta in steps:
+            unit = '個' if kind in ('外す', '開ける') else '点'
+            action = '戻る' if delta > 0 else '使う'
+            items.append(
+                f'<li><span class="diff-target"><span class="pdk">{E(kind)}</span><b>{E(name)}</b></span>'
+                f'<span class="diff-value">{E(change.replace(";", " ／ "))}</span>'
+                f'<span class="diff-cost">{abs(delta)}{unit}{action}</span></li>'
+            )
+        impact = []
+        if plan.gain:
+            impact.append(f'<b>CP {plan.gain:+,}</b>')
+        impact.append(f'<span>ボス {plan.boss:+.2f}%</span><span>雑魚 {plan.mob:+.2f}%</span>')
+        rows.append(f'''<details class="diff-row" id="diff-{key}">
+<summary>{portrait(key)}<b>{E(st["C"]["name"])}</b><span class="diff-title">{E(title)}</span>
+<span class="diff-gain">{"".join(impact)}</span><small>{len(steps)}手</small>{icon("down")}</summary>
+<div><ol>{"".join(items)}</ol><p class="note">{E(note)}</p></div></details>''')
+    content = (f'<div class="change-list">{"".join(rows)}</div>' if rows else
+               '<p class="pdok">今回の候補に、今の配分からそのまま実行できる変更はありません。</p>')
+    return f'''<section id="diff" aria-labelledby="diff-title">
+<h2 id="diff-title">振り直しの差分<small>2026-11-28 20:31 取得</small></h2>
+<p class="note">今の装備と使用点でできる変更だけを表示。キャラを選ぶと手順が開きます。CPと火力は現在からの推定差です。</p>
+{content}<p class="note">座標は上から行、左から列。下の<a href="#cp-overview">戦闘力優先</a>と<a href="#changes">PvEの全体案</a>は別の配分です。</p></section>'''
+
+
 def pending_home():
     rows = []
     for k in roster():
@@ -489,8 +541,9 @@ def home():
 <h1>ビルドガイド</h1>
 <p class="realm">ユスティエル <span>Global · AS</span></p>
 <p class="last-read">{icon("clock")}最終更新 <time>2026-11-28 20:31</time> <small>JST</small></p>
-<div class="check-links"><a class="cp-link" href="#cp-overview">{icon("power")} 戦闘力の伸びしろを見る {icon("down")}</a>
-<a class="cp-link" href="#changes">{icon("check")} 振り直しの確認 {icon("down")}</a></div>
+<div class="check-links"><a class="cp-link" href="#diff">{icon("check")} 差分だけ見る {icon("down")}</a>
+<a class="cp-link" href="#cp-overview">{icon("power")} 戦闘力の伸びしろ {icon("down")}</a>
+<a class="cp-link" href="#changes">CP・PvEと比較 {icon("down")}</a></div>
 </div></header>
 <section aria-labelledby="roster-title">
 <div class="roster-bar">
@@ -503,6 +556,7 @@ def home():
 <button type="button" data-layout="list" aria-label="リスト表示" title="リスト表示">{icon("list")}</button></div></div></div>
 <div class="bcs">{"".join(card(k) for k in roster())}</div>
 </section>
+{short_changes()}
 {cpview.home(STATE, roster(), power_plan)}
 {synergy.home(STATE)}
 {pending_home()}

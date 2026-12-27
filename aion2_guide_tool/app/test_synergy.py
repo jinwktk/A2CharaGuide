@@ -266,6 +266,17 @@ class SynergyTest(unittest.TestCase):
         self.assertEqual(model.equip, ["別の技"])
         self.assertEqual(model.base, {"amp": 9})
 
+    def test_current_levels_ignore_zero_entries_when_selecting_actual_equipment(self):
+        class Example(SimpleNamespace):
+            def ev(self, board, mode, stg):
+                return 100 + board + sum(stg[n] for n in self.equip)
+
+        model = Example(
+            base={}, equip=["別の技"], stig_cur={"有効": 2, "未装着": 0}, stig_equip=[]
+        )
+        self.assertEqual(synergy.scores(model, 4, {"有効": 2}), (104, 104))
+        self.assertEqual(model.equip, ["別の技"])
+
     def test_guard_loadout_keeps_level(self):
         plan = {"神の懲罰": 15, "挑発": 7}
         self.assertIsNone(synergy.defensive(plan, {"挑発"}))

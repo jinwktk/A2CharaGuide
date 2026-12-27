@@ -300,7 +300,10 @@ def _stigmas(st, a, guarded=False):
             continue
         cost = STIG_COST[new] - STIG_COST[old]
         gain = cpmodel.stigma_cp(new) - cpmodel.stigma_cp(old)
-        tag = "外す" if not new else ("新規" if not old else ("維持" if old == new else "変更"))
+        if not new:
+            tag = "外す" if name in st.get("stig_equip", current) else "ポイントを戻す"
+        else:
+            tag = "新規" if not old else ("維持" if old == new else "変更")
         for lv, desc in zip((5, 10, 15, 20), STIG[st["C"]["cls"]].get(name, [])):
             if min(old, new) < lv <= max(old, new):
                 verb = '<b class="cp-up">追加</b>' if old < new else '<b class="cp-down">失う</b>'

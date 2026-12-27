@@ -199,7 +199,7 @@ def build_data():
         # 序盤でまだ点を振っていない場合も、余りの入力後に取得済みの技を選べるようにする。
         steps = RP.RB.steps_for(C['cls'], RP.ACQUIRED[k])
         C['refSteps'] = steps
-        Cb = STATE[k]['C']; C['equipCur'] = [n for n in Cb['stig_now'] if Cb['stig_now'][n] > 0]; C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
+        Cb = STATE[k]['C']; C['equipCur'] = list(Cb['stig_equip_now']); C['equipM'] = dict(boss=Cb['equip']['boss'], pve=Cb['equip']['mob'], pvp=Cb['equip']['pvp'])
     D['skillCost'] = [0] + [gdata.SKILL_COST[i] for i in range(1, 11)]
     D['sdesc'] = {}
     for cls in D['fx']:
@@ -493,7 +493,11 @@ document.querySelectorAll('.ed').forEach(root=>{
     for(const n in X.proc){const L=lv(n);if(!L)continue;const pr=X.proc[n],r=pr.rate==='crit'?cr*0.5*0.8:pr.rate,h=hit(pr.F[L-1],pr.c[L-1],null,0)*factor(pr)*(pmul[n]||1),v=r*h;tot+=v;det.push({n:n+'（追加）',L,h,v})}
     return {atk:A(wAvg),cr,cm,hit:tot,rate,dps:tot*rate,det,bs:G};
   }
-  const eqOf=stg=>C.stigs.filter(x=>(+stg[x.n]||0)>0).sort((a,b)=>stg[b.n]-stg[a.n]).slice(0,C.stigSlots).map(x=>x.n);
+  function sameStigmaLevels(stg){return C.stigs.every(x=>(+stg[x.n]||0)===(+C.stig_cur[x.n]||0))}
+  function eqOf(stg){
+    if(sameStigmaLevels(stg))return [...C.equipCur];
+    return C.stigs.filter(x=>(+stg[x.n]||0)>0).sort((a,b)=>stg[b.n]-stg[a.n]).slice(0,C.stigSlots).map(x=>x.n)
+  }
   const calcOf=openOf=>calc(boardStats(openOf),skillSum(openOf),S.stig,eqOf(S.stig));
   // ---------- おすすめ順（スライダー用）。公式の現在を起点に、外す順と開ける順を火力計算で決める ----------
   S.seq={};
@@ -850,7 +854,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       ${stigAdvice()}
       <div class="slb"><div class="slr"><b>スティグマの点数</b><button data-a="ssl" data-d="-1" aria-label="点数を1減らしておすすめ配分">−</button><input type="range" min="0" max="${stigMax}" value="${Math.min(stigMax,S.stigBudget)}" data-sl="s" aria-label="スティグマの点数"><button data-a="ssl" data-d="1" aria-label="点数を1増やしておすすめ配分" ${S.stigBudget>=stigMax?'disabled':''}>＋</button><span class="slv"><b data-slv="s">${S.stigBudget}</b> 点</span></div>
       <p class="note">自動配分は解放済みの枠と取得済みの技が対象です。「所持」は点数だけを変えます。個別のLvは将来の装着も試せます。未取得の技の変更は再読み込みで解除されます。</p></div>
-      <p class="note">スライダーか −／＋ でLvを変えます。Lv5・10・15・20で特化が1つずつ開きます（番号の付いた行が明るくなります）（点数：Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点）。Lv1以上のスティグマ（解放済みの${C.stigSlots}枠を超える場合はLvの高い順）を装着しているものとして、火力指数に反映します。指数100の基準は「今Lvが入っているスティグマを装着した状態」です。</p>
+      <p class="note">スライダーか −／＋ でLvを変えます。Lv5・10・15・20で特化が1つずつ開きます（番号の付いた行が明るくなります）（点数：Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点）。Lvを変えていない間は公式情報室の装着中スティグマ、変更後はLv1以上の技（解放済みの${C.stigSlots}枠を超える場合はLvの高い順）を火力指数に反映します。指数100の基準は「公式の現在Lvと装着状態」です。</p>
       <div class="sgs">${cards}</div></div></div>`;
   }
   function render(keep){

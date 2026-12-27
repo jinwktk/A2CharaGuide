@@ -1,12 +1,13 @@
-OK nyr スキル結晶 現在使用383 = 申告383
-OK nyr スキル結晶 推奨後383 ≤ 383
+OK nyr スキル結晶 現在使用381 = 申告381
+OK nyr スキル結晶 推奨後381 ≤ 381
 OK nyr スティグマ現在 神の懲罰 Lv15
 OK nyr スティグマ現在 保護のシールド Lv15
-OK nyr スティグマ現在 挑発 Lv10
+OK nyr スティグマ現在 挑発 Lv12
+OK nyr スティグマ現在 均衡の鎧 Lv1
 OK nyr スティグマ現在 破滅のシールド Lv15
 OK nyr スティグマ現在 高潔の甲冑 Lv15
 OK nyr スティグマ現在 戦場の旗 Lv15
-OK nyr スティグマ 推奨190 ≤ 所持190
+OK nyr スティグマ 推奨198 ≤ 所持199
 OK nyr 通常結晶 現在366 = 申告366
 OK nyr 通常結晶 現予算案366 = 現在366
 OK nyr アスフェル 36 = 36
@@ -83,13 +84,14 @@ OK nyr 盤7 追加29の接続
 OK nyr 盤7 専用結晶と最終接続
 OK nime スキル結晶 現在使用383 = 申告383
 OK nime スキル結晶 推奨後383 ≤ 383
+OK nime スティグマ現在 滅火 Lv1
 OK nime スティグマ現在 不敗のマントラ Lv16
 OK nime スティグマ現在 集中防御 Lv5
 OK nime スティグマ現在 暴風の呪文 Lv10
-OK nime スティグマ現在 マルクタンの怒り Lv7
+OK nime スティグマ現在 マルクタンの怒り Lv10
 OK nime スティグマ現在 疾風の権能 Lv20
 OK nime スティグマ現在 守護の祝福 Lv15
-OK nime スティグマ 推奨182 ≤ 所持182
+OK nime スティグマ 推奨188 ≤ 所持189
 OK nime 通常結晶 現在366 = 申告366
 OK nime 通常結晶 現予算案366 = 現在366
 OK nime アスフェル 36 = 36
@@ -162,13 +164,13 @@ OK nime 盤7 追加28の接続
 OK nime 盤7 専用結晶と最終接続
 OK azema スキル結晶 現在使用383 = 申告383
 OK azema スキル結晶 推奨後383 ≤ 383
-OK azema スティグマ現在 生命の権能 Lv10
+OK azema スティグマ現在 増幅の祈り Lv10
 OK azema スティグマ現在 大地の懲罰 Lv15
-OK azema スティグマ現在 保護の光 Lv15
-OK azema スティグマ現在 ユスティエルの権能 Lv5
-OK azema スティグマ現在 破滅の声 Lv8
-OK azema スティグマ現在 高潔な気 Lv20
-OK azema スティグマ 推奨176 ≤ 所持176
+OK azema スティグマ現在 保護の光 Lv20
+OK azema スティグマ現在 ユスティエルの権能 Lv10
+OK azema スティグマ現在 破滅の声 Lv6
+OK azema スティグマ現在 高潔な気 Lv15
+OK azema スティグマ 推奨182 ≤ 所持182
 OK azema 通常結晶 現在366 = 申告366
 OK azema 通常結晶 現予算案366 = 現在366
 OK azema アスフェル 36 = 36
@@ -244,10 +246,10 @@ OK nimeya スキル結晶 推奨後383 ≤ 383
 OK nimeya スティグマ現在 不敗のマントラ Lv16
 OK nimeya スティグマ現在 集中防御 Lv5
 OK nimeya スティグマ現在 暴風の呪文 Lv10
-OK nimeya スティグマ現在 マルクタンの怒り Lv5
+OK nimeya スティグマ現在 マルクタンの怒り Lv8
 OK nimeya スティグマ現在 疾風の権能 Lv20
 OK nimeya スティグマ現在 守護の祝福 Lv15
-OK nimeya スティグマ 推奨178 ≤ 所持179
+OK nimeya スティグマ 推奨184 ≤ 所持184
 OK nimeya 通常結晶 現在366 = 申告366
 OK nimeya 通常結晶 現予算案366 = 現在366
 OK nimeya アスフェル 36 = 36
@@ -357,13 +359,14 @@ OK nimeiya 盤7 追加1の接続
 OK nimeiya 盤7 専用結晶と最終接続
 OK nimeia スキル結晶 現在使用383 = 申告383
 OK nimeia スキル結晶 推奨後383 ≤ 383
+OK nimeia スティグマ現在 矢嵐 Lv2
 OK nimeia スティグマ現在 バイゼルの権能 Lv15
 OK nimeia スティグマ現在 祝福のボウ Lv15
-OK nimeia スティグマ現在 大自然の息吹 Lv11
+OK nimeia スティグマ現在 大自然の息吹 Lv12
 OK nimeia スティグマ現在 グリフォンの矢 Lv15
 OK nimeia スティグマ現在 爆発の矢 Lv20
 OK nimeia スティグマ現在 支援射撃 Lv15
-OK nimeia スティグマ 推奨234 ≤ 所持237
+OK nimeia スティグマ 推奨238 ≤ 所持240
 OK nimeia 通常結晶 現在416 = 申告416
 OK nimeia 通常結晶 現予算案416 = 現在416
 OK nimeia アスフェル 36 = 36
@@ -431,17 +434,17 @@ OK nimeia 盤7 追加28の接続
 OK nimeia 盤7 専用結晶と最終接続
 OK azeyma スキル結晶 現在使用376 = 申告376
 OK azeyma スキル結晶 推奨後376 ≤ 376
-OK azeyma スティグマ現在 空破斬 Lv9
+OK azeyma スティグマ現在 空破斬 Lv10
 OK azeyma スティグマ現在 集中ガード Lv10
-OK azeyma スティグマ現在 破砕 Lv10
-OK azeyma スティグマ現在 激怒 Lv10
-OK azeyma スティグマ現在 分身 Lv10
+OK azeyma スティグマ現在 破砕 Lv5
+OK azeyma スティグマ現在 激怒 Lv15
+OK azeyma スティグマ現在 分身 Lv15
 OK azeyma スティグマ現在 全力 Lv10
-OK azeyma スティグマ 推奨88 ≤ 所持89
-OK azeyma 通常結晶 現在309 = 申告309
-OK azeyma 通常結晶 現予算案309 = 現在309
+OK azeyma スティグマ 推奨120 ≤ 所持120
+OK azeyma 通常結晶 現在370 = 申告370
+OK azeyma 通常結晶 現予算案370 = 現在370
 OK azeyma アスフェル 0 = 0
-OK azeyma アリエル 1 = 1
+OK azeyma アリエル 11 = 11
 OK azeyma マルクタン 0 = 0
 OK azeyma 盤1 現予算案の接続
 OK azeyma 盤2 現予算案の接続
@@ -470,13 +473,6 @@ OK azeyma 盤5 追加9の接続
 OK azeyma 盤5 追加10の接続
 OK azeyma 盤5 追加11の接続
 OK azeyma 盤5 追加12の接続
-OK azeyma 盤5 追加13の接続
-OK azeyma 盤5 追加14の接続
-OK azeyma 盤5 追加15の接続
-OK azeyma 盤5 追加16の接続
-OK azeyma 盤5 追加17の接続
-OK azeyma 盤5 追加18の接続
-OK azeyma 盤5 追加19の接続
 OK azeyma 盤5 専用結晶と最終接続
 OK azeyma 盤6 使用点を維持
 OK azeyma 盤6 追加1の接続
@@ -637,19 +633,20 @@ OK azeyma 追加2 盤1 r13c8 隣接
 OK azeyma 追加3 盤2 r3c4 隣接
 OK azeyma 追加4 盤2 r6c9 隣接
 OK azeyma 追加5 盤2 r10c10 隣接
-OK azeyma 追加6 盤2 r13c10 隣接
-OK azeyma 追加7 盤3 r5c8 隣接
-OK azeyma 追加8 盤3 r13c12 隣接
-OK azeyma 追加9 盤4 r5c11 隣接
-OK azeyma 追加10 盤4 r6c6 隣接
-OK azeyma 追加11 盤4 r7c3 隣接
+OK azeyma 追加6 盤3 r5c8 隣接
+OK azeyma 追加7 盤3 r13c12 隣接
+OK azeyma 追加8 盤4 r5c11 隣接
+OK azeyma 追加9 盤4 r6c6 隣接
+OK azeyma 追加10 盤4 r7c3 隣接
+OK azeyma 追加11 盤4 r7c11 隣接
 OK azeyma 追加12 盤4 r11c13 隣接
-OK azeyma 追加13 盤4 r12c7 隣接
-OK azeyma 追加14 盤4 r11c7 隣接
-OK azeyma 追加15 盤2 r3c9 隣接
-OK azeyma 追加16 盤3 r10c7 隣接
-OK azeyma 追加17 盤1 r13c12 隣接
-OK azeyma 追加18 盤1 r13c11 隣接
+OK azeyma 追加13 盤4 r12c2 隣接
+OK azeyma 追加14 盤1 r13c12 隣接
+OK azeyma 追加15 盤1 r13c11 隣接
+OK azeyma 追加16 盤2 r11c5 隣接
+OK azeyma 追加17 盤2 r11c6 隣接
+OK azeyma 追加18 盤4 r4c14 隣接
+OK azeyma 追加19 盤4 r3c14 隣接
 OK 調整タブの凡例を検出
 OK 暗色テーマに差し替え
 OK nyr 盤1 職共通データと一致
@@ -707,7 +704,7 @@ OK azema 盤面ステータスの集計一致（13種）
 OK nimeya 盤面ステータスの集計一致（13種）
 OK nimeiya 盤面ステータスの集計一致（16種）
 OK nimeia 盤面ステータスの集計一致（15種）
-OK azeyma 盤面ステータスの集計一致（9種）
+OK azeyma 盤面ステータスの集計一致（10種）
 OK nyr boss 配置表に 破滅のシールド
 OK nyr boss 配置表に 保護のシールド
 OK nyr boss 配置表に 高潔の甲冑
@@ -737,8 +734,8 @@ OK nime pvp 配置表に 暴風の呪文
 OK nime pvp 配置表に 守護の祝福
 OK nime pvp 配置は12枠
 OK azema boss 配置表に 高潔な気
-OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 大地の懲罰
+OK azema boss 配置表に 保護の光
 OK azema boss 配置表に 増幅の祈り
 OK azema boss 配置表に 破滅の声
 OK azema boss 配置表に ユスティエルの権能
@@ -754,8 +751,8 @@ OK nimeya boss 配置表に 疾風の権能
 OK nimeya boss 配置表に 不敗のマントラ
 OK nimeya boss 配置表に 守護の祝福
 OK nimeya boss 配置表に 暴風の呪文
-OK nimeya boss 配置表に 集中防御
 OK nimeya boss 配置表に マルクタンの怒り
+OK nimeya boss 配置表に 集中防御
 OK nimeya boss 配置は12枠
 OK nimeya pvp 配置表に 不敗のマントラ
 OK nimeya pvp 配置表に マルクタンの怒り
@@ -792,12 +789,12 @@ OK nimeia pvp 配置表に 爆発の矢
 OK nimeia pvp 配置表に 支援射撃
 OK nimeia pvp 配置表に 大自然の息吹
 OK nimeia pvp 配置は12枠
-OK azeyma boss 配置表に 全力
 OK azeyma boss 配置表に 激怒
+OK azeyma boss 配置表に 全力
 OK azeyma boss 配置表に 破砕
 OK azeyma boss 配置表に 分身
-OK azeyma boss 配置表に 集中ガード
 OK azeyma boss 配置表に 空破斬
+OK azeyma boss 配置表に 集中ガード
 OK azeyma boss 配置は12枠
 OK azeyma pvp 配置表に 激怒
 OK azeyma pvp 配置表に 血流遮断
@@ -872,11 +869,11 @@ OK 共通の資料の更新: Nyrneia・あーぜまのスティグマ…
 OK 共通の資料の更新: このページの特化とマクロは、現行の日…
 OK 共通の資料の更新: 上位者 2026-11-28 23:…
 OK 共通の資料の更新: 攻略の傾向: Inven…
-OK 公式データの取得日時を 2026-12-26 17:57 に更新
+OK 公式データの取得日時を 2026-12-27 19:59 に更新
 OK 更新ボタンと設定を表示
 OK 育成プランの欄が全キャラにある
-OK id重複なし（401件）
-OK ページ内リンク 244件（欠け []）
+OK id重複なし（413件）
+OK ページ内リンク 246件（欠け []）
 OK 外部読み込みなし（オフライン可）
 OK 組み合わせ・装備・ペットの実測条件を共有
 OK nyr 組み合わせ欄へのリンク

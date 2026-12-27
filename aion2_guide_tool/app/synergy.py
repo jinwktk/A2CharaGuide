@@ -227,7 +227,17 @@ def equipment(st: dict, model, picks) -> str:
 def scores(model, board, levels: dict, extra: dict | None = None) -> tuple[float, float]:
     """試算の装着・追加効果を最適化済みの共有モデルへ書き戻さない。"""
     test = copy(model)
-    test.equip = [name for name, level in levels.items() if level > 0]
+    equipped = [name for name, level in levels.items() if level > 0]
+    current = getattr(model, "stig_cur", None)
+    selected = {name: level for name, level in levels.items() if level > 0}
+    current_selected = (
+        {name: level for name, level in current.items() if level > 0}
+        if current is not None
+        else None
+    )
+    if selected == current_selected:
+        equipped = list(getattr(model, "stig_equip", equipped))
+    test.equip = equipped
     test.base = dict(model.base)
     for key, points in (extra or {}).items():
         test.base[key] = test.base.get(key, 0) + points

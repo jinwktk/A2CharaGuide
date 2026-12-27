@@ -9,6 +9,7 @@ import fetch
 import fx
 import gdata
 import refbuild
+import stigsel
 
 ROOT = Path(__file__).resolve().parent
 
@@ -20,12 +21,13 @@ class RangerTest(unittest.TestCase):
     def test_character_is_a_ranger_with_six_stigmas(self):
         self.assertEqual(self.char["cls"], "RANGER")
         raw = json.loads((ROOT / "nimeia_equip.json").read_text(encoding="utf-8"))
-        # 装着はプロフィールの更新で変わる。推奨の大自然の息吹と実際の6枠を区別する。
+        # 未装着でもLvが残り、未取得のLv0でもequip=1がある。両方で判定する。
         stigmas = [s for s in raw["skill"]["skillList"] if s["category"] == "Dp"]
-        equipped = [s for s in stigmas if s["skillLevel"]]
+        equipped = [s for s in stigmas if s["skillLevel"] > 0 and s["equip"] == 1]
         self.assertEqual(len(equipped), 6)
         self.assertEqual(len({s["name"] for s in equipped}), 6)
-        self.assertTrue(all(s["acquired"] and s["equip"] for s in equipped))
+        self.assertTrue(all(s["acquired"] for s in equipped))
+        self.assertCountEqual(stigsel.equipped_skills(raw["skill"]["skillList"]), [s["name"] for s in equipped])
         self.assertIn("大自然の息吹", {s["name"] for s in stigmas if s["acquired"]})
         self.assertIn("大自然の息吹", dict(refbuild.REF["RANGER"]["steps"]))
 

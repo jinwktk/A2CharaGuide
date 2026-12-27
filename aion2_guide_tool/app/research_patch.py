@@ -24,6 +24,7 @@ for _C in builds.CHARS:
     else:
         _C['stig_slots'] = builds.stigma_slots(_info['profile']['characterLevel'], _eq)
     _C['stig_now'] = {SS.stigma_name(x): x['skillLevel'] for x in _eq if x['category'] == 'Dp' and x['skillLevel'] > 0}
+    _C['stig_equip_now'] = SS.equipped_skills(_eq)
     _used = sum(gdata.STIG_COST[min(20, v)] for v in _C['stig_now'].values())
     _B = {b: _ld(_k, b) for b in range(1, 8)}; _S = {b: _op(_B[b]) for b in _B}
     _open_ids = {b.get('id') for b in _info.get('daevanion', {}).get('boardList', []) if b.get('open') == 1}
@@ -90,7 +91,7 @@ STIG['CLERIC']['免罪'] = ['CD-30s', 'デバフ全除去', 'HP5%追加回復', 
 SP['免罪'] = [3, 2, 1, 4, 5]
 # 特化の比較は公式の現在値から始める。予算内の推奨配分は選定後にセットする。
 for C in builds.CHARS:
-    _current = list(C['stig_now'])
+    _current = list(C['stig_equip_now'])
     C['stig_plan'] = dict(C['stig_now'])
     C['equip'] = {'boss': _current, 'mob': _current, 'pvp': []}
 # 配置表の文言を新しい装着に合わせる
@@ -205,7 +206,7 @@ def _current_model(C):
     # 特化と装着を比べる間は現在の盤を固定し、将来の経路探索は推奨が決まってから行う。
     k, cls = C['k'], C['cls']
     boards, cur = _model_inputs(k)
-    return BO.Model(k, boards, cls, FX[cls], cur, list(C['stig_now']), cur)
+    return BO.Model(k, boards, cls, FX[cls], cur, list(C['stig_equip_now']), cur)
 
 
 def _opt(k):

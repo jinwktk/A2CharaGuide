@@ -107,7 +107,8 @@ class StigmaSlotTests(unittest.TestCase):
     def test_board_baseline_includes_six_current_stigmas(self):
         model = boardopt.Model.__new__(boardopt.Model)
         model.B = {}
-        model.stig_cur = {name: level for name, level in zip('ABCDEF', (20, 19, 18, 17, 16, 15))}
+        model.stig_cur = {name: level for name, level in zip('ABCDEFG', (20, 19, 18, 17, 16, 15, 1))}
+        model.stig_equip = list('BCDEFG')
         model.equip = ['recommended']
         calls = []
 
@@ -119,7 +120,7 @@ class StigmaSlotTests(unittest.TestCase):
         self.assertEqual(100, model.dps({}))
         baseline = [equip for _, equip in calls if equip != ('recommended',)]
         self.assertTrue(baseline)
-        self.assertTrue(all(len(equip) == 6 for equip in baseline))
+        self.assertEqual([tuple('BCDEFG')] * 2, baseline)
         self.assertEqual(['recommended'], model.equip)
 
 

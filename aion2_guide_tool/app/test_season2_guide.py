@@ -105,25 +105,25 @@ class SeasonGuideTest(unittest.TestCase):
             for actual in (True, False):
                 board = guide.STATE[key]["S0" if actual else "S1"]
                 levels = char["stig_cur" if actual else "stig_plan"]
-                equip = [name for name, level in levels.items() if level]
+                equip = char["equipCur"] if actual else [name for name, level in levels.items() if level]
                 stats = model.bstats(board)
                 skills = guide.RP.BO.skill_bonus(model.B, board)
                 formula = data["formula"]
                 for mode in ("boss", "pve", "pvp"):
-                    cases.append([key, stats, skills, levels, equip, mode])
+                    cases.append([key, stats, skills, levels, mode])
                     expected.append(guide.RP.FXM.evaluate(
                         model.X, char["base"], stats, skills, model.skbase, levels, equip,
                         mode, formula["params"], formula["enemy"][mode], formula["defaults"]["seal"],
                     ))
         js = guide.JS
-        helpers = js[js.index("  function picks("):js.index("  const eqOf=")]
+        helpers = js[js.index("  function picks("):js.index("  const calcOf=")]
         runner = """
         const [D,cases]=JSON.parse(require('fs').readFileSync(0,'utf8'));
         const F=D.formula,TH4=[5,10,15,20];
-        const results=cases.map(([key,stats,skills,levels,equip,mode])=>{
+        const results=cases.map(([key,stats,skills,levels,mode])=>{
             const C=D.chars[key],X=D.fx[C.cls],inp={...C.base,enemy:F.enemy,seal:F.defaults.seal};
         """ + helpers + """
-            return calc1(stats,skills,levels,equip,inp,mode).dps
+            return calc1(stats,skills,levels,eqOf(levels),inp,mode).dps
         });
         console.log(JSON.stringify(results))
         """

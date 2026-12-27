@@ -1,7 +1,7 @@
 """公開用の比較データ、付け替えの途中状態と取得経路の回帰テスト。"""
 
 from collections import Counter
-from copy import deepcopy
+from copy import copy, deepcopy
 from unittest import TestCase
 
 import bd
@@ -282,9 +282,26 @@ class BoardStudyTests(TestCase):
         current = original_normal_start(key, st)
 
         self.assertEqual("2026-12-24 現装備・6枠で8手追記", profile["revision"])
-        # 日次取得で全手順が適用済みになると pnow は None。固定した開始位置からの伸びを測る。
-        model = planner.RP._opt(key)[2]
-        baseline = model.dps(current)
+        # 旧18手の伸びは12/27 15:55の装備・6枠・特殊盤で固定。日次取得による装備更新を混ぜない。
+        model = copy(planner.RP._opt(key)[2])
+        model.base = dict(
+            pierce=900, sealAdd=40, wAmp=10, perfect=10.1, defense=3318, crit=304,
+            baseAtk=505, atkPct=12.7, wMax=245, wMin=223, speed=10.6, multi=2,
+            pveAmp=5.5, critPct=9, cdr=4.2, hard=0.5, addAtk=34, addDef=320,
+        )
+        model.skbase = dict.fromkeys(
+            "連撃 飛脚 暴走 疾風撃 連環拳 台風連打 回転脚 地面強打 爆裂拳 昇天打 衝撃解除 "
+            "戦線維持 正面突破 威勢 衝撃的中 巨大な怒り 蘇生の契約".split(), 10,
+        )
+        model.skbase.update({"鉄山靠": 1, "精神転換": 3, "暴走増幅": 11, "衝撃打": 3, "軽量化": 4})
+        model.stg = {"激怒": 15, "全力": 15, "破砕": 10, "分身": 10, "空破斬": 10, "集中ガード": 5}
+        model.equip = list(model.stg)
+        model.enemy = {
+            "boss": {"def": 8000, "res": 65, "critRes": 356},
+            "pve": {"def": 1800, "res": 10, "critRes": 356},
+        }
+        current.update({5: {(8, 8), (7, 8)}, 6: {(8, 8)}, 7: {(8, 8)}})
+        baseline = {mode: model.ev(current, mode) for mode in ("boss", "pve")}
         status, full = study.exchange(profile, boards, current, study.NORMAL, {})
         self.assertEqual("ready", status)
         self.assertEqual(18, len(full))
@@ -299,7 +316,8 @@ class BoardStudyTests(TestCase):
             elif index in (11, 13, 15, 17):
                 self.assertEqual(("changed", []), (status, remaining), index)
         self.assertEqual(("done", []), study.exchange(profile, boards, current, study.NORMAL, {}))
-        self.assertGreater((model.dps(current) / baseline - 1) * 100, 1.8)
+        gain = sum(model.ev(current, mode) / value - 1 for mode, value in baseline.items()) / 2
+        self.assertGreater(gain * 100, 1.8)
 
         partial = dict(
             st,

@@ -11,6 +11,7 @@ import cpplan
 import cpview
 import gen
 import research_patch as rp
+import stigsel
 from gdata import SKILL_COST, STIG_COST
 
 
@@ -262,12 +263,39 @@ class CpPlanIntegrationTest(unittest.TestCase):
     def test_protected_plan_keeps_existing_stigma_milestones(self):
         for key, state, result in plans():
             kept = result["kept"]
-            for name, old in state["stig_cur"].items():
-                if not old:
-                    continue
+            for name in state["stig_equip"]:
+                old = state["stig_cur"][name]
                 floor = max((level for level in (5, 10, 15, 20) if old >= level), default=1)
                 with self.subTest(character=key, stigma=name):
                     self.assertGreaterEqual(kept.stigmas.get(name, 0), floor)
+
+    def test_invested_unequipped_stigma_stays_in_points_but_not_equipment(self):
+        for key, state in gen.STATE.items():
+            positive = {n: level for n, level in state["stig_cur"].items() if level > 0}
+            with self.subTest(character=key):
+                self.assertLessEqual(len(state["stig_equip"]), state["C"]["stig_slots"])
+                self.assertTrue(set(state["stig_equip"]).issubset(positive))
+                self.assertEqual(
+                    sum(STIG_COST[level] for level in positive.values()),
+                    state["st0"],
+                )
+                self.assertGreaterEqual(cpplan.cpalloc.stigma_budget(state), state["st0"])
+                self.assertEqual(list(state["stig_equip"]), rp._opt(key)[2].stig_equip)
+                if len(positive) > state["C"]["stig_slots"]:
+                    equipped_rows = {
+                        stigsel.stigma_name(row)
+                        for row in state["eq"]["skill"]["skillList"]
+                        if row["category"] == "Dp"
+                        and row.get("skillLevel", 0) > 0
+                        and row.get("equip") == 1
+                    }
+                    if len(equipped_rows) <= state["C"]["stig_slots"]:
+                        self.assertTrue(equipped_rows.issubset(state["stig_equip"]))
+                    self.assertTrue(set(positive) - set(state["stig_equip"]))
+                    for purpose in ("boss", "mob"):
+                        table = gen.change_table(key, purpose)
+                        for name in set(positive) - set(state["stig_equip"]):
+                            self.assertNotIn("外す: " + name, table)
 
 
 class TitleComparisonTest(unittest.TestCase):

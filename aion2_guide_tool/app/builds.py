@@ -14,6 +14,7 @@ class Character(TypedDict, total=False):
     declared: dict[str, int]
     base_change: dict[str, tuple[int, int]]
     stig_now: dict[str, int]
+    stig_equip_now: list[str]
     stig_plan: dict[str, int]
     equip: dict[str, list[str]]
     board_now: Optional[str]

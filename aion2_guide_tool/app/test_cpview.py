@@ -10,6 +10,12 @@ from planner import SITE, STATE
 
 
 class CombatPowerViewTest(unittest.TestCase):
+    def test_unworn_stigma_only_refunds_its_points(self):
+        st = dict(STATE["nime"], stig_cur={"滅火": 1, "不敗のマントラ": 15}, stig_equip=("不敗のマントラ",))
+        html = cpview._stigmas(st, SimpleNamespace(stigmas={"不敗のマントラ": 15}, stigma_gain=-100))
+        self.assertIn("滅火<small>ポイントを戻す</small>", html)
+        self.assertNotIn("滅火<small>外す</small>", html)
+
     def test_one_more_point_avoids_lowering_a_current_stigma_milestone(self):
         st = deepcopy(STATE["nimeya"])
         st["st0"] = 178

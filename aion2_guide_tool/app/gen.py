@@ -122,7 +122,7 @@ for C in CHARS:
     for b in B: chk(connected(B[b], fut['S'][b]), f'{k} 盤{b} 将来案の接続')
     STATE[k] = dict(C=C, eq=eq, info=info, B=B, S0=S0, S1=S1, pnow=pnow, fut=fut, skills=skills,
                     sk0=sk0, sk1=sk1, st0=st0, st1=st1, n0=n0, n1=n1, stig_cur=stig_cur,
-                    ariel=ar0, marchutan=m0)
+                    stig_equip=tuple(C['stig_equip_now']), ariel=ar0, marchutan=m0)
     STATE[k]['special'] = specialboard.plans(k, STATE[k])
     for b, special in STATE[k]['special'].items():
         specialboard.verify(k, b, B[b], special, chk)
@@ -247,7 +247,7 @@ def change_table(k, pur):
     if st['pnow']:
         p = st['pnow']
         rows.append(f'<tr><td>通常盤</td><td>付け替え</td><td>{len(p["added"])}マス開ける／{len(p["removed"])}マス外す</td><td>戻る {p["rmcost"]}</td><td>使う {p["addcost"]}</td><td><a href="#{k}-board">ディーヴァニオンの手順を見る</a></td></tr>')
-    eq_now = sorted(C['stig_now']); eq_new = sorted(C['equip'][pur])
+    eq_now = sorted(C['stig_equip_now']); eq_new = sorted(C['equip'][pur])
     if eq_now != eq_new:
         rows.append(f'<tr><td>装着</td><td>スティグマ</td><td>外す: {E("、".join(sorted(set(eq_now)-set(eq_new))) or "なし")}／付ける: {E("、".join(sorted(set(eq_new)-set(eq_now))) or "なし")}</td><td></td><td></td><td>点数は上の行に含む</td></tr>')
     if not rows:

@@ -85,7 +85,9 @@ def skills(
 
 
 def _stigma_names(state: dict[str, Any], target: int, protect: bool) -> list[str]:
-    current = [name for name, level in state["stig_cur"].items() if level > 0]
+    current = list(state.get("stig_equip", ()))
+    if not current:
+        current = [name for name, level in state["stig_cur"].items() if level > 0]
     planned = [name for name, level in state["C"].get("stig_plan", {}).items() if level > 0]
     acquired = [
         row["name"]
@@ -120,7 +122,11 @@ def stigmas(state: dict[str, Any], extra: int = 0, protect: bool = False) -> dic
     current = state["stig_cur"]
     plan = state["C"].get("stig_plan", {})
     rows = []
-    current_positive = {name: level for name, level in current.items() if level > 0}
+    current_positive = {
+        name: current[name]
+        for name in state.get("stig_equip", current)
+        if current.get(name, 0) > 0
+    }
     current_valid = (
         len(current_positive) <= target
         and set(current_positive).issubset(acquired)
