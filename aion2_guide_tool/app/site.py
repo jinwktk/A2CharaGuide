@@ -496,7 +496,7 @@ def char_page(k):
 {growplan.panel(k, C["name"])}
 {pending_char(k)}
 {panel("キャラクター情報", D.char_head(k) + '<p class="note">素Lv・スティグマLv・ディーヴァニオン盤はPvEと表層PvPで共通です。</p>' + summ, "char-info")}
-{panel("ディーヴァニオン", board, "bdp", f"{k}-board")}
+{panel("ディーヴァニオン", f'<p><a class="btn" href="#{k}-edit">盤ごとの育成・調整を開く →</a></p><p class="note">7盤のタブで1盤ずつ、次のマスを確認して取得できます。</p><details id="{k}-board-details"><summary>現予算案・振り直しの参考資料</summary>{board}</details>', "bdp", f"{k}-board")}
 <nav class="ptabs" id="{k}-tabs" aria-label="プリセットと調整">{tabs}</nav>
 {"".join(preset(k, pu, label) for pu, label in PURP2)}
 {edit}

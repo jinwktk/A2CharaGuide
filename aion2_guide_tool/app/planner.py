@@ -676,6 +676,13 @@ document.querySelectorAll('.ed').forEach(root=>{
     return [score({...shared,amp:base.amp+amp})*100/initial,score({...shared,hard:base.hard+hard})*100/initial]
   }
   (window.A2GP=window.A2GP||{})[k]=()=>{let Q={};return{C,BD,cost,gBoards,curUsed,stigUsed0,recOpen,stigRoute,calc,boardStats,skillSum,eqOf,fourth,
+    useGrowthBudget(group,total,board){
+      if(group==='stig'){S.stigBudget=Math.max(0,Math.round(total));S.stig=stigRoute(S.stigBudget);save('stig')}
+      else if(group==='normal'){if(board&&gBoards(group).includes(board))S.b=board;else if(!gBoards(group).includes(S.b))S.b=gBoards(group)[0];
+        S.hover=null;S.hl=null;S.budget[group]=Math.max(0,Math.round(total));save(group);store(KEY('view'),{b:S.b})}
+      else if(group==='special'&&[5,6,7].includes(board)){S.b=board;S.hover=null;S.hl=null;store(KEY('view'),{b:S.b})}
+      render()
+    },
     official(fn){const o=S.open,s=S.stig,m=S.mode,q=S.seq,b0=S.b0,inp=S.inp;S.inp=defaults();S.open={};for(const b in BD)S.open[b]=new Set(C.plans.cur[b]);S.stig=Object.assign({},C.stig_plan);S.mode='hyb';S.seq=Q;S.b0=null;
       try{return fn()}finally{Q=S.seq;S.open=o;S.stig=s;S.mode=m;S.seq=q;S.b0=b0;S.inp=inp}}}};
   // ---------- 操作 ----------
@@ -701,6 +708,14 @@ document.querySelectorAll('.ed').forEach(root=>{
       if(c>left){S.msg=`結晶が足りません（必要 ${c}／残り ${left}）。所持数を増やすか、他のマスを外してください`;S.mcls='err';S.hl={b,p};return}
       pushUndo();p.forEach(x=>S.open[b].add(x));S.msg=`開けました：${p.length}マス（結晶 −${c}）`+(p.length>1?' ※途中の道も自動で開けました':'');S.mcls='ok';save(g)}
     S.hl=null;
+  }
+  function firstSuggestedStep(sug,opened,neighbors,price,left){
+    for(const next of sug){const i=next?.p?.[0];
+      if(i==null||opened.has(i)||!neighbors(i).some(j=>opened.has(j)))continue;
+      const amount=price(i);
+      return {i,amount,need:Math.max(0,amount-left),goal:next.i,total:next.c};
+    }
+    return null;
   }
   function suggestions(b){ // 火力指数が伸びる順（道のりの結晶も含めた 1結晶あたりの伸び）
     const special=specialPlan([b]);
@@ -790,6 +805,13 @@ document.querySelectorAll('.ed').forEach(root=>{
     const tabs=GROUPS.map(([gg,lab,bs],gi)=>(gi?'<span class="gsep"></span>':'')+bs.map(x=>`<button data-a="tab" data-b="${x}" aria-pressed="${x===b}" class="${x===b?'on':''}">${D.bn[x]}<small>${usedB(x)} 結晶</small></button>`).join('')).join('');
     const gl=GROUPS.find(x=>x[0]===g)[1]+(g==='normal'?'（ネザカン〜トリニエル共通）':'');
     const special=specialPlan([b]),sug=suggestions(b),s0=skillSum(curOf),s1=skillSum(nowOf);
+    const next=firstSuggestedStep(sug,O,i=>nbs(b,i),i=>cost(b,i),left),first=next?.i,firstCost=next?.amount||0;
+    const nextHTML=first==null?'<p class="note">現在の条件では追加候補がありません。</p>':(()=>{
+      const n=BD[b][first],goal=BD[b][next.goal],need=next.need;
+      return '<div class="adv"><h5>次の1マス</h5><p><b>'+n[0]+'行'+n[1]+'列 '+esc(n[5]||'通り道')+'</b> ・ '+firstCost+'結晶</p>'
+        +(first!==next.goal?'<p class="note">目標：'+esc(goal[5]||'通り道')+'（経路全体 '+next.total+'結晶）</p>':'')
+        +'<p class="note">'+(need?'あと '+need+' 結晶必要':'残り結晶で取得できます')+'</p><button data-a="bd-next" '+(need?'disabled':'')+'>この1マスを開ける</button></div>'
+    })();
     const sk=[...new Set([...Object.keys(s0),...Object.keys(s1)])].sort((a,b2)=>(s1[b2]||0)-(s1[a]||0)).map(x=>{const ic=(BD[b].concat(...Object.values(BD)).find(n=>n[6]&&n[5].startsWith(x+' +'))||[])[6]||'';
       return `<span class="chp${(s0[x]||0)!==(s1[x]||0)?' chg':''}">${ic?`<span class="ico img ${ic}"></span>`:''}${esc(x)} <b>+${s1[x]||0}</b>${(s0[x]||0)!==(s1[x]||0)?`<span class="${(s1[x]||0)>(s0[x]||0)?'up':'dn'}">(${(s1[x]||0)>(s0[x]||0)?'+':''}${(s1[x]||0)-(s0[x]||0)})</span>`:''}</span>`}).join('');
     const items=[];gBoards(g).forEach(bb=>{const cc=curOf(bb);BD[bb].forEach((n,i)=>{const a=S.open[bb].has(i),c=cc.has(i);if(a!==c)items.push(`<li><span class="${a?'up':'dn'}">${a?'開ける':'外す'}</span> ${D.bn[bb]} ${n[0]}行${n[1]}列 ${esc(n[5])}（${a?'−':'+'}${n[3]}）</li>`)})});
@@ -808,7 +830,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       ${gBoards(g).length>1?`<div class="slr"><b>${D.bn[b]}だけ</b><button data-a="sl" data-t="b" data-d="-1" aria-label="この盤の点数を減らして再配分">−</button><input type="range" min="0" max="${maxUsed([b])}" value="${usedB(b)}" data-sl="b" aria-label="${D.bn[b]}の結晶"><button data-a="sl" data-t="b" data-d="1" aria-label="この盤の点数を増やして再配分">＋</button><span class="slv"><b data-slv="b">${usedB(b)}</b> / ${maxUsed([b])}</span></div>`:''}
       <p class="note">スライダーと −／＋ の結果はこの端末に保存します。所持数は変わりません。スライダーでは所持数を超えて試算できます。${special?`${g==='asfel'?'PvP用途':'役割別'}の現予算案と将来案を優先し、その先は同職上位プレイヤーの採用人数が多い隣接マスから開ける試算です。火力計算のモードを切り替えても順序は変わりません。`:useStudy(gBoards(g))?'合計が現在の使用点以上なら、現予算案の付け替えを含みます。単独の盤は公式の現在から再計算します。':'公式の現在から、指定した範囲のマスを再計算します。'} 1マスずつ変えるには盤を直接タップしてください。</p></div>
       ${g==='ariel'&&!S.saved.ariel?'<p class="note">アリエルは公式の使用点を初期値にしています。余りがあれば入力してください。</p>':''}
-      ${boardAdvice(g)}
+      <div class="bd-next">${nextHTML}</div><details class="bd-all-advice"><summary>まとめて配分する（詳細）</summary>${boardAdvice(g)}</details>
       <div class="msg ${S.mcls}">${esc(S.msg)}</div>
       <div class="bgrid"><div><div class="gb" style="aspect-ratio:${W}/${H}"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none">${ln}</svg>${nodes}</div>
         <div class="lgd"><span>金の線＝取得中</span><span>青い光＝公式の現在から追加</span><span>赤枠＝公式の現在から外した</span><span>スキルの絵＝そのスキルLv+1（緑2結晶・青3結晶）</span><span>マス：白1／緑2／青3／橙4 結晶</span></div></div>
@@ -853,7 +875,7 @@ document.querySelectorAll('.ed').forEach(root=>{
       <button data-a="st-cur">公式の現在に戻す</button><button data-a="st-plan">推奨にする</button></div>
       ${stigAdvice()}
       <div class="slb"><div class="slr"><b>スティグマの点数</b><button data-a="ssl" data-d="-1" aria-label="点数を1減らしておすすめ配分">−</button><input type="range" min="0" max="${stigMax}" value="${Math.min(stigMax,S.stigBudget)}" data-sl="s" aria-label="スティグマの点数"><button data-a="ssl" data-d="1" aria-label="点数を1増やしておすすめ配分" ${S.stigBudget>=stigMax?'disabled':''}>＋</button><span class="slv"><b data-slv="s">${S.stigBudget}</b> 点</span></div>
-      <p class="note">自動配分は解放済みの枠と取得済みの技が対象です。「所持」は点数だけを変えます。個別のLvは将来の装着も試せます。未取得の技の変更は再読み込みで解除されます。</p></div>
+      <p class="note">自動配分は解放済みの枠と取得済みの技が対象です。「所持」や「ゲーム内の余り」でも配分をすぐ再計算します。個別のLvは将来の装着も試せます。未取得の技の変更は再読み込みで解除されます。</p></div>
       <p class="note">スライダーか −／＋ でLvを変えます。Lv5・10・15・20で特化が1つずつ開きます（番号の付いた行が明るくなります）（点数：Lv1〜5は1点、6〜10は2点、11〜15は4点、16〜20は8点）。Lvを変えていない間は公式情報室の装着中スティグマ、変更後はLv1以上の技（解放済みの${C.stigSlots}枠を超える場合はLvの高い順）を火力指数に反映します。指数100の基準は「公式の現在Lvと装着状態」です。</p>
       <div class="sgs">${cards}</div></div></div>`;
   }
@@ -869,7 +891,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     const cs=root.querySelectorAll('.pl > .card'),ns=tmp.querySelectorAll('.pl > .card');if(cs.length<3)return render();
     const d0=cs[0].querySelector('details'),op=d0&&d0.open;cs[0].innerHTML=ns[0].innerHTML;const d1=cs[0].querySelector('details');if(d1){d1.open=!!op;d1.addEventListener('toggle',()=>S.detOpen=d1.open)}
     const sw=(ci,sel)=>{const a=cs[ci].querySelector(sel),b=ns[ci].querySelector(sel);if(a&&b){a.innerHTML=b.innerHTML;a.className=b.className}};
-    const ci=(k==='s'||k==='st')?2:1;(k==='s'?['h4','.bud','.adv','.sgs']:k==='st'?['h4','.bud','.adv']:['h4','.btab','.bud','.adv','.msg','.gb','.bgrid > div:last-child']).forEach(x=>sw(ci,x));
+    const ci=(k==='s'||k==='st')?2:1;(k==='s'?['h4','.bud','.adv','.sgs']:k==='st'?['h4','.bud','.adv']:['h4','.btab','.bud','.bd-next','.bd-all-advice','.msg','.gb','.bgrid > div:last-child']).forEach(x=>sw(ci,x));
     if(k==='st'){const oc=cs[2].querySelectorAll('.sg'),nc=ns[2].querySelectorAll('.sg');oc.forEach((o,i)=>{const n=nc[i];if(!n)return;o.className=n.className;['.sgh','.sgd','.sgsp','.nx'].forEach(x=>{const a=o.querySelector(x),b=n.querySelector(x);if(a&&b)a.innerHTML=b.innerHTML});
       const r0=o.querySelector('input[type=range]'),r1=n.querySelector('input[type=range]');if(r0&&r1&&r0!==act)r0.value=r1.value;o.querySelectorAll('.row button').forEach((bt,j)=>{bt.disabled=n.querySelectorAll('.row button')[j].disabled})})}
     cs[ci].querySelectorAll('[data-sl]').forEach(el=>{const n=ns[ci].querySelector('[data-sl="'+el.dataset.sl+'"]');if(n&&el!==act){el.max=n.max;el.value=n.value}});
@@ -912,6 +934,10 @@ document.querySelectorAll('.ed').forEach(root=>{
     if(a==='tab'){S.b=+bt.dataset.b;S.hover=null;S.hl=null;S.msg='';store(KEY('view'),{b:S.b})}
     else if(a==='mode'){S.mode=bt.dataset.m;save('calc')}
     else if(a==='calc-reset'){del(KEY('calc'));loadGroup('calc')}
+    else if(a==='bd-next'){
+      const next=firstSuggestedStep(suggestions(S.b),S.open[S.b],i=>nbs(S.b,i),i=>cost(S.b,i),S.budget[g]-used(g));
+      if(next&&!next.need){S.hover=next.i;clickNode(S.b,next.i,[next.i])}
+    }
     else if(a==='bb'){pushUndo();S.budget[g]=Math.max(0,S.budget[g]+d);save(g)}
     else if(a==='sl'){
       pushUndo();
@@ -929,7 +955,7 @@ document.querySelectorAll('.ed').forEach(root=>{
     else if(a==='bd-cur'){pushUndo();del(KEY(g));loadGroup(g);S.msg='公式の現在に戻しました';S.mcls='ok'}
     else if(a==='bd-now'||a==='bd-fut'){pushUndo();const special=specialPlan(gBoards(g));if(special){const o=new Set(special.now);if(a==='bd-fut')special.future.forEach(i=>o.add(i));S.open[S.b]=o}else{const p=C.plans[a==='bd-now'?'now':'fut'];gBoards(g).forEach(x=>S.open[x]=new Set(p[x]))}if(save(g)){S.msg=(a==='bd-now'?'現予算案':'将来案')+'を読み込みました';S.mcls='ok'}}
     else if(a==='st'){const n=C.stigs[+bt.dataset.ix].n;S.stig[n]=Math.max(0,Math.min(20,S.stig[n]+d));save('stig')}
-    else if(a==='stb'){S.stigBudget=Math.max(0,S.stigBudget+d);save('stig')}
+    else if(a==='stb'){S.stigBudget=Math.max(0,Math.min(stigMax,S.stigBudget+d));S.stig=stigRoute(S.stigBudget);save('stig')}
     else if(a==='st-cur'){del(KEY('stig'));loadGroup('stig')}
     else if(a==='st-plan'){S.stig=Object.assign({},C.stig_plan);save('stig')}
     else return;
@@ -944,12 +970,12 @@ document.querySelectorAll('.ed').forEach(root=>{
   });
   root.addEventListener('change',e=>{const t=e.target;
     if(t.dataset.st!=null){render();return}
-    if(t.dataset.rest){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.rest==='stig'){S.stigBudget=stigUsed0()+v;save('stig')}else{const g=t.dataset.rest;pushUndo();S.budget[g]=curUsed(gBoards(g))+v;save(g)}render();return}
+    if(t.dataset.rest){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.rest==='stig'){S.stigBudget=stigUsed0()+v;S.stig=stigRoute(S.stigBudget);save('stig')}else{const g=t.dataset.rest;pushUndo();S.budget[g]=curUsed(gBoards(g))+v;save(g)}render();return}
     if(t.dataset.sl==='g'||t.dataset.sl==='b'){const g=grpOf(S.b),bl=t.dataset.sl==='g'?gBoards(g):[S.b];if(!S.drag)pushUndo();S.drag=0;setUsed(bl,+t.value);saveSlider(g);S.hl=null;render();return}
     if(t.dataset.sl==='s'){S.stigBudget=+t.value;S.stig=stigRoute(S.stigBudget);save('stig');render();return}
     if(t.dataset.in){S.inp[t.dataset.in]=t.value===''?0:+t.value;save('calc');render()}
     else if(t.dataset.en){S.inp.enemy[EM()][t.dataset.en]=t.value===''?0:+t.value;save('calc');render()}
-    else if(t.dataset.bud){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.bud==='stig'){S.stigBudget=v;save('stig')}else{pushUndo();S.budget[t.dataset.bud]=v;save(t.dataset.bud)}render()}
+    else if(t.dataset.bud){const v=Math.max(0,Math.round(+t.value||0));if(t.dataset.bud==='stig'){S.stigBudget=v;S.stig=stigRoute(S.stigBudget);save('stig')}else{pushUndo();S.budget[t.dataset.bud]=v;save(t.dataset.bud)}render()}
   });
   root.addEventListener('mouseover',e=>{const nd=e.target.closest('.nd');if(!nd||!root.contains(nd))return;const i=+nd.dataset.i;if(S.hover===i)return;S.hover=i;const t=root.querySelector('[data-tip]');if(t)t.innerHTML=tipHTML(S.b,i)});
   render();

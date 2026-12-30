@@ -20,11 +20,11 @@ def panel(k: str, name: str) -> str:
         f'<button type="button" class="btn" data-gp="upd" aria-label="{e(name)}の公式データを更新">更新</button></div>'
         '<p class="note gpm" data-gp="umsg" role="status" aria-live="polite"></p>'
         f'<p class="note">ここは実戦用の育成プランです。<a href="#{e(k)}-pending">戦闘力案とPvE案の差を確認</a></p>'
-        '<p class="note">ゲーム内の未割り当てポイントを入力すると、次に上げるスキルや開けるマスが分かります。入力値は次のデータ取得までこの端末に保存します。選んだ特化は「スキル」欄でチェックしてください。</p>'
+        '<p class="note">ゲーム内の未割り当てポイントを入力すると、次に上げるスキルや開けるマスが分かります。入力した総所持点はキャラ別に保存し、公式更新後も使用点を引き直します。選んだ特化は「スキル」欄でチェックしてください。</p>'
         '<div class="gpi">'
         '<label>ディーヴァニオン<span class="mut">通常盤の結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="dv"></label>'
         '<label>スキル<span class="mut">スキル結晶</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="sk"></label>'
-        '<label>スティグマ<span class="mut">スティグマポイント</span><input type="number" min="0" max="999" inputmode="numeric" data-gp="st"></label>'
+        f'<label for="{e(k)}-grow-st">スティグマ<span class="mut">スティグマポイント</span><span class="gp-step"><button type="button" data-gp-step="-1" aria-label="余りスティグマポイントを1減らす">−</button><input type="number" min="0" max="999" inputmode="numeric" id="{e(k)}-grow-st" data-gp="st" aria-label="余りスティグマポイント"><button type="button" data-gp-step="1" aria-label="余りスティグマポイントを1増やす">＋</button></span></label>'
         '</div><div class="gpo" data-gp="out"><p class="note">計算しています…</p></div></div></section>')
 
 
@@ -34,6 +34,7 @@ CSS = ('<style>.gph{display:flex;flex-wrap:wrap;justify-content:space-between;al
        '.gpi label{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--hd);font-size:.86rem;font-weight:700;min-width:0}'
        '.gpi label .mut{font-size:.72rem;font-weight:400}'
        '.gpi input{margin-top:6px;width:100%;box-sizing:border-box;background:var(--card);color:inherit;border:1px solid #434c64;border-radius:8px;padding:8px 10px;font-size:1rem}'
+       '.gp-step{display:flex;gap:4px;align-items:center;grid-row:1/3;grid-column:2}.gp-step button{min-width:36px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;cursor:pointer}.gp-step input{min-width:0;flex:1;margin:0}.gpc .gp-next{font-weight:700;color:var(--text)}'
        '.gpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}'
        '.gpc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--hd);min-width:0}'
        '.gpc h5{margin:0 0 6px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}'
@@ -49,6 +50,13 @@ JS = r'''<script>
 const A=window.A2GP||{},D=JSON.parse(document.getElementById('aion-data').textContent),SC=D.skillCost;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=g=>(g>=0?'+':'')+g.toFixed(2)+'%';
+function nextStigmaRecommendation(route,budget,rows,current){
+  for(let more=1;more<=8;more++){
+    const target=route(budget+more),changes=rows.map(x=>[x.n,current[x.n]||0,target[x.n]||0]).filter(x=>x[1]!==x[2]);
+    if(changes.length)return {more,changes};
+  }
+  return null;
+}
 function ago(ft){const m=/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(ft||'');if(!m)return '不明';
   const d=Math.max(0,Date.now()-new Date(m[1]+'T'+m[2]+':00+09:00').getTime()),mi=Math.floor(d/60000);
   return mi<1?'たった今':mi<60?mi+' 分前':mi<1440?Math.floor(mi/60)+' 時間前':Math.floor(mi/1440)+' 日前'}
@@ -67,7 +75,10 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
   const a=api(),C=a.C,BD=a.BD,bl=a.gBoards('normal').filter(b=>C.openBoards.includes(b)),KEY='aion2guide:v1:'+k+':grow';
   let sv={};try{sv=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
   const V={dv:Math.max(0,C.budget.normal-a.curUsed(bl)),sk:0,st:Math.max(0,C.budget.stig-a.stigUsed0())};
-  for(const f in V){if(Number.isFinite(sv[f])&&sv.ft===root.dataset.ft)V[f]=sv[f];q(f).value=V[f]}   // 入力は、同じ取得日時のデータにだけ引き継ぐ
+  for(const f in V){if(Number.isFinite(sv[f])&&sv.ft===root.dataset.ft)V[f]=sv[f];
+    else if(f==='st'&&Number.isFinite(sv.stTotal))V.st=Math.max(0,sv.stTotal-a.stigUsed0());
+    else if(f==='dv'&&Number.isFinite(sv.dvTotal))V.dv=Math.max(0,sv.dvTotal-a.curUsed(bl));
+    V[f]=Math.max(0,Math.min(999,Math.floor(V[f])));q(f).value=V[f]}   // 更新時には保存した総所持点から最新の使用点を引く
   const cur=b=>new Set(C.plans.cur[b]);
   function skills(pts,bs,sb,stg,eq){ // 素Lvを上げる順（1点あたりの伸びが大きい順。特化が増えるLvまでまとめて上げる案も比べる）
     const up={},val=x=>{const s2=Object.assign({},sb);for(const n in x)s2[n]=(s2[n]||0)+x[n];return a.calc(bs,s2,stg,eq).dps};
@@ -81,9 +92,10 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
   function compute(){return a.official(()=>{
     const stg=C.stig_plan,eq=a.eqOf(stg),u0=a.curUsed(bl),R=(V.dv>0||C.study)&&bl.length?a.recOpen(bl,u0+V.dv):{O:{},add:[],rm:[],u:u0};
     const of=O=>b=>O[b]||cur(b),dps=O=>a.calc(a.boardStats(of(O)),a.skillSum(of(O)),stg,eq).dps,b0=dps({});
-    const sT=a.stigRoute(a.stigUsed0()+V.st),sU=C.stigs.reduce((t,x)=>t+D.stigCost[sT[x.n]||0],0);
+    const budget=a.stigUsed0()+V.st,sT=a.stigRoute(a.stigUsed0()+V.st),sU=C.stigs.reduce((t,x)=>t+D.stigCost[sT[x.n]||0],0);
+    const next=nextStigmaRecommendation(a.stigRoute,budget,C.stigs,sT);
     const sb=a.skillSum(of(R.O)),sk=skills(V.sk,a.boardStats(of(R.O)),sb,stg,eq);
-    return {R,u0,dvGain:(dps(R.O)/b0-1)*100,sT,sU,sk,sb}})}
+    return {R,u0,dvGain:(dps(R.O)/b0-1)*100,sT,sU,sk,sb,next}})}
   function chk(){const box=document.querySelector('.skills[data-key="aion2guide:v1:'+k+':chk:boss"]');if(!box)return null;
     const ins=[...box.querySelectorAll('input[data-c]')];return {n:ins.filter(i=>!i.checked).length,all:ins.length}}
   function render(){
@@ -91,18 +103,22 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     const card=(t,tag,body)=>'<div class="gpc"><h5><span>'+t+'</span>'+tag+'</h5>'+body+'</div>';
     // ディーヴァニオン
     const use=r.R.u-r.u0;let h='';
-    if(r.R.add.length){h='<ol>'+r.R.add.slice(0,12).map(x=>{const n=BD[x[0]][x[1]];return '<li>'+esc(D.bn[x[0]])+' '+n[0]+'行'+n[1]+'列 <b>'+esc(n[5]||'通り道')+'</b> <small>'+a.cost(x[0],x[1])+'結晶</small></li>'}).join('')+'</ol>'
-      +(r.R.add.length>12?'<p>ほか '+(r.R.add.length-12)+' マス。</p>':'')+'<p>上から順に開けます（道のりのマスも含む）。'+use+' 個使用・余り '+(V.dv-use)+' 個。盤面で確かめるなら <a href="#'+k+'-edit">調整</a> タブへ。</p>'}
+    if(r.R.add.length){const x=r.R.add[0],n=BD[x[0]][x[1]];
+      h='<p class="gp-next">一括案の最初の1マス：'+esc(D.bn[x[0]])+' '+n[0]+'行'+n[1]+'列 '+esc(n[5]||'通り道')+'（'+a.cost(x[0],x[1])+'結晶）</p>'
+        +'<p>この予算で追加 '+r.R.add.length+' マス・'+use+' 個使用・余り '+(V.dv-use)+' 個。</p>';
+      const step=x=>{const n=BD[x[0]][x[1]];return '<li>'+esc(D.bn[x[0]])+' '+n[0]+'行'+n[1]+'列 <b>'+esc(n[5]||'通り道')+'</b> <small>'+a.cost(x[0],x[1])+'結晶</small></li>'};
+      h+='<details><summary>全手順（参考）</summary><ol>'+r.R.add.slice(0,12).map(step).join('')+'</ol>'
+        +(r.R.add.length>12?'<details><summary>残り '+(r.R.add.length-12)+' マスを表示</summary><ol start="13">'+r.R.add.slice(12).map(step).join('')+'</ol></details>':'')+'</details>'}
     else if(!bl.length)h='<p>通常盤は未解放です。解放後に更新すると、開けるマスが表示されます。</p>';
-    else h=V.dv>0?'<p>次のマスには追加の結晶が必要です。</p>':'';
-    if(r.R.swap)h='<p><a href="#'+k+'-board">今の点数で付け替える（'+r.R.swap+'手）</a></p>'+h;
-    if(!h)h='<p>現在の盤を維持します。余りを入力すると次の候補を確認できます。</p>';
+    else h='<p>今の予算で追加するマスはありません。次の候補は盤面で確認できます。</p>';
+    if(r.R.swap)h='<p><a data-gp-open-board href="#'+k+'-board">先に現予算の付け替え（'+r.R.swap+'手）</a></p>'+h;
+    h+='<p><a class="btn" data-gp-editor="board" data-gp-b="'+(r.R.add[0]?.[0]||'')+'" href="#'+k+'-edit">1マスずつ育成（盤面タブ） →</a></p>';
     let o=card('ディーヴァニオン',r.R.add.length||r.R.swap?'<span class="g">火力指数 '+pct(r.dvGain)+'</span>':'<span class="z">追加なし</span>',h);
     // アリエル以降は通常盤と結晶が別。C.special がない古い出力では、従来どおり何も足さない。
-    const specialCard=(b,anchor)=>{
+    const specialCard=b=>{
       const s=C.special&&C.special[b];if(!s)return '';
       const current=C.plans.cur[b]||[],used=current.reduce((points,i)=>points+a.cost(b,i),0);
-      const link='<a href="#'+k+'-'+anchor+'">'+esc(D.bn[b])+' →</a>';
+      const link='<a data-gp-editor="special" data-gp-b="'+b+'" href="#'+k+'-edit">'+esc(D.bn[b])+' →</a>';
       const status={keep:'維持',ready:s.steps+'手で付け替え',empty:'未配分',locked:'未解放',hold:'要確認'}[s.status]||'要確認';
       const lead={keep:'現在の'+used+'点を維持します。',ready:'現在の'+used+'点で付け替えられます。',
         empty:'専用結晶の使用は0点です。',locked:'解放後の参考ルートです。',hold:'現在の盤面を確認してください。'};
@@ -115,9 +131,9 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
       }
       return card(link,'<span class="z">'+status+'</span>',body);
     };
-    o+=specialCard(5,'ariel');
-    o+=specialCard(6,'asfel');
-    o+=specialCard(7,'marchutan');
+    o+=specialCard(5);
+    o+=specialCard(6);
+    o+=specialCard(7);
     // スキル
     const sn=Object.keys(r.sk.up);
     if(sn.length){h='<ul>'+sn.map(n=>{const f=C.skRaw[n],t=f+r.sk.up[n],dl=(C.skBase[n]||0)+(r.sb[n]||0);return '<li><b>'+esc(n)+'</b> 素Lv '+f+'→'+t+' <small>表示Lv '+dl+'→'+(dl+t-f)+'・'+(SC[t]-SC[f])+'点</small></li>'}).join('')+'</ul>'
@@ -131,6 +147,9 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
     else if(!C.stigSlots)h='<p>装着枠は未解放です。Lv22が最初の枠の目安です。</p>';
     else if(!C.stigs.some(x=>x.a))h='<p>スティグマを取得したら、プロフィールを更新してください。</p>';
     else h='<p>今の配分のままがおすすめです。</p>';
+    if(r.next)h+='<p class="gp-next">次の推奨変更まであと '+r.next.more+' 点：'+r.next.changes.map(x=>esc(x[0])+' Lv'+x[1]+'→'+x[2]).join(' / ')+'</p>';
+    else if(C.stigSlots)h+='<p>8点以内におすすめ配分の変更はありません。</p>';
+    h+='<p><a data-gp-editor="stig" href="#'+k+'-edit">用途別の構成・特化を試す →</a></p>';
     o+=card('スティグマ',sd.length?'<span class="g">'+sd.length+' 件</span>':'<span class="z">変更なし</span>',h);
     // 特化
     const c=chk();
@@ -138,8 +157,17 @@ document.querySelectorAll('.gp[data-k]').forEach(root=>{
       '<p>今の表示Lvで選べる特化を、スキルごとに出しています。ゲームで選んだものにチェックを入れてください。</p><p><a href="#'+k+'-boss-skills">スキル欄を開く</a></p>');
     out.innerHTML=o}
   let t=null,seen=false;const kick=()=>{clearTimeout(t);t=setTimeout(render,120)};
+  root.addEventListener('click',e=>{
+    const guide=e.target.closest('[data-gp-editor]');
+    if(guide){if(guide.dataset.gpEditor==='board')a.useGrowthBudget('normal',a.curUsed(bl)+V.dv,Number(guide.dataset.gpB)||null);
+      else if(guide.dataset.gpEditor==='special')a.useGrowthBudget('special',null,Number(guide.dataset.gpB));
+      else a.useGrowthBudget('stig',a.stigUsed0()+V.st);return}
+    if(e.target.closest('[data-gp-open-board]')){const detail=document.getElementById(k+'-board-details');if(detail)detail.open=true;return}
+    const bt=e.target.closest('[data-gp-step]');if(!bt)return;
+    q('st').value=Math.max(0,Math.min(999,V.st+Number(bt.dataset.gpStep)));
+    q('st').dispatchEvent(new Event('input',{bubbles:true}));});
   root.addEventListener('input',e=>{const f=e.target.dataset.gp;if(!(f in V))return;V[f]=Math.max(0,Math.min(999,Math.floor(+e.target.value||0)));
-    try{localStorage.setItem(KEY,JSON.stringify(Object.assign({ft:root.dataset.ft},V)))}catch(x){}kick()});
+    try{localStorage.setItem(KEY,JSON.stringify(Object.assign({ft:root.dataset.ft,stTotal:a.stigUsed0()+V.st,dvTotal:a.curUsed(bl)+V.dv},V)))}catch(x){}kick()});
   root.addEventListener('change',e=>{const f=e.target.dataset.gp;if(f in V)e.target.value=V[f]});
   document.addEventListener('change',e=>{if(seen&&e.target.matches&&e.target.matches('.skills input[data-c]'))kick()});
   document.addEventListener('click',e=>{if(seen&&e.target.closest&&e.target.closest('.skills button[data-x]'))kick()});
